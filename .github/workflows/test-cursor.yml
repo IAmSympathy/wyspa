@@ -1,0 +1,21 @@
+name: Test cursor
+on:
+  push:
+    branches: ["ci/hover-cursor"]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-fail-fast
+  live:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked
+      - shell: pwsh
+        run: ./.github/sweep.ps1
