@@ -1,0 +1,16 @@
+# Temporary: tests island-speed with always-hide-island on Windows. Not part of the pull request.
+name: Test island speed
+on:
+  push:
+    branches: ["ci/island-speed"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-run
+      - run: cargo test --locked live_a_ -- --ignored --nocapture --test-threads=1
+      - if: always()
+        run: cargo test --locked --no-fail-fast
