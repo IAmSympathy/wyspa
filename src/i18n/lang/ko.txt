@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	매달기는 노트북 노치처�
 Heavy rain	폭우
 Hidden (password). Click to copy it again.	숨김(암호). 클릭하면 다시 복사합니다.
 Hidden on screen and encrypted for your Windows account	화면에서 숨기고 Windows 계정용으로 암호화합니다
+Always hide the island	아일랜드 항상 숨기기
+Nothing shows until the pointer rests at the top edge, or a popup comes	포인터를 위쪽 가장자리에 올려 두거나 팝업이 뜰 때까지 아무것도 표시하지 않습니다
 Hide in fullscreen	전체 화면에서 숨기기
 Hide the dock	독 숨기기
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	켜져 있는 동안 Windows 작업 표시줄을 숨깁니다. 독을 마우스 오른쪽 단추로 클릭해 Windows 작업 표시줄 표시를 선택하세요.

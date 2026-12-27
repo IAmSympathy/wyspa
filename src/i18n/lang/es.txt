@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	Colgante se une al borde superior
 Heavy rain	Lluvia intensa
 Hidden (password). Click to copy it again.	Oculto (contraseña). Haz clic para volver a copiarlo.
 Hidden on screen and encrypted for your Windows account	Ocultas en pantalla y cifradas para tu cuenta de Windows
+Always hide the island	Ocultar siempre la isla
+Nothing shows until the pointer rests at the top edge, or a popup comes	No se muestra nada hasta que el puntero se detiene en el borde superior o aparece un aviso
 Hide in fullscreen	Ocultar en pantalla completa
 Hide the dock	Ocultar el dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Oculta la barra de tareas de Windows mientras está activado. Haz clic derecho en el dock para Mostrar barra de tareas de Windows.

@@ -22,6 +22,7 @@ All day
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
 Always
+Always hide the island
 Animation speed
 Anime
 App
@@ -331,6 +332,7 @@ Nothing copied yet
 Nothing counted here yet
 Nothing on this day
 Nothing playing
+Nothing shows until the pointer rests at the top edge, or a popup comes
 Nothing to do
 Notification access is off
 Notifications

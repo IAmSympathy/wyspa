@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	Suspendu : collé au bord supéri
 Heavy rain	Fortes pluies
 Hidden (password). Click to copy it again.	Masqué (mot de passe). Cliquez pour le recopier.
 Hidden on screen and encrypted for your Windows account	Masqués à l'écran et chiffrés pour votre compte Windows
+Always hide the island	Toujours masquer l'îlot
+Nothing shows until the pointer rests at the top edge, or a popup comes	Rien ne s'affiche tant que le pointeur ne reste pas sur le bord supérieur ou qu'un popup n'apparaît pas
 Hide in fullscreen	Masquer en plein écran
 Hide the dock	Masquer le dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Masque la barre des tâches Windows quand activé. Clic droit sur le dock pour Afficher la barre des tâches Windows.

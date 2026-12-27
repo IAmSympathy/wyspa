@@ -54,6 +54,8 @@ impl Feel {
 pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
 /// It closes a little sooner, and without going past.
 pub const CLOSES: Feel = Feel { damping: 1.0, period: 1_800_000 };
+/// After this (ms) a closing one is within some 2 % of its size. Windows calls the spring done only more than a second later.
+const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
 /// Highlights and the like: slightly under-damped, quick.
 const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;
@@ -105,6 +107,8 @@ pub struct IslandVisual {
     snap_content: bool,
     /// The island's size as last set.
     shape_size: Vector2,
+    /// How many shapes were set (see `is_last_shape`).
+    shapes: usize,
     /// How long its animations take next to the usual ones.
     pace: f32,
     /// The dock's glass beneath it all, and whether it is there.
@@ -320,6 +324,7 @@ impl IslandVisual {
             content_after: None,
             snap_content: false,
             shape_size: Vector2 { x: 0.0, y: 0.0 },
+            shapes: 0,
             pace: 1.0,
             hyper: None,
             glass: false,
@@ -347,6 +352,11 @@ impl IslandVisual {
             Some(at) => self.anchor.InsertVector3(&HSTRING::from("at"), at),
             None => Ok(()),
         }
+    }
+
+    /// How long a closing takes until it looks done (`CLOSED_MS`), at its pace.
+    pub fn closed_ms(&self) -> u32 {
+        (CLOSED_MS as f32 * self.pace) as u32
     }
 
     pub fn set_pace(&mut self, pace: f32) {
@@ -438,7 +448,8 @@ impl IslandVisual {
     /// square corners on that edge (flush with the screen) and, with
     /// `shoulder` > 0, curved shoulders at both ends of the body there.
     /// With `animate`, the compositor springs to the new values and
-    /// `WM_APP_ANIM_DONE` is posted when it settles.
+    /// `WM_APP_ANIM_DONE` is posted when it settles, or when another shape
+    /// takes its place (see `is_last_shape`).
     pub fn set_shape(&mut self, size: Vector2, offset: Vector2, radius: f32, hang: Option<Edge>, shoulder: f32, animate: bool) -> Result<()> {
         let r = Vector2 { x: radius, y: radius };
         let off3 = Vector3 { x: offset.x, y: offset.y, z: 0.0 };
@@ -457,6 +468,7 @@ impl IslandVisual {
         }
         let feel = if size.x * size.y < self.shape_size.x * self.shape_size.y { CLOSES } else { OPENS };
         self.shape_size = size;
+        self.shapes += 1;
         if let Some(h) = &self.hyper {
             let to = [offset.x + geo_off.x, offset.y + geo_off.y, geo_size.x, geo_size.y, radius];
             let how = animate.then_some(Feel { period: (feel.period as f32 * self.pace) as i64, ..feel });
@@ -487,14 +499,21 @@ impl IslandVisual {
         self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &spring2(c, feel, self.pace, r)?)?;
         batch.End()?;
 
-        let hwnd = self.hwnd;
+        let (hwnd, shape) = (self.hwnd, self.shapes);
         batch.Completed(&TypedEventHandler::new(move |_, _| {
             unsafe {
-                let _ = PostMessageW(Some(HWND(hwnd as *mut _)), WM_APP_ANIM_DONE, WPARAM(0), LPARAM(0));
+                let _ = PostMessageW(Some(HWND(hwnd as *mut _)), WM_APP_ANIM_DONE, WPARAM(shape), LPARAM(0));
             }
             Ok(())
         }))?;
         Ok(())
+    }
+
+    /// Whether the `WM_APP_ANIM_DONE` with this `wparam` is about the shape
+    /// set last. One that was cut short by the next says it is done at once,
+    /// while the next has only begun.
+    pub fn is_last_shape(&self, wparam: usize) -> bool {
+        wparam == self.shapes
     }
 
     /// Moves the hover highlight to `r` (physical px, window coordinates),
@@ -986,6 +1005,34 @@ mod tests {
             wait(600);
         }
         assert!(wrong.is_empty(), "(settled, ms, seen): {wrong:?}");
+    }
+
+    /// Closed while it was still opening: the opening says it is done as the
+    /// closing begins, and mustn't be taken for it.
+    #[test]
+    #[ignore = "shows a window"]
+    fn live_a_shape_cut_short_is_not_the_last_one() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(RED)).unwrap();
+        v.set_shape(Vector2 { x: 60.0, y: 6.0 }, Vector2 { x: 180.0, y: 0.0 }, 0.0, None, 0.0, false).unwrap();
+        wait(300);
+        v.set_shape(Vector2 { x: 400.0, y: 60.0 }, Vector2 { x: 10.0, y: 0.0 }, 0.0, None, 0.0, true).unwrap();
+        wait(40);
+        v.set_shape(Vector2 { x: 60.0, y: 6.0 }, Vector2 { x: 180.0, y: 0.0 }, 0.0, None, 0.0, true).unwrap();
+        let start = Instant::now();
+        let mut done = Vec::new();
+        while start.elapsed() < Duration::from_millis(1500) {
+            let mut m = MSG::default();
+            while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
+                if m.hwnd == stage.hwnd && m.message == WM_APP_ANIM_DONE {
+                    done.push((v.is_last_shape(m.wParam.0), start.elapsed().as_millis()));
+                }
+                unsafe { DispatchMessageW(&m) };
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        println!("(last, ms): {done:?}");
+        assert!(matches!(done[..], [(false, cut), (true, end)] if cut <= end), "(last, ms): {done:?}");
     }
 
     #[test]

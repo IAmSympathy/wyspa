@@ -37,7 +37,7 @@ use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size};
+use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
@@ -90,6 +90,8 @@ const TIMER_KEYS: usize = 10;
 const TIMER_AREA: usize = 13;
 /// The closed island's content comes as soon as the old one has faded, not when the shape has settled.
 const TIMER_BACK: usize = 14;
+/// With `always_hide`: the island has closed, as far as one can see.
+const TIMER_GONE: usize = 15;
 const AREA_AGAIN_MS: u32 = 400;
 /// Room between a bar along the top and the island below it (DIP): more
 /// than a dock grows under the pointer.
@@ -172,6 +174,8 @@ pub struct App {
     /// The strip Windows keeps free for the island, when it does (#28).
     reserved: Option<RectI>,
     paused: bool,
+    /// Whether the window is on the screen now. Nothing is drawn while it isn't.
+    shown: bool,
     polling: bool,
     tracking_leave: bool,
     collapse_pending: bool,
@@ -569,6 +573,7 @@ impl App {
             area: RectI::default(),
             reserved: None,
             paused: false,
+            shown: false,
             polling: false,
             tracking_leave: false,
             collapse_pending: false,
@@ -890,7 +895,7 @@ impl App {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
             }
             if self.size.is_popup() {
-                if self.cursor_inside() && !self.pushed {
+                if self.cursor_inside() && !self.away() {
                     self.expand();
                 } else {
                     self.close_popup();
@@ -940,7 +945,7 @@ impl App {
     }
 
     fn rest_size_for(&self, presence: Presence) -> SizeClass {
-        if self.pushed {
+        if self.away() {
             return SizeClass::Slim;
         }
         let live = self.panels.iter().any(|p| p.live().is_some());
@@ -991,6 +996,10 @@ impl App {
         if moved {
             self.move_window(frame)?;
         }
+        // Before it grows: the shape springs on the screen, not unseen.
+        if self.seen_at(size) {
+            self.show_window(true);
+        }
         let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
         // What follows takes a while when a window for the handle is made.
         let held = self.visual.hold_glass();
@@ -1011,12 +1020,22 @@ impl App {
         if held {
             self.visual.release_glass();
         }
+        if self.closing_to_nothing() {
+            if animate && !moved {
+                // It goes once it has shrunk.
+                unsafe {
+                    SetTimer(Some(self.hwnd()), TIMER_GONE, self.visual.closed_ms(), None);
+                }
+            } else {
+                self.show_window(false);
+            }
+        }
         Ok(())
     }
 
     /// Over the thin line of a pushed-away island there is something to pull.
     fn update_handle(&mut self) {
-        let there = self.pushed && self.size == SizeClass::Slim && !self.paused && self.presence != Presence::Hidden;
+        let there = self.away() && self.size == SizeClass::Slim && !self.paused && self.presence != Presence::Hidden;
         if there && self.handle.is_none() {
             self.handle = Handle::new(self.hwnd()).inspect_err(|e| log::debug(&format!("handle failed: {e}"))).ok();
         }
@@ -1025,6 +1044,11 @@ impl App {
             Some(h) => h.hide(),
             None => {}
         }
+    }
+
+    /// Whether it is pushed away. Not with `always_hide`: closed there is no line to pull it back by, and the pointer opens it.
+    fn away(&self) -> bool {
+        self.pushed && !self.cfg.current.island.always_hide
     }
 
     fn set_pushed(&mut self, on: bool) {
@@ -1062,7 +1086,9 @@ impl App {
         let mut at = POINT::default();
         let _ = unsafe { GetCursorPos(&mut at) };
         if pushed_away(from, at.y, self.monitor.rect.top, self.monitor.scale) {
-            self.set_pushed(true);
+            if !self.cfg.current.island.always_hide {
+                self.set_pushed(true);
+            }
             self.collapse();
         } else if let Err(e) = self.place(self.size, true) {
             log::debug(&format!("coming down failed: {e}"));
@@ -1086,13 +1112,13 @@ impl App {
     fn island_area(&self) -> RectI {
         let screen = self.monitor.rect;
         let clear = (BAR_CLEAR_DIP * self.monitor.scale).round() as i32;
-        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.reserve)
+        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.keeps_room())
     }
 
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
         let island = &self.cfg.current.island;
-        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
+        let want = island.keeps_room().then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
         self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
         if want.is_some() && self.reserved.is_none() {
             log::debug("island: Windows wouldn't keep room for it");
@@ -1121,6 +1147,10 @@ impl App {
     fn finish_shrink(&mut self) {
         if let Err(e) = self.visual.settle_content() {
             log::debug(&format!("content settle failed: {e}"));
+        }
+        if !self.seen_at(self.size) {
+            self.show_window(false);
+            return;
         }
         if self.size != SizeClass::Expanded {
             self.redraw();
@@ -1152,6 +1182,14 @@ impl App {
         // Without a picture there is no colour of its own to take; the next song's comes a moment after its name.
         self.song_colour = song_colour(self.song_colour, live.as_ref().map(|l| l.art.is_some().then_some(l.color)), Self::now_ms());
         self.follow_music_colour(self.song_colour.map(|(c, _)| c));
+        // Unseen: `apply_visibility` or whoever opens it draws it again. The other screens' islands may still show.
+        if !self.shown {
+            self.hits.clear();
+            self.lyrics = None;
+            self.update_tick();
+            self.update_twins();
+            return;
+        }
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut lyrics = None;
@@ -1188,10 +1226,15 @@ impl App {
         }
     }
 
+    fn on_every_screen(&self) -> bool {
+        self.cfg.current.general.follow == FollowMode::Every && self.monitor_count > 1
+    }
+
     /// Sets the islands on the other screens to what is shown now.
     fn update_twins(&mut self) {
         self.twins_drawn = Self::now_ms();
-        if self.cfg.current.general.follow != FollowMode::Every || self.monitor_count < 2 {
+        // They only show the closed island.
+        if !self.on_every_screen() || self.cfg.current.island.always_hide {
             self.twins.clear();
             return;
         }
@@ -1281,7 +1324,8 @@ impl App {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_TICK);
             }
             // (beside music the time is there too)
-            if matches!(self.size, SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music) || !self.twins.is_empty() {
+            let resting = matches!(self.size, SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music);
+            if resting && self.shown || !self.twins.is_empty() {
                 let counting = self.panels.iter().any(|p| p.countdown().is_some());
                 let song = self.panels.iter().find_map(|p| p.live()).map(|l| l.next_ms);
                 let next = song.into_iter().chain(counting.then_some(COUNTDOWN_MS)).min().unwrap_or_else(clock::delay_now);
@@ -1805,21 +1849,55 @@ impl App {
         self.refresh_rest();
     }
 
-    /// Shows/hides the window for pause and fullscreen, and runs the poll only
-    /// while the island is visible.
+    /// Shows/hides the window for pause, fullscreen and `always_hide`, and runs
+    /// the poll only while the island can open.
     fn apply_visibility(&mut self) {
-        let show = !self.paused && self.presence != Presence::Hidden;
+        let can_open = !self.paused && self.presence != Presence::Hidden;
         self.update_volume_keys();
         self.update_handle();
+        let was_shown = self.shown;
+        self.show_window(self.seen_at(self.size));
+        if self.shown && !was_shown {
+            self.redraw();
+        }
+        self.update_twins();
+        self.set_polling(can_open || self.on_every_screen() && !self.paused);
+        for p in self.panels.iter_mut() {
+            p.on_visibility(can_open);
+        }
+    }
+
+    /// Whether the island is on the screen at `size`.
+    fn seen_at(&self, size: SizeClass) -> bool {
+        seen(!self.paused && self.presence != Presence::Hidden, self.cfg.current.island.always_hide, size)
+    }
+
+    /// Puts the window on the screen or takes it off. Off, it costs no GPU
+    /// time: Windows composes nothing for it, the glass engine leaves hidden
+    /// windows out and `redraw` does nothing.
+    fn show_window(&mut self, show: bool) {
+        if show == self.shown {
+            return;
+        }
+        self.shown = show;
         let _ = self.visual.set_visible(show);
         unsafe {
             let _ = ShowWindow(self.hwnd(), if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
         }
-        self.update_twins();
-        self.set_polling(show || !self.twins.is_empty() && !self.paused);
-        for p in self.panels.iter_mut() {
-            p.on_visibility(show);
+        if show {
+            // The glass's last picture is from before it was hidden.
+            rf_glass::shown(self.hwnd().0 as isize);
+        } else {
+            // It may have been fading out.
+            let _ = self.visual.set_content_opacity(1.0);
+            self.update_tick();
         }
+    }
+
+    /// Whether the island is still on the screen only to finish closing
+    /// (`always_hide`).
+    fn closing_to_nothing(&self) -> bool {
+        self.shown && !self.seen_at(self.size)
     }
 
     fn set_polling(&mut self, on: bool) {
@@ -1924,7 +2002,7 @@ impl App {
             }
             return;
         }
-        if !self.pushed && self.dwell.update(inside, now, delay) {
+        if !self.away() && self.dwell.update(inside, now, delay) {
             self.pick_first_tab(now);
             self.expand();
             return;
@@ -1933,7 +2011,8 @@ impl App {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);
-        if follow && self.monitor_count > 1 && !inside {
+        // Not while it closes: moving it to the other screen would cut that short.
+        if follow && self.monitor_count > 1 && !inside && !self.closing_to_nothing() {
             if let Some(m) = monitors::cursor_monitor() {
                 if m.id != self.monitor.id {
                     self.refresh_monitor();
@@ -2115,7 +2194,17 @@ impl App {
                 unsafe {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_BACK);
                 }
-                if self.size != SizeClass::Expanded && !self.size.is_popup() {
+                // With `always_hide` it has to have closed first (`TIMER_GONE`).
+                if self.size != SizeClass::Expanded && !self.size.is_popup() && !self.closing_to_nothing() {
+                    self.finish_shrink();
+                }
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_GONE => {
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_GONE);
+                }
+                if self.closing_to_nothing() {
                     self.finish_shrink();
                 }
                 Some(LRESULT(0))
@@ -2126,7 +2215,11 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_APP_ANIM_DONE => {
-                self.finish_shrink();
+                // Cut short by the closing, the opening is done too: the island
+                // isn't hidden before it has closed.
+                if self.visual.is_last_shape(wparam.0) || !self.closing_to_nothing() {
+                    self.finish_shrink();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_FOREGROUND => {

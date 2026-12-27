@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	Hängend: am oberen Rand wie die 
 Heavy rain	Starkregen
 Hidden (password). Click to copy it again.	Ausgeblendet (Kennwort). Zum erneuten Kopieren klicken.
 Hidden on screen and encrypted for your Windows account	Ausgeblendet und für Ihr Windows-Konto verschlüsselt
+Always hide the island	Insel immer ausblenden
+Nothing shows until the pointer rests at the top edge, or a popup comes	Nichts ist zu sehen, bis der Zeiger am oberen Rand ruht oder ein Popup erscheint
 Hide in fullscreen	Im Vollbild ausblenden
 Hide the dock	Dock ausblenden
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Blendet die Windows-Taskleiste aus, solange aktiv. Rechtsklick auf das Dock für „Windows-Taskleiste anzeigen“.

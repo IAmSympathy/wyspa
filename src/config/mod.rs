@@ -144,6 +144,8 @@ pub struct IslandCfg {
     /// How long the pointer must rest on the closed island before it opens.
     pub hover_delay_ms: u32,
     pub hide_in_fullscreen: bool,
+    /// The closed island isn't shown at all: only the open one and popups are.
+    pub always_hide: bool,
     pub dodge: Dodge,
     pub idle: Idle,
     pub slim_w: f32,
@@ -163,6 +165,14 @@ pub struct IslandCfg {
     pub reserve: bool,
 }
 
+impl IslandCfg {
+    /// Whether Windows keeps room for the closed island: not for one that
+    /// isn't there.
+    pub fn keeps_room(&self) -> bool {
+        self.reserve && !self.always_hide
+    }
+}
+
 impl Default for IslandCfg {
     fn default() -> Self {
         Self {
@@ -177,6 +187,7 @@ impl Default for IslandCfg {
             collapse_delay_ms: 350,
             hover_delay_ms: 250,
             hide_in_fullscreen: true,
+            always_hide: false,
             dodge: Dodge::Slim,
             idle: Idle::Clock,
             slim_w: 120.0,
@@ -1053,6 +1064,13 @@ speed = \"quick\"
         assert_eq!((c.taskbar.monitors, c.taskbar.gap), (BarMonitors::Primary, 4.0));
         assert_eq!(c.taskbar.height_dip(), 72.0);
         assert_eq!(c.taskbar.pinned, Some(vec!["C:\\x.exe".to_string()]));
+    }
+
+    #[test]
+    fn an_island_always_hidden_keeps_no_room() {
+        assert!(!parse("").unwrap().island.always_hide);
+        assert!(parse("[island]\nreserve = true").unwrap().island.keeps_room());
+        assert!(!parse("[island]\nreserve = true\nalways_hide = true").unwrap().island.keeps_room());
     }
 
     #[test]

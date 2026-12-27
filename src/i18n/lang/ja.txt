@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	吊り下げはノート PC の�
 Heavy rain	大雨
 Hidden (password). Click to copy it again.	非表示（パスワード）。クリックすると再度コピーします。
 Hidden on screen and encrypted for your Windows account	画面には表示せず、Windows アカウント用に暗号化します
+Always hide the island	アイランドを常に隠す
+Nothing shows until the pointer rests at the top edge, or a popup comes	ポインターを画面上端に置くかポップアップが出るまで、何も表示しません
 Hide in fullscreen	全画面表示で隠す
 Hide the dock	ドックを隠す
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	オンの間は Windows のタスクバーを隠します。ドックを右クリックすると [Windows タスクバーを表示] を選べます。

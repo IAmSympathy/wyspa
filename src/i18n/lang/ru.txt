@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	Подвесной примыка
 Heavy rain	Ливень
 Hidden (password). Click to copy it again.	Скрыто (пароль). Щелкните, чтобы скопировать снова.
 Hidden on screen and encrypted for your Windows account	Скрыто на экране и зашифровано для вашей учетной записи Windows
+Always hide the island	Всегда скрывать остров
+Nothing shows until the pointer rests at the top edge, or a popup comes	Ничего не видно, пока указатель не задержится у верхнего края или не появится всплывающее окно
 Hide in fullscreen	Скрывать в полноэкранном режиме
 Hide the dock	Скрывать док
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Скрывает панель задач Windows. Вернуть: правый щелчок по доку › «Показать панель задач Windows».

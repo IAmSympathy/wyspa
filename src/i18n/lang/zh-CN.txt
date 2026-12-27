@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	贴边时会像笔记本电脑的
 Heavy rain	大雨
 Hidden (password). Click to copy it again.	已隐藏（密码）。单击可再次复制。
 Hidden on screen and encrypted for your Windows account	在屏幕上隐藏，并针对你的 Windows 帐户加密
+Always hide the island	始终隐藏灵动岛
+Nothing shows until the pointer rests at the top edge, or a popup comes	在指针停在屏幕顶部边缘或出现弹窗之前，不显示任何内容
 Hide in fullscreen	全屏时隐藏
 Hide the dock	隐藏程序坞
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	开启后会隐藏 Windows 任务栏。右键单击程序坞可选择“显示 Windows 任务栏”。

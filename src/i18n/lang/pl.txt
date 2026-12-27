@@ -185,6 +185,8 @@ Hanging joins the top edge like a laptop notch	Wisząca łączy się z górną k
 Heavy rain	Ulewa
 Hidden (password). Click to copy it again.	Ukryte (hasło). Kliknij, aby skopiować ponownie.
 Hidden on screen and encrypted for your Windows account	Ukryte na ekranie i zaszyfrowane dla Twojego konta Windows
+Always hide the island	Zawsze ukrywaj wyspę
+Nothing shows until the pointer rests at the top edge, or a popup comes	Nic nie widać, dopóki wskaźnik nie zatrzyma się przy górnej krawędzi lub nie pojawi się dymek
 Hide in fullscreen	Ukrywaj na pełnym ekranie
 Hide the dock	Ukryj dok
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Ukrywa pasek zadań Windows. Kliknij dok prawym przyciskiem, aby go pokazać.

@@ -171,6 +171,8 @@ Hanging joins the top edge like a laptop notch	लटका हुआ आका�
 Heavy rain	भारी बारिश
 Hidden (password). Click to copy it again.	छिपा है (पासवर्ड)। फिर से कॉपी करने के लिए क्लिक करें।
 Hidden on screen and encrypted for your Windows account	स्क्रीन पर छिपा और आपके Windows खाते के लिए एन्क्रिप्ट किया हुआ
+Always hide the island	आइलैंड हमेशा छिपाएँ
+Nothing shows until the pointer rests at the top edge, or a popup comes	जब तक पॉइंटर ऊपरी किनारे पर न रुके या कोई पॉपअप न आए, कुछ नहीं दिखता
 Hide in fullscreen	फ़ुल स्क्रीन में छिपाएँ
 Hide the dock	डॉक छिपाएँ
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	चालू होने पर Windows का टास्कबार छिपाता है। Windows टास्कबार दिखाएँ के लिए डॉक पर राइट-क्लिक करें।
