@@ -27,6 +27,7 @@ Alt+Space	Alt+Space
 Always	始终
 Animation speed	动画速度
 Anime	动漫
+Answer what is running…	回应正在运行的程序…
 App	应用
 Appearance	外观
 Apps listed in the Task Manager tab	任务管理器标签页中显示的应用数
@@ -46,6 +47,8 @@ Bluetooth is off	蓝牙已关闭
 Bottom	底部
 Brightness	亮度
 Built-in screen	内置屏幕
+Commands run with your account's rights	命令以你的账户权限运行
+Couldn't start {}: {}	无法启动 {}：{}
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Built on the code of {}	基于 {} 的代码开发
@@ -348,6 +351,11 @@ Photos	照片
 Pick an area or a window, from any app	在任何应用中选择区域或窗口
 Pin to taskbar	固定到任务栏
 Pinned items are always kept	已固定的项目始终保留
+Stopped	已停止
+Terminal	终端
+Terminal shell	终端 Shell
+Type a command…	输入命令…
+What the commands in the Terminal tab run in	终端标签页中的命令用什么运行
 Ripple Island Settings	Ripple Island 设置
 Ripple's controls on the island, or Windows' quick settings	灵动岛上的 Ripple 控件，或 Windows 快速设置
 Ripple's own dock	Ripple 自己的程序坞

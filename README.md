@@ -36,7 +36,7 @@ add-on list and its folders keep that name.
 - **Clipboard history** in step with rustyfiles: what you copy is in it, and what you pick again from rustyfiles' own list moves up here.
 - **Popups** for messages, finished copies and downloads, volume, headphones and timers.
 - **Shelf, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
-- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, screen time.
+- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.
 
 It speaks English, Polish and eleven more languages.
 

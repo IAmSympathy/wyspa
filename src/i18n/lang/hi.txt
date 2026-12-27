@@ -27,6 +27,7 @@ Alt+Space	Alt+Space
 Always	हमेशा
 Animation speed	एनिमेशन गति
 Anime	एनीमे
+Answer what is running…	चल रहे प्रोग्राम को जवाब दें…
 App	ऐप
 Appearance	रूप
 Apps listed in the Task Manager tab	कार्य प्रबंधक टैब में दिखने वाले ऐप्स
@@ -46,6 +47,8 @@ Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
 Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
+Commands run with your account's rights	कमांड आपके खाते के अधिकारों से चलते हैं
+Couldn't start {}: {}	{} शुरू नहीं हो सका: {}
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Built on the code of {}	{} के कोड पर आधारित
@@ -348,6 +351,11 @@ Photos	फ़ोटो
 Pick an area or a window, from any app	किसी भी ऐप से क्षेत्र या विंडो चुनें
 Pin to taskbar	टास्कबार पर पिन करें
 Pinned items are always kept	पिन किए गए आइटम हमेशा रखे जाते हैं
+Stopped	रोका गया
+Terminal	टर्मिनल
+Terminal shell	टर्मिनल शेल
+Type a command…	कमांड लिखें…
+What the commands in the Terminal tab run in	टर्मिनल टैब के कमांड किसमें चलते हैं
 Ripple Island Settings	Ripple Island सेटिंग्स
 Ripple's controls on the island, or Windows' quick settings	आइलैंड पर Ripple के नियंत्रण या Windows की त्वरित सेटिंग्स
 Ripple's own dock	Ripple का अपना डॉक

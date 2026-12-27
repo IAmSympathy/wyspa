@@ -27,6 +27,7 @@ Alt+Space	Alt+Espacio
 Always	Siempre
 Animation speed	Velocidad de animación
 Anime	Anime
+Answer what is running…	Responde al programa en curso…
 App	Aplicación
 Appearance	Apariencia
 Apps listed in the Task Manager tab	Aplicaciones de la pestaña Administrador de tareas
@@ -46,6 +47,8 @@ Bluetooth is off	Bluetooth está desactivado
 Bottom	Inferior
 Brightness	Brillo
 Built-in screen	Pantalla integrada
+Commands run with your account's rights	Los comandos se ejecutan con los permisos de tu cuenta
+Couldn't start {}: {}	No se pudo iniciar {}: {}
 Screen {}	Pantalla {}
 Brightness can't be changed on this screen	No se puede cambiar el brillo de esta pantalla
 Built on the code of {}	Basado en el código de {}
@@ -348,6 +351,11 @@ Photos	Fotos
 Pick an area or a window, from any app	Elige un área o una ventana, desde cualquier aplicación
 Pin to taskbar	Anclar a la barra de tareas
 Pinned items are always kept	Los elementos anclados siempre se guardan
+Stopped	Detenido
+Terminal	Terminal
+Terminal shell	Shell del terminal
+Type a command…	Escribe un comando…
+What the commands in the Terminal tab run in	Dónde se ejecutan los comandos de la pestaña Terminal
 Ripple Island Settings	Configuración de Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Los controles de Ripple en la isla o la configuración rápida de Windows
 Ripple's own dock	El propio dock de Ripple

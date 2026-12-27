@@ -30,6 +30,7 @@ Always
 Always hide the island
 Animation speed
 Anime
+Answer what is running…
 App
 Appearance
 Apps listed in the Task Manager tab
@@ -94,6 +95,7 @@ Cloudy
 Color filters
 Colors
 Colours of the island
+Commands run with your account's rights
 Connect
 Connected
 Connected, secured
@@ -115,6 +117,7 @@ Couldn't be opened
 Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
+Couldn't start {}: {}
 Counts an app's new notifications on its icon
 Ctrl+Print Screen
 Ctrl+Shift+S
@@ -497,6 +500,7 @@ Startup, updates and where the island shows
 Sticky keys
 Sticky keys aren't available
 Stop
+Stopped
 Stopped; the rest wasn't converted
 Stopwatch
 Storage
@@ -513,6 +517,8 @@ Taskbar
 Taskbar settings
 Tasks
 Temperature
+Terminal
+Terminal shell
 Text
 Text size
 That PDF can't be read
@@ -579,6 +585,7 @@ Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
+Type a command…
 Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
@@ -612,6 +619,7 @@ Weekdays
 Weekends
 What drops down from the island
 What the closed island shows
+What the commands in the Terminal tab run in
 What you copy, kept for later
 Whatever you start shows up here
 When nothing is playing

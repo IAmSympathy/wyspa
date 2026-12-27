@@ -26,6 +26,7 @@ Alt+Space	Alt+Space
 Always	Luôn luôn
 Animation speed	Tốc độ hoạt ảnh
 Anime	Anime
+Answer what is running…	Trả lời chương trình đang chạy…
 App	Ứng dụng
 Appearance	Giao diện
 Apps listed in the Task Manager tab	Ứng dụng hiển thị trong tab Trình quản lý tác vụ
@@ -45,6 +46,8 @@ Bluetooth is off	Bluetooth đang tắt
 Bottom	Dưới
 Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
+Commands run with your account's rights	Lệnh chạy với quyền của tài khoản bạn
+Couldn't start {}: {}	Không thể khởi động {}: {}
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
 Built on the code of {}	Xây dựng trên mã nguồn của {}
@@ -350,6 +353,11 @@ Photos	Ảnh
 Pick an area or a window, from any app	Chọn một vùng hoặc cửa sổ, từ bất kỳ ứng dụng nào
 Pin to taskbar	Ghim vào thanh tác vụ
 Pinned items are always kept	Các mục đã ghim luôn được giữ lại
+Stopped	Đã dừng
+Terminal	Terminal
+Terminal shell	Shell của terminal
+Type a command…	Nhập lệnh…
+What the commands in the Terminal tab run in	Các lệnh trong thẻ Terminal chạy bằng gì
 Ripple Island Settings	Cài đặt Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Các điều khiển của Ripple trên island, hoặc cài đặt nhanh của Windows
 Ripple's own dock	Dock riêng của Ripple

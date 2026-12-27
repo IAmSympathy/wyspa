@@ -27,6 +27,7 @@ Alt+Space	Alt+Space
 Always	항상
 Animation speed	애니메이션 속도
 Anime	애니
+Answer what is running…	실행 중인 프로그램에 입력…
 App	앱
 Appearance	외관
 Apps listed in the Task Manager tab	작업 관리자 탭에 표시되는 앱
@@ -46,6 +47,8 @@ Bluetooth is off	Bluetooth가 꺼져 있음
 Bottom	아래쪽
 Brightness	밝기
 Built-in screen	내장 화면
+Commands run with your account's rights	명령은 내 계정 권한으로 실행됩니다
+Couldn't start {}: {}	{}을(를) 시작할 수 없음: {}
 Screen {}	화면 {}
 Brightness can't be changed on this screen	이 화면에서는 밝기를 변경할 수 없습니다
 Built on the code of {}	{} 코드를 기반으로 제작
@@ -348,6 +351,11 @@ Photos	사진
 Pick an area or a window, from any app	어느 앱에서나 영역이나 창을 선택
 Pin to taskbar	작업 표시줄에 고정
 Pinned items are always kept	고정된 항목은 항상 보관됩니다
+Stopped	중지됨
+Terminal	터미널
+Terminal shell	터미널 셸
+Type a command…	명령 입력…
+What the commands in the Terminal tab run in	터미널 탭의 명령을 실행할 셸
 Ripple Island Settings	Ripple Island 설정
 Ripple's controls on the island, or Windows' quick settings	아일랜드의 Ripple 컨트롤 또는 Windows 빠른 설정
 Ripple's own dock	Ripple 전용 독

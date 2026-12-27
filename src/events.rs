@@ -108,6 +108,8 @@ pub enum AppEvent {
     Search(crate::search::News),
     /// A file was loaded for the preview.
     Preview(crate::preview::News),
+    /// A shell of the Terminal tab said something, or ended.
+    Terminal,
     /// For the Tools tab.
     Tool(crate::tools::News),
     Shelf(crate::shelf::News),
