@@ -1,0 +1,41 @@
+name: Test terminal
+on:
+  push:
+    branches: ["ci/terminal-tab"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      NP_SHOTS: ${{ github.workspace }}\shots
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir shots
+      - run: 'cargo test --locked -- terminal textbox --test-threads=2'
+      - if: always()
+        run: 'cargo test --locked -- --ignored stopping_ends_the_program'
+      - if: always()
+        run: cargo test --locked --no-fail-fast
+      - if: always()
+        run: cargo test --locked -- --ignored picture_terminal picture_notes
+      - if: always()
+        shell: bash
+        run: |
+          python - <<'P'
+          import glob,zlib,struct,base64,re
+          for f in glob.glob('shots/*.raw'):
+              w,h=map(int,re.search(r'(\d+)x(\d+)\.raw$',f).groups()); b=open(f,'rb').read()
+              rows=b''
+              for y in range(h):
+                  r=bytearray()
+                  for x in range(w):
+                      i=(y*w+x)*4; B,G,R,A=b[i:i+4]; k=255-A
+                      r+=bytes((min(255,R+0x26*k//255),min(255,G+0x2a*k//255),min(255,B+0x2e*k//255)))
+                  rows+=b'\0'+bytes(r)
+              c=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+              png=b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress(rows,9))+c(b'IEND',b'')
+              s=base64.b64encode(png).decode()
+              for i in range(0,len(s),3000): print('@@',f.replace('\\','/').split('/')[-1],s[i:i+3000])
+          P
