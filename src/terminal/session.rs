@@ -10,7 +10,7 @@ use std::thread;
 use std::time::Duration;
 
 use windows::Win32::Foundation::CloseHandle;
-use windows::Win32::Globalization::{CP_OEMCP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar};
+use windows::Win32::Globalization::{CP_OEMCP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar, WideCharToMultiByte};
 use windows::Win32::System::Console::{AttachConsole, FreeConsole, GetConsoleProcessList};
 use windows::Win32::System::Threading::{CREATE_NO_WINDOW, OpenProcess, PROCESS_TERMINATE, TerminateProcess};
 
@@ -20,8 +20,9 @@ use crate::controls::system::system32;
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 
-/// The prompt tells the folder, unseen (see the module's notes); chcp: UTF-8.
-const CMD_START: &str = r"/d /k chcp 65001>nul & prompt $E]9;9;$P$E\";
+/// The prompt tells the folder, unseen (see the module's notes). It stays in
+/// the old code page: with UTF-8 cmd loses every é it reads from a pipe.
+const CMD_START: &str = r"/d /k prompt $E]9;9;$P$E\";
 const POWERSHELL_START: &str = "function prompt { [string][char]27 + ']9;9;' + $PWD.ProviderPath + [char]27 + '\\' }; \
     $ProgressPreference = 'SilentlyContinue'; \
     [Console]::InputEncoding = [Console]::OutputEncoding = $OutputEncoding = New-Object Text.UTF8Encoding $false";
@@ -94,6 +95,7 @@ impl Output {
 }
 
 pub struct Session {
+    shell: Shell,
     child: Child,
     input: Sender<Vec<u8>>,
     output: Arc<Output>,
@@ -149,14 +151,17 @@ impl Session {
         thread::spawn(move || reads.read_from(from));
         let (tells, tx) = (output.clone(), tx.clone());
         thread::spawn(move || tells.tell(&tx));
-        Ok(Session { child, input, output, rest: Vec::new() })
+        Ok(Session { shell, child, input, output, rest: Vec::new() })
     }
 
     /// Sends `text` and Enter.
     pub fn send(&self, text: &str) {
         let mut line = text.replace("\r\n", "\n").replace('\n', "\r\n");
         line.push_str("\r\n");
-        let _ = self.input.send(line.into_bytes());
+        let _ = self.input.send(match self.shell {
+            Shell::PowerShell => line.into_bytes(),
+            Shell::Cmd => to_oem(&line),
+        });
     }
 
     /// What it has said since the last time.
@@ -227,6 +232,15 @@ fn from_oem(bytes: &[u8]) -> String {
     String::from_utf16_lossy(&wide[..n.max(0) as usize])
 }
 
+fn to_oem(text: &str) -> Vec<u8> {
+    let wide: Vec<u16> = text.encode_utf16().collect();
+    // No character takes more than two bytes there.
+    let mut out = vec![0u8; wide.len() * 2];
+    let n = unsafe { WideCharToMultiByte(CP_OEMCP, 0, &wide, Some(&mut out), None, None) };
+    out.truncate(n.max(0) as usize);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -288,9 +302,9 @@ mod tests {
 
     #[test]
     #[cfg_attr(not(target_env = "msvc"), ignore = "needs Windows' own shells")]
-    fn cmd_speaks_every_language_and_asks() {
+    fn cmd_reads_accents_and_asks() {
         let (mut s, mut screen) = started(Shell::Cmd);
-        assert_eq!(run(&mut s, &mut screen, "echo żółć é 日本"), "żółć é 日本");
+        assert_eq!(run(&mut s, &mut screen, "echo é ü"), "é ü");
         assert_eq!(run(&mut s, &mut screen, "echo a\necho b"), "a\nb");
         screen.clear();
         screen.command("", "set /p NAME=Name?");
