@@ -666,3 +666,5 @@ Todo	ToDo
 Folders	フォルダー
 Copying to {}	{} にコピー中
 Moving to {}	{} に移動中
+Play a sound	サウンドを再生
+Windows' own sound, also with Do not disturb on	「応答不可」がオンのときも Windows の通知音を鳴らします

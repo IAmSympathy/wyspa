@@ -666,3 +666,5 @@ Todo	待办
 Folders	文件夹
 Copying to {}	正在复制到 {}
 Moving to {}	正在移动到 {}
+Play a sound	播放声音
+Windows' own sound, also with Do not disturb on	Windows 自带的提示音，开启“请勿打扰”时也会播放

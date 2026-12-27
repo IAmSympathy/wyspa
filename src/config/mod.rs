@@ -428,11 +428,14 @@ pub struct NotificationsCfg {
     /// Pops up also for apps whose banners are off in Windows, so they
     /// show only on the island (#24).
     pub without_banners: bool,
+    /// Plays Windows' notification sound, which Do not disturb turns off
+    /// along with the banners.
+    pub sound: bool,
 }
 
 impl Default for NotificationsCfg {
     fn default() -> Self {
-        Self { enabled: true, sort: NotifSort::Date, muted_apps: Vec::new(), without_banners: false }
+        Self { enabled: true, sort: NotifSort::Date, muted_apps: Vec::new(), without_banners: false, sound: false }
     }
 }
 
@@ -1133,6 +1136,12 @@ speed = \"quick\"
         assert_eq!(c.clipboard.max_items, 200);
         assert_eq!(c.island.collapsed_w, 200.0);
         assert_eq!(c.island.shape, Shape::Hanging);
+    }
+
+    #[test]
+    fn the_notification_sound_is_only_played_when_asked_for() {
+        assert!(!parse("").unwrap().notifications.sound);
+        assert!(parse("[notifications]\nsound = true").unwrap().notifications.sound);
     }
 
     #[test]

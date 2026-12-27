@@ -376,6 +376,7 @@ Photos
 Pick an area or a window, from any app
 Pin to taskbar
 Pinned items are always kept
+Play a sound
 Player to follow
 Pop up when Windows' banners are off
 Popup time
@@ -606,6 +607,7 @@ Windows notifications in the island
 Windows refused the change
 Windows refused the change ({})
 Windows' folder wasn't found
+Windows' own sound, also with Do not disturb on
 Windows' picture support is missing
 Windows' search isn't running, so files are left out
 Wired

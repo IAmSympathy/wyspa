@@ -666,3 +666,5 @@ Todo	할 일
 Folders	폴더
 Copying to {}	{}(으)로 복사 중
 Moving to {}	{}(으)로 이동 중
+Play a sound	소리 재생
+Windows' own sound, also with Do not disturb on	방해 금지가 켜져 있어도 Windows 알림음을 재생합니다

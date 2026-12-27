@@ -666,3 +666,5 @@ Todo	Tareas
 Folders	Carpetas
 Copying to {}	Copiando a {}
 Moving to {}	Moviendo a {}
+Play a sound	Reproducir un sonido
+Windows' own sound, also with Do not disturb on	El sonido de Windows, también con «No molestar» activado

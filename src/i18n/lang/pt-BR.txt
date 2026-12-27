@@ -666,3 +666,5 @@ Todo	Tarefas
 Folders	Pastas
 Copying to {}	Copiando para {}
 Moving to {}	Movendo para {}
+Play a sound	Tocar um som
+Windows' own sound, also with Do not disturb on	O som do Windows, mesmo com “Não incomodar” ativado

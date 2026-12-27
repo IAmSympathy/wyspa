@@ -666,3 +666,5 @@ Todo	Yapılacaklar
 Folders	Klasörler
 Copying to {}	Kopyalanıyor: {}
 Moving to {}	Taşınıyor: {}
+Play a sound	Ses çal
+Windows' own sound, also with Do not disturb on	Rahatsız etmeyin açıkken de Windows’un kendi sesi

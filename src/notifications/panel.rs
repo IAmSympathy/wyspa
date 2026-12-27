@@ -129,6 +129,10 @@ impl NotifPanel {
         if ctx.cfg.popups.notifications {
             self.popups.extend(fresh.iter().map(|i| PopupKind::Notification { app: i.app.clone(), title: i.title.clone(), aumid: i.aumid.clone() }));
         }
+        // Once, however many came together.
+        if ctx.cfg.notifications.sound && fresh.iter().any(|i| windows_settings::sounds_for_app(&i.aumid)) {
+            super::sound::play();
+        }
         if !fresh.is_empty() && !self.is_open {
             self.unread = true;
         }
