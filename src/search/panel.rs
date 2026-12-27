@@ -21,6 +21,7 @@ use crate::net::url_encode;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::upload_pbgra;
 use crate::taskbar::pins;
+use crate::ui::confirm::{ASKING_MS, Confirm, question};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -88,6 +89,8 @@ pub struct SearchPanel {
     icons_asked: HashSet<String>,
     shell: Option<Shell>,
     index: Option<Files>,
+    /// Which recent one the first click on its × asks about; None: all.
+    confirm: Confirm<Option<Target>>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -262,7 +265,7 @@ impl SearchPanel {
         let f = &self.found[i];
         let here = i == self.selected && !self.waits_for_word();
         if here {
-            p.round_rect(r, 9.0, faint(theme.text, 0x1C));
+            p.chosen(r);
         }
         let x = self.draw_icon(p, r, f);
         hits.push(HitRegion { rect: r, action: Action::Search(SearchAction::Open(i)), drag: false });
@@ -289,9 +292,14 @@ impl SearchPanel {
         let head = RectF { x: list.x + 9.0, w: list.w - 18.0, h: RECENT_HEAD, ..list };
         let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
         p.text(tr("Recent"), head, &st);
-        p.text(tr("Clear"), head, &TextStyle { align: Align::Right, ..st });
         let clear_w = p.text_width(tr("Clear"), &st).ceil() + 18.0;
         let clear = RectF { x: head.x + head.w - clear_w + 9.0, w: clear_w, ..head };
+        let clear = if self.confirm.asks(&None) {
+            question(p, clear, tr("Clear?"))
+        } else {
+            p.text(tr("Clear"), head, &TextStyle { align: Align::Right, ..st });
+            clear
+        };
         hits.push(HitRegion { rect: clear, action: Action::Search(SearchAction::ForgetAll), drag: false });
         let w = (list.w - COLUMN_GAP * (COLUMNS - 1) as f32) / COLUMNS as f32;
         let (_, row_h) = recent_fit(list.h - RECENT_HEAD);
@@ -307,11 +315,16 @@ impl SearchPanel {
         let f = &self.found[i];
         let here = i == self.selected && !self.waits_for_word();
         if here {
-            p.round_rect(r, 9.0, faint(theme.text, 0x1C));
+            p.chosen(r);
         }
         let x = self.draw_icon(p, r, f);
-        let forget = RectF { x: r.x + r.w - FORGET_W - 4.0, w: FORGET_W, ..r };
-        p.icon(GLYPH_FORGET, forget, 9.0, theme.subtext);
+        let cross = RectF { x: r.x + r.w - FORGET_W - 4.0, w: FORGET_W, ..r };
+        let forget = if self.confirm.asks(&Some(f.target.clone())) {
+            question(p, cross, tr("Remove?"))
+        } else {
+            p.icon(GLYPH_FORGET, cross, 9.0, theme.subtext);
+            cross
+        };
         let st = TextStyle { size: 13.0, color: theme.text, ..TextStyle::default() };
         let name = if here && self.failed { tr("Couldn't be opened") } else { f.shown_name() };
         p.text(name, RectF { x, w: forget.x - x - 4.0, ..r }, &st);
@@ -358,6 +371,7 @@ impl Panel for SearchPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.field.release();
+        self.confirm.forget();
         self.field.text.clear();
         self.files.clear();
         self.found.clear();
@@ -368,9 +382,10 @@ impl Panel for SearchPanel {
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.confirm.look();
         let theme = p.theme.clone();
         let bar = RectF { h: FIELD_H, ..area };
-        p.round_rect(bar, FIELD_H / 2.0, faint(theme.text, if self.field.active() { 0x20 } else { 0x14 }));
+        p.field(bar, self.field.active());
         p.icon(GLYPH_SEARCH, RectF { x: bar.x + 8.0, w: 28.0, ..bar }, 14.0, theme.subtext);
         self.field.draw(p, RectF { x: bar.x + 40.0, w: bar.w - 56.0, ..bar }, tr("Search"), 14.0);
         hits.push(HitRegion { rect: bar, action: Action::Search(SearchAction::Focus), drag: false });
@@ -393,6 +408,17 @@ impl Panel for SearchPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Search(a) = a else { return false };
+        let sure = match a {
+            SearchAction::Forget(i) => self.confirm.click(self.found.get(*i).map(|f| f.target.clone())),
+            SearchAction::ForgetAll => self.confirm.click(None),
+            _ => {
+                self.confirm.forget();
+                true
+            }
+        };
+        if !sure {
+            return true;
+        }
         match a {
             SearchAction::Focus => self.field.focus(ctx.hwnd),
             SearchAction::Open(i) => self.run(*i, false, ctx),
@@ -409,6 +435,11 @@ impl Panel for SearchPanel {
             }
         }
         true
+    }
+
+    /// Only until the question is gone.
+    fn tick_ms(&self) -> Option<u32> {
+        self.confirm.asking().then_some(ASKING_MS)
     }
 
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {

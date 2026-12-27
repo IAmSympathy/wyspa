@@ -116,6 +116,8 @@ Data usage	Mức sử dụng dữ liệu
 Date and time	Ngày & giờ
 Default apps	Ứng dụng mặc định
 Delete it?	Xóa mục này?
+Remove?	Gỡ bỏ?
+Skip this app?	Bỏ qua ứng dụng?
 Disconnect	Ngắt kết nối
 Display	Hiển thị
 Drag all	Kéo tất cả

@@ -116,6 +116,8 @@ Data usage	डेटा उपयोग
 Date and time	दिनांक और समय
 Default apps	डिफ़ॉल्ट ऐप्स
 Delete it?	हटाएँ?
+Remove?	हटाएँ?
+Skip this app?	यह ऐप छोड़ें?
 Disconnect	डिस्कनेक्ट करें
 Display	डिस्प्ले
 Drag all	सभी खींचें

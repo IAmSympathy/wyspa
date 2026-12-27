@@ -4,7 +4,9 @@
 //! little while pressed.
 
 use crate::config::Rgba;
+use crate::i18n::tr;
 use crate::layout::RectF;
+use crate::ui::confirm::DANGER;
 use crate::ui::painter::{Align, Painter, TextStyle};
 
 pub const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
@@ -349,6 +351,14 @@ fn chip_as(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&st
 /// Where a chosen card's check mark goes: at its end, halfway down.
 fn tick_cell(r: RectF) -> RectF {
     RectF { x: r.x + r.w - 30.0, w: 22.0, ..r }
+}
+
+/// An entry the first click on its × asks about: the question in place of its name.
+pub fn asked_chip(p: &mut Painter, r: RectF, size: f32) {
+    p.round_rect(r, R_CONTROL, Rgba(DANGER.0, DANGER.1, DANGER.2, 0x2C));
+    p.round_rect_stroke(r, R_CONTROL, 1.0, DANGER);
+    let st = TextStyle { size, weight: 600, color: DANGER, ..TextStyle::default() };
+    p.text(tr("Remove?"), RectF { x: r.x + 12.0, w: r.w - 38.0, ..r }, &st);
 }
 
 /// A small round × in `r` that lights up under the pointer.

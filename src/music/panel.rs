@@ -20,11 +20,10 @@ use crate::log;
 use crate::panels::{Ctx, Live, Panel, PanelId};
 use crate::render::image::decode_art;
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle, ink_on};
 
 /// Rustyfiles' own corner of a card and of a button.
 const RADIUS: f32 = 8.0;
-const BUTTON_RADIUS: f32 = 6.0;
 /// Decoded art size (px); big enough for the panel at 200 % scaling.
 const ART_DECODE_PX: u32 = 420;
 const GLYPH_PLAY: char = '\u{F5B0}';
@@ -51,7 +50,6 @@ const NO_LYRICS: &str = k!("No lyrics for this track");
 fn lyric_note(on: bool, lines: Option<&Vec<LyricLine>>) -> Option<&'static str> {
     (on && lines.is_some_and(|l| l.is_empty())).then_some(NO_LYRICS)
 }
-const ON_ACCENT: Rgba = Rgba(0x10, 0x10, 0x12, 0xFF);
 
 /// How often the open panel must redraw: a few times a second while the time
 /// goes on, every frame while a press glow fades, otherwise never.
@@ -131,13 +129,10 @@ fn draw_buttons(p: &mut Painter, r: RectF, playing: bool, glow: Option<(MusicAct
     let theme = p.theme.clone();
     for (a, b) in button_boxes(r) {
         let main = a == MusicAction::PlayPause;
-        p.round_rect(b, BUTTON_RADIUS, if main { theme.accent } else { faint(theme.text, 0x0F) });
-        if !main {
-            p.round_rect_stroke(b, BUTTON_RADIUS, 1.0, faint(theme.text, 0x14));
-        }
+        if main { p.round_rect(b, CONTROL_RADIUS, theme.accent) } else { p.button(b) }
         if let Some((_, k)) = glow.filter(|(g, _)| *g == a) {
             let over = if main { ink_on(theme.accent) } else { theme.text };
-            p.round_rect(b, BUTTON_RADIUS, faint(over, (k * 60.0) as u8));
+            p.round_rect(b, CONTROL_RADIUS, faint(over, (k * 60.0) as u8));
         }
         let (glyph, color) = match a {
             MusicAction::Prev => (GLYPH_PREV, theme.text),
@@ -147,12 +142,6 @@ fn draw_buttons(p: &mut Painter, r: RectF, playing: bool, glow: Option<(MusicAct
         p.icon(glyph, b, if main { 16.0 } else { 14.0 }, color);
         hits.push(HitRegion { rect: b, action: Action::Music(a), drag: false });
     }
-}
-
-/// Dark on a light colour, white on a dark one: what reads on `c`.
-fn ink_on(c: Rgba) -> Rgba {
-    let lum = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
-    if lum >= 140.0 { ON_ACCENT } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
 }
 
 /// Lyrics kept for this many recent tracks.
@@ -700,8 +689,8 @@ mod tests {
 
     #[test]
     fn the_play_button_icon_reads_on_light_and_dark_colours() {
-        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), ON_ACCENT);
-        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), ON_ACCENT);
+        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
         assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
     }
 

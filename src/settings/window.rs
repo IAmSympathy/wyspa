@@ -45,6 +45,7 @@ use crate::layout::RectF;
 use crate::log;
 use crate::render::device::RenderDevice;
 use crate::update::Status;
+use crate::ui::confirm::{ASKING_MS, Confirm};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::cursor::{self, Cursor};
 use crate::ui::touch;
@@ -93,7 +94,7 @@ thread_local! {
     static OPEN: Cell<isize> = const { Cell::new(0) };
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 enum Hit {
     Nav(usize),
     Toggle(&'static str, &'static str, bool),
@@ -115,6 +116,13 @@ enum Hit {
     Apps(AppsHit),
 }
 
+impl Hit {
+    /// Takes something off a list: only a second click does it.
+    fn removes(&self) -> bool {
+        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_)))
+    }
+}
+
 /// Looks again while a calendar link is being checked.
 const TIMER_CHECK: usize = 1;
 /// Looks again while the apps on this PC are being read.
@@ -123,6 +131,8 @@ const CHECK_MS: u32 = 250;
 /// Redraws a switch while it slides.
 const TIMER_SLIDE: usize = 3;
 const SLIDE_FRAME_MS: u32 = 15;
+/// Takes back the question the first click on a × asked.
+const TIMER_ASKED: usize = 4;
 
 struct Win {
     hwnd: HWND,
@@ -152,6 +162,8 @@ struct View {
     provider: usize,
     /// What the last Paste link found wrong.
     apps_said: Option<&'static str>,
+    /// What the first click on a × asks about.
+    confirm: Confirm<Hit>,
     /// The mouse, for what lights up under it.
     ptr: Pointer,
     /// The client area in DIPs.
@@ -322,7 +334,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: shown_pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
+            view: View { pages: shown_pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -422,6 +434,15 @@ impl Win {
                     }
                 }
                 self.redraw();
+            }
+            WM_TIMER if wparam.0 == TIMER_ASKED => {
+                self.view.confirm.look();
+                if !self.view.confirm.asking() {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd), TIMER_ASKED);
+                    }
+                    self.redraw();
+                }
             }
             WM_TIMER if wparam.0 == TIMER_SLIDE => {
                 let done = self.view.flip.is_none_or(|(.., at)| at.elapsed() >= Duration::from_millis(widgets::SWITCH_MS));
@@ -546,6 +567,15 @@ impl Win {
         let Some(hit) = self.hit_at((x, y)) else {
             return;
         };
+        if !hit.removes() {
+            self.view.confirm.forget();
+        } else if !self.view.confirm.click(hit.clone()) {
+            unsafe {
+                SetTimer(Some(self.hwnd), TIMER_ASKED, ASKING_MS, None);
+            }
+            self.redraw();
+            return;
+        }
         match hit {
             Hit::Nav(i) => {
                 self.view.page = i;
@@ -891,13 +921,17 @@ impl View {
             Control::Language => self.draw_languages(p, r, hits),
             Control::Calendars => {
                 let mut cal = Vec::new();
-                calendars::draw(p, &self.ptr, r, self.provider, &mut cal);
+                let asked = (0..crate::calendar::feeds::feeds().len()).find(|i| self.confirm.asks(&Hit::Cal(CalHit::Remove(*i))));
+                calendars::draw(p, &self.ptr, r, self.provider, asked, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
             }
             Control::AiAssistants | Control::AiAdd | Control::Player => {
                 let mut got = Vec::new();
                 match row.control {
-                    Control::AiAssistants => apps::draw_assistants(p, &self.ptr, r, &self.cfg, &mut got),
+                    Control::AiAssistants => {
+                        let asked = (0..self.cfg.ai.apps.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::Remove(*i))));
+                        apps::draw_assistants(p, &self.ptr, r, &self.cfg, asked, &mut got);
+                    }
                     Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
@@ -991,12 +1025,19 @@ impl View {
         let st = TextStyle { size: 12.0, color: WHITE, ..TextStyle::default() };
         let mut x = r.x + INSET;
         for app in list {
-            let w = p.text_width(app, &st).ceil() + 40.0;
+            let w = p.text_width(app, &st).ceil().max(p.text_width(tr("Remove?"), &TextStyle { weight: 600, ..st }).ceil()) + 40.0;
             let chip = RectF { x, y, w, h: 28.0 };
+            let x_btn = RectF { x: chip.x + chip.w - 26.0, w: 24.0, ..chip };
+            if self.confirm.asks(&off(app.clone())) {
+                widgets::asked_chip(p, chip, 12.0);
+                widgets::cross(p, &self.ptr, x_btn, 9.0);
+                hits.push((chip, off(app.clone())));
+                x += w + 8.0;
+                continue;
+            }
             p.round_rect(chip, R_CONTROL, faint(0x14));
             p.round_rect_stroke(chip, R_CONTROL, 1.0, faint(0x14));
             p.text(app, RectF { x: chip.x + 12.0, w: chip.w - 34.0, ..chip }, &st);
-            let x_btn = RectF { x: chip.x + chip.w - 26.0, w: 24.0, ..chip };
             widgets::cross(p, &self.ptr, x_btn, 9.0);
             hits.push((x_btn, off(app.clone())));
             x += w + 8.0;
@@ -1256,7 +1297,7 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr, size: (W, H), flip: None };
         v.clamp_scroll();
         v
     }

@@ -26,7 +26,6 @@ const TIMER_W: f32 = 190.0;
 const PAD: f32 = 14.0;
 const RADIUS: f32 = 8.0;
 const TILE_ALPHA: u8 = 0x12;
-const BUTTON_ALPHA: u8 = 0x1C;
 const TICK_MS: u32 = 1000;
 const FRESH_MS: u64 = 30 * 60_000;
 /// After a failure, opening the tab again tries once more.
@@ -78,8 +77,7 @@ fn style(size: f32, weight: u16, color: Rgba) -> TextStyle {
 }
 
 fn button(p: &mut Painter, r: RectF, a: WidgetAction, hits: &mut Vec<HitRegion>) {
-    let c = faint(p.theme.text, BUTTON_ALPHA);
-    p.round_rect(r, r.h.min(r.w) / 2.0, c);
+    p.button(r);
     hits.push(HitRegion { rect: r, action: Action::Widget(a), drag: false });
 }
 
@@ -189,7 +187,7 @@ impl WidgetsPanel {
             return;
         }
         let f = RectF { y: r.y + 120.0, h: 30.0, ..r };
-        p.round_rect(f, f.h / 2.0, faint(theme.text, if self.field.active() { 0x2C } else { BUTTON_ALPHA }));
+        p.field(f, self.field.active());
         let hint = if self.place.is_empty() { tr("Town or city") } else { self.place.as_str() };
         self.field.draw(p, RectF { x: f.x + 14.0, w: f.w - 28.0, ..f }, hint, 12.5);
         hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::TypePlace), drag: false });
@@ -206,7 +204,7 @@ impl WidgetsPanel {
             for (i, m) in MINUTES.into_iter().enumerate() {
                 let (col, row) = ((i % 2) as f32, (i / 2) as f32);
                 let b = RectF { x: inner.x + col * (w + GAP), y: inner.y + 28.0 + row * (h + GAP), w, h };
-                p.round_rect(b, 14.0, faint(theme.text, BUTTON_ALPHA));
+                p.button(b);
                 p.text(&m.to_string(), RectF { y: b.y + b.h / 2.0 - 20.0, h: 24.0, ..b }, &mid(18.0, 600, theme.text));
                 p.text(tr("min"), RectF { y: b.y + b.h / 2.0 + 3.0, h: 14.0, ..b }, &mid(10.5, 400, theme.subtext));
                 hits.push(HitRegion { rect: b, action: Action::Widget(WidgetAction::Start(m)), drag: false });

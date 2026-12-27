@@ -116,6 +116,8 @@ Data usage	Использование данных
 Date and time	Дата и время
 Default apps	Приложения по умолчанию
 Delete it?	Удалить?
+Remove?	Убрать?
+Skip this app?	Пропускать?
 Disconnect	Отключиться
 Display	Дисплей
 Drag all	Перетащить все

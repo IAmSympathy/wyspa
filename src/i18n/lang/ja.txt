@@ -116,6 +116,8 @@ Data usage	データ使用状況
 Date and time	日付と時刻
 Default apps	既定のアプリ
 Delete it?	削除しますか？
+Remove?	外しますか？
+Skip this app?	このアプリを除外？
 Disconnect	切断
 Display	ディスプレイ
 Drag all	すべてドラッグ

@@ -116,6 +116,8 @@ Data usage	Uso de dados
 Date and time	Data e hora
 Default apps	Aplicativos padrão
 Delete it?	Excluir?
+Remove?	Remover?
+Skip this app?	Ignorar este app?
 Disconnect	Desconectar
 Display	Tela
 Drag all	Arrastar tudo

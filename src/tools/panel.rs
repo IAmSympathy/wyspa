@@ -31,8 +31,6 @@ const HEAD: f32 = 20.0;
 const BUTTON_H: f32 = 32.0;
 const CHIP_H: f32 = 28.0;
 const CHIP_PAD: f32 = 13.0;
-const TILE_ALPHA: u8 = 0x12;
-const BUTTON_ALPHA: u8 = 0x1C;
 
 const GLYPH_AREA: char = '\u{EF20}';
 const GLYPH_SCREEN: char = '\u{E7F4}';
@@ -215,7 +213,7 @@ impl ToolsPanel {
         let tw = (row.w - GAP * (SHOWN as f32 - 1.0)) / SHOWN as f32;
         for (i, (_, bmp, size)) in self.shots.iter().enumerate() {
             let cell = RectF { x: row.x + i as f32 * (tw + GAP), w: tw, ..row };
-            p.round_rect(cell, 8.0, faint(theme.text, TILE_ALPHA));
+            p.button(cell);
             p.image(bmp, fitted(*size, cell.inset(3.0)), 5.0);
             hits.push(HitRegion { rect: cell, action: Action::Tool(ToolAction::OpenShot(i)), drag: false });
         }
@@ -313,7 +311,7 @@ fn corner(p: &mut Painter, r: RectF, glyph: char, size: f32, a: ToolAction, hits
 
 fn button(p: &mut Painter, r: RectF, glyph: Option<char>, label: &str, a: ToolAction, hits: &mut Vec<HitRegion>) {
     let theme = p.theme.clone();
-    p.round_rect(r, r.h / 2.0, faint(theme.text, BUTTON_ALPHA));
+    p.button(r);
     let st = TextStyle { size: 12.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
     match glyph {
         Some(g) => {

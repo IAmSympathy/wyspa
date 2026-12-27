@@ -16,7 +16,8 @@ use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::exe_icon;
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::confirm::{DANGER, alert};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle};
 use crate::i18n::tr;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -46,7 +47,6 @@ const C_GPU: Rgba = Rgba(0x5C, 0xE0, 0x8A, 0xFF);
 const C_DISK: Rgba = Rgba(0xFF, 0xB8, 0x4D, 0xFF);
 const C_NET: Rgba = Rgba(0x4D, 0xA6, 0xFF, 0xFF);
 const C_HOT: Rgba = Rgba(0xFF, 0xB8, 0x4D, 0xFF);
-const C_DANGER: Rgba = Rgba(0xFF, 0x45, 0x3A, 0xFF);
 const TILE_VALUE: f32 = 12.0;
 const GLYPH_CLOSE: char = '\u{E711}';
 const GLYPH_OPEN: char = '\u{E8A7}';
@@ -253,7 +253,7 @@ fn value_size(w: f32, room: f32) -> f32 {
 
 fn draw_tile(p: &mut Painter, r: RectF, t: &Tile) {
     let theme = p.theme.clone();
-    p.round_rect(r, 10.0, faint(theme.text, 0x12));
+    p.card(r, 8.0);
     let line = RectF { x: r.x + 9.0, y: r.y + 4.0, w: r.w - 18.0, h: 16.0 };
     let label = TextStyle { size: 10.0, weight: 600, color: theme.subtext, ..TextStyle::default() };
     p.text(t.label, line, &label);
@@ -286,8 +286,7 @@ impl TaskPanel {
     fn draw_list_head(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let find = RectF { w: FIND_W, ..r };
-        let shade = if self.find.active() { 0x2A } else { 0x14 };
-        p.round_rect(find, r.h / 2.0, faint(theme.text, shade));
+        p.field(find, self.find.active());
         p.icon(GLYPH_FIND, RectF { x: find.x + 4.0, w: 14.0, ..find }, 9.0, theme.subtext);
         self.find.draw(p, RectF { x: find.x + 20.0, w: find.w - 26.0, ..find }, tr("Find an app"), 11.0);
         hits.push(HitRegion { rect: find, action: Action::Task(TaskAction::Find), drag: false });
@@ -303,9 +302,9 @@ impl TaskPanel {
             let pill = RectF { x, y: r.y, w, h: r.h };
             let on = sort == by;
             if on {
-                p.round_rect(pill, r.h / 2.0, faint(theme.accent, 0x33));
+                p.chosen(pill);
             }
-            let c = if on { theme.accent } else { theme.subtext };
+            let c = if on { theme.text } else { theme.subtext };
             let st = TextStyle { size: 10.5, weight: 600, color: c, align: Align::Center, ..TextStyle::default() };
             p.text(label, pill, &st);
             hits.push(HitRegion { rect: pill, action: Action::Task(TaskAction::SortBy(by)), drag: false });
@@ -317,7 +316,7 @@ impl TaskPanel {
         let theme = p.theme.clone();
         let ending = endtask::target(&self.end) == Some(row.key.as_str());
         if ending {
-            p.round_rect(r, 7.0, faint(C_DANGER, 0x26));
+            p.round_rect(r, CONTROL_RADIUS, faint(DANGER, 0x14));
         }
         let icon = RectF { x: r.x + 4.0, y: r.y + (r.h - ICON) / 2.0, w: ICON, h: ICON };
         match row.exe_path.as_ref().and_then(|p| self.icons.get(p)).and_then(Option::as_ref) {
@@ -342,7 +341,7 @@ impl TaskPanel {
             let st = TextStyle { size: 9.5, weight: 600, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
             p.text(tr("admin"), end, &st);
         } else if !row.protected {
-            p.round_rect(end, 7.0, faint(theme.text, 0x10));
+            p.button(end);
             p.icon(GLYPH_CLOSE, end, 9.0, theme.subtext);
             hits.push(HitRegion { rect: end, action: Action::Task(TaskAction::End(row.key.clone())), drag: false });
         }
@@ -352,27 +351,23 @@ impl TaskPanel {
     fn draw_end_controls(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         // Each pill fits its words, and is never narrower than in English.
-        let pill_st = TextStyle { size: 11.0, weight: 600, ..TextStyle::default() };
+        let pill_st = TextStyle { size: 11.5, weight: 600, ..TextStyle::default() };
         let fit = |p: &Painter, label: &str, least: f32| (p.text_width(label, &pill_st).ceil() + 20.0).max(least);
         let cancel_w = fit(p, tr("Cancel"), 54.0);
         let cancel = RectF { x: r.x + r.w - cancel_w, y: r.y + 1.0, w: cancel_w, h: r.h - 2.0 };
-        let pill = |p: &mut Painter, rect: RectF, label: &str, bg: Rgba, fg: Rgba| {
-            p.round_rect(rect, rect.h / 2.0, bg);
-            let st = TextStyle { size: 11.0, weight: 600, color: fg, align: Align::Center, ..TextStyle::default() };
-            p.text(label, rect, &st);
-        };
-        pill(p, cancel, tr("Cancel"), faint(theme.text, 0x1A), theme.text);
+        p.button(cancel);
+        p.text(tr("Cancel"), cancel, &TextStyle { color: theme.text, align: Align::Center, ..pill_st });
         hits.push(HitRegion { rect: cancel, action: Action::Task(TaskAction::Cancel), drag: false });
         let main = |w: f32| RectF { x: cancel.x - 6.0 - w, w, ..cancel };
         match &self.end {
             EndState::Confirm { .. } => {
                 let b = main(fit(p, tr("End"), 48.0));
-                pill(p, b, tr("End"), C_DANGER, Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+                alert(p, b, tr("End"));
                 hits.push(HitRegion { rect: b, action: Action::Task(TaskAction::ConfirmEnd), drag: false });
             }
             EndState::OfferForce { .. } => {
                 let b = main(fit(p, tr("Force end"), 78.0));
-                pill(p, b, tr("Force end"), C_DANGER, Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+                alert(p, b, tr("Force end"));
                 hits.push(HitRegion { rect: b, action: Action::Task(TaskAction::ForceEnd), drag: false });
             }
             _ => {

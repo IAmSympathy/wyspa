@@ -63,8 +63,9 @@ pub fn assistants_height(cfg: &Config, w: f32) -> f32 {
     TOP + grid_h(LINKS.len() + cfg.ai.apps.len(), w) + BOTTOM
 }
 
-/// The built-in ones lit when shown, then the user's own with ×.
-pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, hits: &mut Vec<(RectF, AppsHit)>) {
+/// The built-in ones lit when shown, then the user's own with ×; `asked` is
+/// the own one the first click on its × asks about.
+pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, asked: Option<usize>, hits: &mut Vec<(RectF, AppsHit)>) {
     let top = r.y + TOP;
     for (i, l) in LINKS.iter().enumerate() {
         let chip = chip_at(r, top, i);
@@ -74,9 +75,15 @@ pub fn draw_assistants(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, h
     }
     for (j, a) in cfg.ai.apps.iter().enumerate() {
         let chip = chip_at(r, top, LINKS.len() + j);
+        let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
+        if asked == Some(j) {
+            widgets::asked_chip(p, chip, 12.5);
+            widgets::cross(p, ptr, x, 9.0);
+            hits.push((chip, AppsHit::Remove(j)));
+            continue;
+        }
         let kind = if ai::is_site(&a.target) { tr("Website") } else { tr("App") };
         widgets::own_chip(p, ptr, chip, &a.name, Some(kind));
-        let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
         widgets::cross(p, ptr, x, 9.0);
         hits.push((x, AppsHit::Remove(j)));
     }

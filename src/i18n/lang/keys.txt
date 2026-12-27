@@ -420,6 +420,7 @@ Recent
 Recovery
 Reminder
 Remote Desktop
+Remove?
 Reset
 Restart
 Right
@@ -467,6 +468,7 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Skip this app?
 Snooze {} min
 Snoozed until {}
 Snow
