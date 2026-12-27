@@ -10,6 +10,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: release-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: release-${{ hashFiles('Cargo.lock') }}-
       - run: cargo build --release --locked
       - name: Package
         shell: pwsh
@@ -21,5 +28,15 @@ jobs:
         with:
           name: wyspa-test-x64
           path: out
-      - name: Tests
-        run: cargo test --locked --no-fail-fast
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: test-${{ hashFiles('Cargo.lock') }}-
+      - run: cargo test --locked --no-fail-fast
