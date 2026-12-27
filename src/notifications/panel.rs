@@ -199,13 +199,7 @@ impl NotifPanel {
         p.text(&it.title, RectF { x, y: r.y + 8.0, w, h: 18.0 }, &title);
         let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
         let line = it.body.lines().next().unwrap_or("");
-        // By date no heading names the app.
-        let named = match self.sort {
-            NotifSort::Date if line.is_empty() => it.app.clone(),
-            NotifSort::Date => format!("{} · {line}", it.app),
-            NotifSort::App => line.to_string(),
-        };
-        p.text(&named, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
+        p.text(line, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
         let dismiss = NotifAction::Dismiss(it.id);
         if self.confirm.asks(&dismiss) {
             let b = question(p, RectF { x: r.x + r.w - 88.0, y: r.y + 6.0, w: 82.0, h: 24.0 }, tr("Clear?"));
