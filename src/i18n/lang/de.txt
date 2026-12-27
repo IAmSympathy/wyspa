@@ -27,6 +27,7 @@ Alt+Space	Alt+Leertaste
 Always	Immer
 Animation speed	Animationstempo
 Anime	Anime
+Answer what is running…	Dem laufenden Programm antworten…
 App	App
 Appearance	Darstellung
 Apps listed in the Task Manager tab	Apps im Tab „Task-Manager“
@@ -46,6 +47,8 @@ Bluetooth is off	Bluetooth ist aus
 Bottom	Unten
 Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
+Commands run with your account's rights	Befehle laufen mit den Rechten deines Kontos
+Couldn't start {}: {}	{} konnte nicht gestartet werden: {}
 Screen {}	Bildschirm {}
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
 Busy	Gebucht
@@ -341,6 +344,11 @@ Photos	Fotos
 Pick an area or a window, from any app	Bereich oder Fenster wählen, aus jeder App
 Pin to taskbar	An Taskleiste anheften
 Pinned items are always kept	Angeheftete Elemente bleiben immer erhalten
+Stopped	Beendet
+Terminal	Terminal
+Terminal shell	Shell im Terminal
+Type a command…	Befehl eingeben…
+What the commands in the Terminal tab run in	Worin die Befehle im Tab „Terminal“ laufen
 Wyspa Settings	Wyspa-Einstellungen
 Wyspa's controls on the island, or Windows' quick settings	Wyspa-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
 Wyspa's own dock	Das eigene Dock von Wyspa

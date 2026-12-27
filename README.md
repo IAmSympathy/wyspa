@@ -12,7 +12,7 @@ thin line over maximised windows) and opens when you hover it.
 - **Files**: the drives, your pinned folders (they open in rustyfiles) and how far a running copy is, also on the closed island.
 - **Clock**: alarms, the time and temperature in other cities, a stopwatch and a timer. Wyspa has to run for an alarm to ring.
 - **Shelf, clipboard history, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
-- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, screen time.
+- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.
 
 It speaks English, Polish and eleven more languages.
 

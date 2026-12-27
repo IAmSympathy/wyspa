@@ -13,6 +13,7 @@ use crate::window::hotkeys::Hotkey;
 fn panel_words(id: PanelId) -> &'static str {
     match id {
         PanelId::ScreenTime => k!("Off: nothing is counted. It never leaves your PC."),
+        PanelId::Terminal => k!("Commands run with your account's rights"),
         _ => "",
     }
 }
@@ -486,6 +487,16 @@ pub fn pages() -> Vec<Page> {
                             key: "sort",
                             options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
                             get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
+                        },
+                    ),
+                    row(
+                        k!("Terminal shell"),
+                        k!("What the commands in the Terminal tab run in"),
+                        Control::Choice {
+                            table: "terminal",
+                            key: "shell",
+                            options: &[("powershell", "PowerShell"), ("cmd", "cmd")],
+                            get: |c| c.terminal.shell.config_name(),
                         },
                     ),
                 ])

@@ -27,6 +27,7 @@ Alt+Space	Alt+Space
 Always	常に
 Animation speed	アニメーションの速度
 Anime	アニメ
+Answer what is running…	実行中のプログラムに入力…
 App	アプリ
 Appearance	外観
 Apps listed in the Task Manager tab	タスク マネージャー タブに表示するアプリの数
@@ -46,6 +47,8 @@ Bluetooth is off	Bluetooth はオフです
 Bottom	下
 Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
+Commands run with your account's rights	コマンドはあなたのアカウントの権限で実行されます
+Couldn't start {}: {}	{} を起動できませんでした: {}
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Busy	予定あり
@@ -341,6 +344,11 @@ Photos	写真
 Pick an area or a window, from any app	どのアプリからでも範囲やウィンドウを選択
 Pin to taskbar	タスクバーにピン留めする
 Pinned items are always kept	ピン留めした項目は常に保持されます
+Stopped	停止しました
+Terminal	ターミナル
+Terminal shell	ターミナルのシェル
+Type a command…	コマンドを入力…
+What the commands in the Terminal tab run in	ターミナルタブのコマンドを実行するシェル
 Wyspa Settings	Wyspa の設定
 Wyspa's controls on the island, or Windows' quick settings	アイランドの Wyspa コントロール、または Windows のクイック設定
 Wyspa's own dock	Wyspa 独自のドック

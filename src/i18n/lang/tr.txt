@@ -28,6 +28,7 @@ Alt+Space	Alt+Space
 Always	Her zaman
 Animation speed	Animasyon hızı
 Anime	Anime
+Answer what is running…	Çalışan programa yanıt verin…
 App	Uygulama
 Appearance	Görünüm
 Apps listed in the Task Manager tab	Görev Yöneticisi sekmesinde listelenen uygulamalar
@@ -47,6 +48,8 @@ Bluetooth is off	Bluetooth kapalı
 Bottom	Alt
 Brightness	Parlaklık
 Built-in screen	Dahili ekran
+Commands run with your account's rights	Komutlar hesabınızın yetkileriyle çalışır
+Couldn't start {}: {}	{} başlatılamadı: {}
 Screen {}	Ekran {}
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
 Busy	Meşgul
@@ -359,6 +362,11 @@ Photos	Fotoğraflar
 Pick an area or a window, from any app	Herhangi bir uygulamadan bir alan veya pencere seçin
 Pin to taskbar	Görev çubuğuna sabitle
 Pinned items are always kept	Sabitlenen öğeler her zaman saklanır
+Stopped	Durduruldu
+Terminal	Terminal
+Terminal shell	Terminal kabuğu
+Type a command…	Bir komut yazın…
+What the commands in the Terminal tab run in	Terminal sekmesindeki komutların çalıştığı kabuk
 Wyspa Settings	Wyspa Ayarları
 Wyspa's controls on the island, or Windows' quick settings	Adadaki Wyspa denetimleri veya Windows hızlı ayarları
 Wyspa's own dock	Wyspa'ün kendi dock'u

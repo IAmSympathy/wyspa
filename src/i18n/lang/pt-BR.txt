@@ -27,6 +27,7 @@ Alt+Space	Alt+Espaço
 Always	Sempre
 Animation speed	Velocidade da animação
 Anime	Anime
+Answer what is running…	Responda ao programa em execução…
 App	Aplicativo
 Appearance	Aparência
 Apps listed in the Task Manager tab	Aplicativos listados na guia Gerenciador de Tarefas
@@ -46,6 +47,8 @@ Bluetooth is off	O Bluetooth está desativado
 Bottom	Inferior
 Brightness	Brilho
 Built-in screen	Tela integrada
+Commands run with your account's rights	Os comandos são executados com as permissões da sua conta
+Couldn't start {}: {}	Não foi possível iniciar {}: {}
 Screen {}	Tela {}
 Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Busy	Ocupado
@@ -341,6 +344,11 @@ Photos	Fotos
 Pick an area or a window, from any app	Escolha uma área ou janela, em qualquer aplicativo
 Pin to taskbar	Fixar na barra de tarefas
 Pinned items are always kept	Itens fixados são sempre mantidos
+Stopped	Interrompido
+Terminal	Terminal
+Terminal shell	Shell do terminal
+Type a command…	Digite um comando…
+What the commands in the Terminal tab run in	Onde os comandos da aba Terminal são executados
 Wyspa Settings	Configurações do Wyspa
 Wyspa's controls on the island, or Windows' quick settings	Os controles do Wyspa na ilha ou as configurações rápidas do Windows
 Wyspa's own dock	O dock do próprio Wyspa

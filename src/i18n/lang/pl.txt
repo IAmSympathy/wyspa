@@ -25,6 +25,7 @@ Alt+Space	Alt+Spacja
 Always	Zawsze
 Animation speed	Szybkość animacji
 Anime	Anime
+Answer what is running…	Odpowiedz działającemu programowi…
 App	Aplikacja
 Appearance	Wygląd
 Apps listed in the Task Manager tab	Aplikacje widoczne w zakładce Menedżer zadań
@@ -88,6 +89,7 @@ Cloudy	Pochmurno
 Color filters	Filtry kolorów
 Colors	Kolory
 Colours of the island	Kolory wyspy
+Commands run with your account's rights	Polecenia działają z uprawnieniami twojego konta
 Connect	Połącz
 Connected	Połączono
 Connected, secured	Połączono, zabezpieczona
@@ -105,6 +107,7 @@ Couldn't be opened	Nie udało się otworzyć
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Nie udało się zachować kopii Twojej tapety, więc nic nie zmieniono
 Couldn't save the picture	Nie udało się zapisać obrazu
 Couldn't save the picture: {}	Nie udało się zapisać obrazu: {}
+Couldn't start {}: {}	Nie udało się uruchomić {}: {}
 Counts an app's new notifications on its icon	Liczy nowe powiadomienia aplikacji na jej ikonie
 Ctrl+Print Screen	Ctrl+Print Screen
 Ctrl+Shift+S	Ctrl+Shift+S
@@ -375,6 +378,11 @@ Photos	Zdjęcia
 Pick an area or a window, from any app	Zaznacz obszar lub okno, z każdej aplikacji
 Pin to taskbar	Przypnij do paska zadań
 Pinned items are always kept	Przypięte elementy zostają zawsze
+Stopped	Zatrzymano
+Terminal	Terminal
+Terminal shell	Powłoka terminala
+Type a command…	Wpisz polecenie…
+What the commands in the Terminal tab run in	W czym działają polecenia z zakładki Terminal
 Wyspa Settings	Ustawienia wyspy
 Wyspa's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
 Wyspa's own dock	Własny dok Wyspa

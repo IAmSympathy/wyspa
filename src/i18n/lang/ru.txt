@@ -27,6 +27,7 @@ Alt+Space	Alt+Пробел
 Always	Всегда
 Animation speed	Скорость анимации
 Anime	Аниме
+Answer what is running…	Ответьте запущенной программе…
 App	Приложение
 Appearance	Внешний вид
 Apps listed in the Task Manager tab	Приложения на вкладке «Диспетчер задач»
@@ -46,6 +47,8 @@ Bluetooth is off	Bluetooth выключен
 Bottom	Снизу
 Brightness	Яркость
 Built-in screen	Встроенный экран
+Commands run with your account's rights	Команды выполняются с правами вашей учётной записи
+Couldn't start {}: {}	Не удалось запустить {}: {}
 Screen {}	Экран {}
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
 Busy	Занят
@@ -341,6 +344,11 @@ Photos	Фотографии
 Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 Pinned items are always kept	Закрепленные элементы сохраняются всегда
+Stopped	Остановлено
+Terminal	Терминал
+Terminal shell	Оболочка терминала
+Type a command…	Введите команду…
+What the commands in the Terminal tab run in	В чём выполняются команды вкладки «Терминал»
 Wyspa Settings	Параметры Wyspa
 Wyspa's controls on the island, or Windows' quick settings	Элементы управления Wyspa на острове или быстрые параметры Windows
 Wyspa's own dock	Собственный док Wyspa
