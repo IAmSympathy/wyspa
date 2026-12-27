@@ -1,0 +1,16 @@
+# Temporary: tests always-hide-island on Windows. Not part of the pull request.
+name: Test always-hide
+on:
+  push:
+    branches: ["ci/always-hide-island"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-run
+      - run: cargo test --locked live_a_shape_cut_short -- --ignored --nocapture
+      - if: always()
+        run: cargo test --locked --no-fail-fast
