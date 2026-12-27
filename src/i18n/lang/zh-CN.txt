@@ -146,7 +146,7 @@ Folder with 10,000 items or more	文件夹（10,000 个或更多项目）
 Folder with {} items	文件夹（{} 个项目）
 Follow mouse	跟随鼠标
 Fonts	字体
-For the weather in the Widgets tab	用于“小组件”标签页中的天气
+For the weather in the Widgets and Clock tabs	用于“小组件”和“时钟”标签页中的天气
 Force end	强制结束
 Forest	森林
 Found 1 event in {} ✓	在 {} 中找到 1 个日程 ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	需要 Microsoft Office 或 LibreOffi
 Thunderstorm	雷暴
 Time's up	时间到
 Timer	计时器
+Alarm	闹钟
+World clock	世界时钟
+Stopwatch	秒表
+Next alarm: {}	下一个闹钟：{}
+No alarms yet	还没有闹钟
+All alarms are off	所有闹钟均已关闭
+Add alarm	添加闹钟
+Snoozed until {}	已推迟到 {}
+Once	一次
+Every day	每天
+Weekdays	周一至周五
+Weekends	周末
+Alarm name	闹钟名称
+Save	保存
+Delete	删除
+Snooze {} min	推迟 {} 分钟
+Stop	停止
+Missed alarm	错过的闹钟
+Add a city	添加城市
+{} h ahead	早 {} 小时
+{} h behind	晚 {} 小时
+Same time as here	与此处时间相同
+Looking for it…	正在查找…
+Press Enter to look for it	按 Enter 查找
+The time and temperature in other cities show here	其他城市的时间和气温会显示在这里
+Lap	计次
+Reset	重置
+Hours	小时
+Minutes	分钟
+Seconds	秒
 To drag out again anywhere	可随时拖出到任意位置
 To {}  ·  {}%	转换为 {}  ·  {}%
 Today	今天

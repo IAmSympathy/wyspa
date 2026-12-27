@@ -35,7 +35,7 @@ const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
 
 const GLYPH_APP: char = '\u{E7AC}';
 const GLYPH_DELETE: char = '\u{E74D}';
-const GLYPH_TIME: char = '\u{E823}';
+const GLYPH_TIME: char = '\u{F182}';
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TimeAction {

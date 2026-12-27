@@ -146,7 +146,7 @@ Folder with 10,000 items or more	Папка: 10 000 элементов и бол
 Folder with {} items	Папка, элементов: {}
 Follow mouse	Следовать за мышью
 Fonts	Шрифты
-For the weather in the Widgets tab	Для погоды на вкладке «Виджеты»
+For the weather in the Widgets and Clock tabs	Для погоды на вкладках «Виджеты» и «Часы»
 Force end	Завершить принудительно
 Forest	Лес
 Found 1 event in {} ✓	Найдено 1 событие в «{}» ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	Для этого нужен Microsof
 Thunderstorm	Гроза
 Time's up	Время вышло
 Timer	Таймер
+Alarm	Будильник
+World clock	Мир
+Stopwatch	Секундомер
+Next alarm: {}	Следующий будильник: {}
+No alarms yet	Будильников пока нет
+All alarms are off	Все будильники выключены
+Add alarm	Добавить будильник
+Snoozed until {}	Отложен до {}
+Once	Один раз
+Every day	Каждый день
+Weekdays	По будням
+Weekends	По выходным
+Alarm name	Название будильника
+Save	Сохранить
+Delete	Удалить
+Snooze {} min	Отложить на {} мин
+Stop	Остановить
+Missed alarm	Пропущенный будильник
+Add a city	Добавить город
+{} h ahead	на {} ч впереди
+{} h behind	на {} ч позади
+Same time as here	Время как здесь
+Looking for it…	Поиск…
+Press Enter to look for it	Нажмите Enter, чтобы найти
+The time and temperature in other cities show here	Здесь будут время и температура в других городах
+Lap	Круг
+Reset	Сбросить
+Hours	Часы
+Minutes	Минуты
+Seconds	Секунды
 To drag out again anywhere	Чтобы потом перетащить куда угодно
 To {}  ·  {}%	В {}  ·  {}%
 Today	Сегодня

@@ -146,7 +146,7 @@ Folder with 10,000 items or more	10,000 या अधिक आइटम वा�
 Folder with {} items	{} आइटम वाला फ़ोल्डर
 Follow mouse	माउस के साथ
 Fonts	फ़ॉन्ट
-For the weather in the Widgets tab	विजेट टैब में मौसम के लिए
+For the weather in the Widgets and Clock tabs	विजेट और घड़ी टैब में मौसम के लिए
 Force end	ज़बरदस्ती बंद करें
 Forest	वन
 Found 1 event in {} ✓	{} में 1 इवेंट मिला ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	इसके लिए Microsoft Offi
 Thunderstorm	आँधी-तूफ़ान
 Time's up	समय समाप्त
 Timer	टाइमर
+Alarm	अलार्म
+World clock	विश्व घड़ी
+Stopwatch	स्टॉपवॉच
+Next alarm: {}	अगला अलार्म: {}
+No alarms yet	अभी कोई अलार्म नहीं
+All alarms are off	सभी अलार्म बंद हैं
+Add alarm	अलार्म जोड़ें
+Snoozed until {}	{} तक स्नूज़
+Once	एक बार
+Every day	हर दिन
+Weekdays	सोमवार से शुक्रवार
+Weekends	सप्ताहांत
+Alarm name	अलार्म का नाम
+Save	सहेजें
+Delete	हटाएँ
+Snooze {} min	{} मिनट स्नूज़
+Stop	रोकें
+Missed alarm	छूटा हुआ अलार्म
+Add a city	शहर जोड़ें
+{} h ahead	{} घंटे आगे
+{} h behind	{} घंटे पीछे
+Same time as here	यहाँ जैसा ही समय
+Looking for it…	खोजा जा रहा है…
+Press Enter to look for it	खोजने के लिए Enter दबाएँ
+The time and temperature in other cities show here	दूसरे शहरों का समय और तापमान यहाँ दिखता है
+Lap	लैप
+Reset	रीसेट करें
+Hours	घंटे
+Minutes	मिनट
+Seconds	सेकंड
 To drag out again anywhere	कहीं भी फिर से बाहर खींचने के लिए
 To {}  ·  {}%	{} में  ·  {}%
 Today	आज

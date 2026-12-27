@@ -31,6 +31,7 @@ add-on list and its folders keep that name.
 - **Out of the way**: take the open island by a free spot or its grip and push it up; a thin line stays, which you click or pull to get it back.
 - **Files**: the drives, your pinned folders (they open in rustyfiles), the files opened last, and how far a running copy or a
   HyperDownload download is, also on the closed island. A short message says when one is done.
+- **Clock**: alarms, the time and temperature in other cities, a stopwatch and a timer. Ripple Island has to run for an alarm to ring.
 - **Drop files on it**: into a folder or onto a drive, copied or moved by Windows itself, or kept on the shelf.
 - **Clipboard history** in step with rustyfiles: what you copy is in it, and what you pick again from rustyfiles' own list moves up here.
 - **Popups** for messages, finished copies and downloads, volume, headphones and timers.
@@ -51,8 +52,8 @@ Windows only if you turn that on.
 Settings and data are in `%APPDATA%\Wyspa`. The clipboard history is kept there, on this PC; copies a password manager marks as private
 are encrypted for your Windows account.
 
-It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets tab (the place you type,
-to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
+It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets and Clock
+tabs (the places you type, to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
 Picsum). Search and AI only open pages in your browser.
 
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files

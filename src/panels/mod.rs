@@ -18,6 +18,7 @@ pub enum PanelId {
     Calendar,
     Todo,
     Notes,
+    Clock,
     Widgets,
     Wallpapers,
     Search,
@@ -39,6 +40,7 @@ impl PanelId {
             PanelId::Calendar => "calendar",
             PanelId::Todo => "todo",
             PanelId::Notes => "notes",
+            PanelId::Clock => "clock",
             PanelId::Widgets => "widgets",
             PanelId::Wallpapers => "wallpapers",
             PanelId::Search => "search",
@@ -60,6 +62,7 @@ impl PanelId {
             "calendar" => Some(PanelId::Calendar),
             "todo" => Some(PanelId::Todo),
             "notes" => Some(PanelId::Notes),
+            "clock" => Some(PanelId::Clock),
             "widgets" => Some(PanelId::Widgets),
             "wallpapers" => Some(PanelId::Wallpapers),
             "search" => Some(PanelId::Search),
@@ -83,6 +86,7 @@ impl PanelId {
             PanelId::Calendar => k!("Calendar"),
             PanelId::Todo => k!("Todo"),
             PanelId::Notes => k!("Notes"),
+            PanelId::Clock => k!("Clock"),
             PanelId::Widgets => k!("Widgets"),
             PanelId::Wallpapers => k!("Wallpapers"),
             PanelId::Search => k!("Search"),
@@ -105,13 +109,14 @@ impl PanelId {
             PanelId::Calendar => '\u{E787}',
             PanelId::Todo => '\u{E73A}',
             PanelId::Notes => '\u{E70B}',
+            PanelId::Clock => '\u{E917}',
             PanelId::Widgets => '\u{ECA5}',
             PanelId::Wallpapers => '\u{E91B}',
             PanelId::Search => '\u{E721}',
             PanelId::Tools => '\u{E90F}',
             PanelId::Shelf => '\u{E7B8}',
             PanelId::TaskMgr => '\u{E9D9}',
-            PanelId::ScreenTime => '\u{E823}',
+            PanelId::ScreenTime => '\u{F182}',
             PanelId::Clipboard => '\u{E77F}',
             PanelId::Notifications => '\u{EA8F}',
             PanelId::Controls => '\u{E713}',
@@ -210,6 +215,10 @@ pub trait Panel {
     fn countdown(&self) -> Option<String> {
         None
     }
+    /// An alarm or a timer of the panel rings until it is stopped there.
+    fn ringing(&self) -> bool {
+        false
+    }
     /// How far that is, 0 to 1: a line under it.
     fn progress(&self) -> Option<f32> {
         None
@@ -256,6 +265,13 @@ mod tests {
     fn reordering_leaves_tabs_not_shown_in_place() {
         let names = ["music", "controls", "notes"].map(String::from);
         assert_eq!(reordered(&names, &[PanelId::Notes, PanelId::Music]), ["notes", "controls", "music"]);
+    }
+
+    #[test]
+    fn every_tab_has_an_icon_of_its_own() {
+        let order = panel_order(&crate::config::Config::default().panels);
+        let icons: std::collections::HashSet<char> = order.iter().map(|id| id.glyph()).collect();
+        assert_eq!(icons.len(), order.len());
     }
 
     #[test]

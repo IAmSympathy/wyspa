@@ -146,7 +146,7 @@ Folder with 10,000 items or more	フォルダー（10,000 個以上の項目）
 Folder with {} items	フォルダー（{} 個の項目）
 Follow mouse	マウスに追従
 Fonts	フォント
-For the weather in the Widgets tab	ウィジェット タブの天気用
+For the weather in the Widgets and Clock tabs	ウィジェット タブと時計タブの天気用
 Force end	強制終了
 Forest	フォレスト
 Found 1 event in {} ✓	{} で 1 件の予定が見つかりました ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	Microsoft Office または LibreOffic
 Thunderstorm	雷雨
 Time's up	時間です
 Timer	タイマー
+Alarm	アラーム
+World clock	世界時計
+Stopwatch	ストップウォッチ
+Next alarm: {}	次のアラーム: {}
+No alarms yet	アラームはまだありません
+All alarms are off	すべてのアラームがオフです
+Add alarm	アラームを追加
+Snoozed until {}	{} までスヌーズ
+Once	1 回
+Every day	毎日
+Weekdays	平日
+Weekends	週末
+Alarm name	アラーム名
+Save	保存
+Delete	削除
+Snooze {} min	{} 分スヌーズ
+Stop	停止
+Missed alarm	鳴らなかったアラーム
+Add a city	都市を追加
+{} h ahead	{} 時間進んでいます
+{} h behind	{} 時間遅れています
+Same time as here	ここと同じ時刻
+Looking for it…	検索中…
+Press Enter to look for it	Enter で検索
+The time and temperature in other cities show here	ほかの都市の時刻と気温がここに表示されます
+Lap	ラップ
+Reset	リセット
+Hours	時間
+Minutes	分
+Seconds	秒
 To drag out again anywhere	どこにでもドラッグして取り出せます
 To {}  ·  {}%	{} に変換  ·  {}%
 Today	今日

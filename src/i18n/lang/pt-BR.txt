@@ -146,7 +146,7 @@ Folder with 10,000 items or more	Pasta com 10.000 itens ou mais
 Folder with {} items	Pasta com {} itens
 Follow mouse	Seguir o mouse
 Fonts	Fontes
-For the weather in the Widgets tab	Para o clima na guia Widgets
+For the weather in the Widgets and Clock tabs	Para o clima nas guias Widgets e Relógio
 Force end	Forçar fim
 Forest	Floresta
 Found 1 event in {} ✓	1 evento encontrado em {} ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	Isso requer o Microsoft Office ou o L
 Thunderstorm	Tempestade
 Time's up	Tempo esgotado
 Timer	Temporizador
+Alarm	Alarme
+World clock	Relógio mundial
+Stopwatch	Cronômetro
+Next alarm: {}	Próximo alarme: {}
+No alarms yet	Nenhum alarme ainda
+All alarms are off	Todos os alarmes estão desativados
+Add alarm	Adicionar alarme
+Snoozed until {}	Adiado até {}
+Once	Uma vez
+Every day	Todos os dias
+Weekdays	Segunda a sexta
+Weekends	Fins de semana
+Alarm name	Nome do alarme
+Save	Salvar
+Delete	Excluir
+Snooze {} min	Adiar {} min
+Stop	Parar
+Missed alarm	Alarme perdido
+Add a city	Adicionar cidade
+{} h ahead	{} h à frente
+{} h behind	{} h atrás
+Same time as here	Mesma hora que aqui
+Looking for it…	Procurando…
+Press Enter to look for it	Pressione Enter para procurar
+The time and temperature in other cities show here	A hora e a temperatura de outras cidades aparecem aqui
+Lap	Volta
+Reset	Zerar
+Hours	Horas
+Minutes	Minutos
+Seconds	Segundos
 To drag out again anywhere	Para arrastar de novo para qualquer lugar
 To {}  ·  {}%	Para {}  ·  {}%
 Today	Hoje

@@ -146,7 +146,7 @@ Folder with 10,000 items or more	항목 10,000개 이상이 있는 폴더
 Folder with {} items	항목 {}개가 있는 폴더
 Follow mouse	마우스 따라가기
 Fonts	글꼴
-For the weather in the Widgets tab	위젯 탭의 날씨에 사용
+For the weather in the Widgets and Clock tabs	위젯 탭과 시계 탭의 날씨에 사용
 Force end	강제 종료
 Forest	숲
 Found 1 event in {} ✓	{}에서 일정 1개를 찾음 ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	Microsoft Office 또는 LibreOffice�
 Thunderstorm	뇌우
 Time's up	시간 종료
 Timer	타이머
+Alarm	알람
+World clock	세계 시계
+Stopwatch	스톱워치
+Next alarm: {}	다음 알람: {}
+No alarms yet	아직 알람이 없습니다
+All alarms are off	모든 알람이 꺼져 있습니다
+Add alarm	알람 추가
+Snoozed until {}	{}까지 다시 알림 대기
+Once	한 번
+Every day	매일
+Weekdays	평일
+Weekends	주말
+Alarm name	알람 이름
+Save	저장
+Delete	삭제
+Snooze {} min	{}분 후 다시 알림
+Stop	중지
+Missed alarm	놓친 알람
+Add a city	도시 추가
+{} h ahead	{}시간 빠름
+{} h behind	{}시간 느림
+Same time as here	여기와 같은 시간
+Looking for it…	찾는 중…
+Press Enter to look for it	Enter를 눌러 찾기
+The time and temperature in other cities show here	다른 도시의 시간과 기온이 여기에 표시됩니다
+Lap	랩
+Reset	초기화
+Hours	시간
+Minutes	분
+Seconds	초
 To drag out again anywhere	어디로든 다시 끌어 놓을 수 있습니다
 To {}  ·  {}%	{}(으)로  ·  {}%
 Today	오늘

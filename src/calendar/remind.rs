@@ -129,21 +129,7 @@ impl Reminders {
 
     /// Waits for the next one in the background, and only for that.
     fn wait(&self) {
-        let run = WAIT.fetch_add(1, Ordering::Relaxed) + 1;
-        let (Some(tx), Some(next)) = (self.tx.clone(), self.next().next()) else { return };
-        let at = next.at;
-        net::spawn("reminder", move || {
-            while WAIT.load(Ordering::Relaxed) == run {
-                let left = at - now();
-                if left <= 0 {
-                    tx.send(AppEvent::ReminderDue);
-                    return;
-                }
-                let t = unsafe { GetLocalTime() };
-                let to_minute = Duration::from_millis(crate::taskbar::clock::ms_to_next_minute(t.wSecond, t.wMilliseconds).into());
-                std::thread::sleep(to_minute.min(LOOK));
-            }
-        });
+        wait_until(self.next().next().map(|r| r.at), &WAIT, self.tx.clone(), AppEvent::ReminderDue);
     }
 }
 
@@ -153,6 +139,24 @@ impl Drop for Reminders {
             WAIT.fetch_add(1, Ordering::Relaxed);
         }
     }
+}
+
+/// Sends `due` when the local minute `at` has come, unless another wait
+/// counted by `waits` was begun since.
+pub fn wait_until(at: Option<i64>, waits: &'static AtomicU64, tx: Option<EventSender>, due: AppEvent) {
+    let run = waits.fetch_add(1, Ordering::Relaxed) + 1;
+    let (Some(tx), Some(at)) = (tx, at) else { return };
+    net::spawn("reminder", move || {
+        while waits.load(Ordering::Relaxed) == run {
+            if at <= now() {
+                tx.send(due);
+                return;
+            }
+            let t = unsafe { GetLocalTime() };
+            let to_minute = Duration::from_millis(crate::taskbar::clock::ms_to_next_minute(t.wSecond, t.wMilliseconds).into());
+            std::thread::sleep(to_minute.min(LOOK));
+        }
+    });
 }
 
 fn without_old(list: &[Reminder], now: i64) -> Vec<Reminder> {

@@ -11,12 +11,17 @@ About this PC
 Accent colour
 Accessibility
 Activation
+Add a city
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
+Add alarm
 Add your own
 Airplane mode
+Alarm
+Alarm name
 All
+All alarms are off
 All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
@@ -121,6 +126,7 @@ Data folder
 Data usage
 Date and time
 Default apps
+Delete
 Delete it?
 Desktop PCs only
 Disconnect
@@ -140,6 +146,7 @@ End task
 Energy saver
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Events from the calendars you use
+Every day
 Every screen
 Extend
 Fetched from LRCLIB using only the song title and artist
@@ -159,7 +166,7 @@ Folder with {} items
 Folders
 Follow mouse
 Fonts
-For the weather in the Widgets tab
+For the weather in the Widgets and Clock tabs
 Force end
 Forest
 Found 1 event in {} ✓
@@ -190,6 +197,7 @@ Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
+Hours
 How fast the dock moves
 How large the app icons are
 How long the pointer rests before it opens
@@ -225,6 +233,7 @@ Kept in the Tools tab
 Keyboard language
 Language
 Language and region
+Lap
 Last: {}
 Last: {} · {}
 Left
@@ -241,6 +250,7 @@ Location
 Lock screen
 Look for updates
 Looking for apps on this PC…
+Looking for it…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
@@ -258,7 +268,9 @@ Microphone is muted
 Microphone mute
 Microphone on the dock
 Minimal
+Minutes
 Mirror Windows notifications in the island
+Missed alarm
 Mobile hotspot
 Mobile hotspot isn't available on this connection
 Mono
@@ -293,12 +305,14 @@ New note
 New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
+Next alarm: {}
 Next to the original, which is unchanged
 Next: {}
 Night light
 Night light can't be changed on this Windows build
 No AI apps found on this PC.
 No Wi-Fi adapter
+No alarms yet
 No app is playing sound
 No app matches
 No lyrics for this track
@@ -352,6 +366,7 @@ On
 On GitHub, every 10 minutes; they are installed when you say so
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
+Once
 Only icons on the buttons
 Only read: Ripple never changes your calendar.
 Only that screen's
@@ -390,6 +405,7 @@ Pop up when Windows' banners are off
 Popup time
 Popups
 Power and battery
+Press Enter to look for it
 Press Enter to save
 Preview files with Space
 Printers and scanners
@@ -409,6 +425,7 @@ Recent
 Recovery
 Reminder
 Remote Desktop
+Reset
 Restart
 Right
 Ripple Island Settings
@@ -416,6 +433,8 @@ Ripple's controls on the island, or Windows' quick settings
 Ripple's own dock
 Rose
 Same as Windows
+Same time as here
+Save
 Saved as {}
 Saved just now
 Saved {} ago
@@ -434,6 +453,7 @@ Search key
 Search on the dock
 Search the web for “{}”
 Second screen only
+Seconds
 Secured
 Set up
 Setting up
@@ -456,6 +476,8 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Snooze {} min
+Snoozed until {}
 Snow
 Solid when closed
 Song title on the closed island
@@ -474,7 +496,9 @@ Startup apps
 Startup, updates and where the island shows
 Sticky keys
 Sticky keys aren't available
+Stop
 Stopped; the rest wasn't converted
+Stopwatch
 Storage
 Sunset
 Support
@@ -514,6 +538,7 @@ The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
 The shelf is full
+The time and temperature in other cities show here
 The weather service didn't answer
 Their copies stay out of the history
 Theme
@@ -583,6 +608,8 @@ Wallpaper
 Wallpapers
 Weather
 Website
+Weekdays
+Weekends
 What drops down from the island
 What the closed island shows
 What you copy, kept for later
@@ -631,6 +658,7 @@ With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
+World clock
 Write something down…
 W{}
 Yesterday
@@ -654,6 +682,8 @@ under 1 min
 {} files saved
 {} free
 {} h
+{} h ahead
+{} h behind
 {} h {} min
 {} is out of range
 {} is ready

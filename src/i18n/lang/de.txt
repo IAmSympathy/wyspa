@@ -146,7 +146,7 @@ Folder with 10,000 items or more	Ordner mit 10.000 oder mehr Elementen
 Folder with {} items	Ordner mit {} Elementen
 Follow mouse	Maus folgen
 Fonts	Schriftarten
-For the weather in the Widgets tab	Für das Wetter im Tab „Widgets“
+For the weather in the Widgets and Clock tabs	Für das Wetter in den Tabs „Widgets“ und „Uhr“
 Force end	Beenden erzwingen
 Forest	Wald
 Found 1 event in {} ✓	1 Termin in {} gefunden ✓
@@ -479,6 +479,36 @@ This needs Microsoft Office or LibreOffice	Dafür ist Microsoft Office oder Libr
 Thunderstorm	Gewitter
 Time's up	Zeit abgelaufen
 Timer	Timer
+Alarm	Wecker
+World clock	Weltuhr
+Stopwatch	Stoppuhr
+Next alarm: {}	Nächster Wecker: {}
+No alarms yet	Noch keine Wecker
+All alarms are off	Alle Wecker sind aus
+Add alarm	Wecker hinzufügen
+Snoozed until {}	Schlummert bis {}
+Once	Einmal
+Every day	Jeden Tag
+Weekdays	Montag bis Freitag
+Weekends	Am Wochenende
+Alarm name	Name des Weckers
+Save	Speichern
+Delete	Löschen
+Snooze {} min	{} Min. schlummern
+Stop	Stopp
+Missed alarm	Verpasster Wecker
+Add a city	Stadt hinzufügen
+{} h ahead	{} Std. voraus
+{} h behind	{} Std. zurück
+Same time as here	Gleiche Zeit wie hier
+Looking for it…	Wird gesucht…
+Press Enter to look for it	Zum Suchen Eingabe drücken
+The time and temperature in other cities show here	Hier erscheinen Uhrzeit und Temperatur anderer Städte
+Lap	Runde
+Reset	Zurücksetzen
+Hours	Stunden
+Minutes	Minuten
+Seconds	Sekunden
 To drag out again anywhere	Zum späteren Herausziehen an beliebiger Stelle
 To {}  ·  {}%	In {}  ·  {} %
 Today	Heute

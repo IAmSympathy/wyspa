@@ -152,7 +152,7 @@ Folder with 10,000 items or more	10.000 veya daha fazla öğe içeren klasör
 Folder with {} items	{} öğe içeren klasör
 Follow mouse	Fareyi izle
 Fonts	Yazı tipleri
-For the weather in the Widgets tab	Pencere öğeleri sekmesindeki hava durumu için
+For the weather in the Widgets and Clock tabs	Pencere öğeleri ve Saat sekmelerindeki hava durumu için
 Force end	Zorla sonlandır
 Forest	Orman
 Found 1 event in {} ✓	{} içinde 1 etkinlik bulundu ✓
@@ -506,6 +506,36 @@ This needs Microsoft Office or LibreOffice	Bunun için Microsoft Office veya Lib
 Thunderstorm	Gök gürültülü fırtına
 Time's up	Süre doldu
 Timer	Zamanlayıcı
+Alarm	Alarm
+World clock	Dünya saati
+Stopwatch	Kronometre
+Next alarm: {}	Sonraki alarm: {}
+No alarms yet	Henüz alarm yok
+All alarms are off	Tüm alarmlar kapalı
+Add alarm	Alarm ekle
+Snoozed until {}	{} saatine kadar ertelendi
+Once	Bir kez
+Every day	Her gün
+Weekdays	Hafta içi
+Weekends	Hafta sonu
+Alarm name	Alarm adı
+Save	Kaydet
+Delete	Sil
+Snooze {} min	{} dk ertele
+Stop	Durdur
+Missed alarm	Kaçırılan alarm
+Add a city	Şehir ekle
+{} h ahead	{} saat ileride
+{} h behind	{} saat geride
+Same time as here	Buradakiyle aynı saat
+Looking for it…	Aranıyor…
+Press Enter to look for it	Aramak için Enter'a basın
+The time and temperature in other cities show here	Diğer şehirlerin saati ve sıcaklığı burada görünür
+Lap	Tur
+Reset	Sıfırla
+Hours	Saat
+Minutes	Dakika
+Seconds	Saniye
 To drag out again anywhere	İstediğiniz yere yeniden sürüklemek için
 To {}  ·  {}%	{} biçimine  ·  %{}
 Today	Bugün
