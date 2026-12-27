@@ -60,6 +60,10 @@ Camera	Cámara
 Can't be read	No se puede leer
 Cancel	Cancelar
 Caps Lock	Bloq Mayús
+Num Lock	Bloq Num
+Scroll Lock	Bloq Despl
+Insert	Insert
+Only in a text field	Solo en un campo de texto
 Cast	Transmitir
 Changing…	Cambiando…
 Check for updates	Buscar actualizaciones

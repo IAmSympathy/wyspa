@@ -60,6 +60,10 @@ Camera	Kamera
 Can't be read	Nicht lesbar
 Cancel	Abbrechen
 Caps Lock	Feststelltaste
+Num Lock	Num-Taste
+Scroll Lock	Rollen-Taste
+Insert	Einfg
+Only in a text field	Nur in einem Textfeld
 Cast	Übertragen
 Changing…	Wird geändert…
 Check for updates	Nach Updates suchen

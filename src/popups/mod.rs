@@ -1,7 +1,8 @@
-//! Short popups (volume, mic, caps lock, brightness, Bluetooth, errors,
+//! Short popups (volume, mic, lock keys, brightness, Bluetooth, errors,
 //! notifications), one at a time: levels and single words in a small pill,
 //! the rest at `SizeClass::Popup`.
 
+pub mod lock_keys;
 pub mod osd;
 pub mod sources;
 pub mod volume_keys;
@@ -19,6 +20,9 @@ pub enum PopupKind {
     Volume { level: f32, muted: bool },
     Mic(bool),
     Caps(bool),
+    Num(bool),
+    Scroll(bool),
+    Insert(bool),
     Brightness(u8),
     Bluetooth { name: String, battery: Option<u8> },
     Error(String),
@@ -61,7 +65,8 @@ impl PopupKind {
     /// The island's size for it.
     pub fn size(&self) -> SizeClass {
         match self {
-            PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) | PopupKind::Caps(_) => SizeClass::Level,
+            PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) => SizeClass::Level,
+            PopupKind::Caps(_) | PopupKind::Num(_) | PopupKind::Scroll(_) | PopupKind::Insert(_) => SizeClass::Level,
             PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
                 SizeClass::Popup
             },
@@ -181,6 +186,9 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
             (glyph, tr("Microphone").into(), if *muted { tr("Muted").into() } else { tr("On").into() }, None)
         }
         PopupKind::Caps(on) => ('\u{E765}', tr("Caps Lock").into(), on_off(*on), None),
+        PopupKind::Num(on) => ('\u{E765}', tr("Num Lock").into(), on_off(*on), None),
+        PopupKind::Scroll(on) => ('\u{E765}', tr("Scroll Lock").into(), on_off(*on), None),
+        PopupKind::Insert(on) => ('\u{E765}', tr("Insert").into(), on_off(*on), None),
         PopupKind::Brightness(b) => ('\u{E706}', tr("Brightness").into(), format!("{b}%"), Some(*b as f32 / 100.0)),
         PopupKind::Bluetooth { name, battery } => {
             let detail = match battery {
@@ -291,6 +299,19 @@ mod tests {
         assert_eq!(shown("Anna", "Lunch?\r\nAt 1"), ("Anna".into(), "Lunch? At 1".into()), "one line");
         assert_eq!(shown("Anna", ""), ("Anna".into(), "Chat".into()));
         assert_eq!(shown("", ""), ("Chat".into(), String::new()));
+    }
+
+    #[test]
+    fn each_lock_key_has_its_name_and_state_in_the_small_pill() {
+        for (k, name, state) in [
+            (PopupKind::Num(true), "Num Lock", "On"),
+            (PopupKind::Scroll(false), "Scroll Lock", "Off"),
+            (PopupKind::Insert(true), "Insert", "On"),
+        ] {
+            let c = popup_content(&k);
+            assert_eq!((c.title.as_str(), c.detail.as_str(), c.level), (name, state, None));
+            assert_eq!(k.size(), SizeClass::Level);
+        }
     }
 
     #[test]

@@ -316,6 +316,10 @@ pub struct PopupsCfg {
     pub volume: bool,
     pub mic: bool,
     pub caps_lock: bool,
+    pub num_lock: bool,
+    pub scroll_lock: bool,
+    /// Only while a text field has the focus.
+    pub insert: bool,
     pub brightness: bool,
     pub bluetooth: bool,
     pub notifications: bool,
@@ -326,7 +330,19 @@ pub struct PopupsCfg {
 
 impl Default for PopupsCfg {
     fn default() -> Self {
-        Self { volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, done: true, duration_ms: 1500 }
+        Self {
+            volume: true,
+            mic: true,
+            caps_lock: true,
+            num_lock: true,
+            scroll_lock: true,
+            insert: true,
+            brightness: true,
+            bluetooth: true,
+            notifications: true,
+            done: true,
+            duration_ms: 1500,
+        }
     }
 }
 

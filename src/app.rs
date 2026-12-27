@@ -33,6 +33,7 @@ use crate::monitors::{self, MonitorInfo};
 use crate::music::ears::Ears;
 use crate::music::panel::MusicPanel;
 use crate::panels::{Ctx, Panel, PanelId, panel_order};
+use crate::popups::lock_keys::LockKeys;
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch};
 use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
@@ -221,7 +222,7 @@ pub struct App {
     brightness: Option<windows::Win32::System::Power::HPOWERNOTIFY>,
     /// The first brightness broadcast after registering is the current value.
     brightness_primed: bool,
-    caps_registered: bool,
+    lock_keys: Option<LockKeys>,
     hotkeys: Hotkeys,
     refused: Refused,
     preview: Option<Preview>,
@@ -613,7 +614,7 @@ impl App {
             held_until: None,
             brightness: None,
             brightness_primed: false,
-            caps_registered: false,
+            lock_keys: None,
             hotkeys: Hotkeys::default(),
             refused: Refused::default(),
             preview: None,
@@ -667,13 +668,10 @@ impl App {
         } else {
             self.audio = None;
         }
-        if p.caps_lock != self.caps_registered {
-            if p.caps_lock {
-                self.caps_registered = sources::register_caps_lock(hwnd).is_ok();
-            } else {
-                sources::unregister_caps_lock();
-                self.caps_registered = false;
-            }
+        if !LockKeys::wanted(&p) {
+            self.lock_keys = None;
+        } else if self.lock_keys.is_none() {
+            self.lock_keys = LockKeys::new(hwnd, self.tx.clone()).inspect_err(|e| log::debug(&format!("lock keys failed: {e}"))).ok();
         }
         if p.brightness && self.brightness.is_none() {
             self.brightness_primed = false;
@@ -1806,6 +1804,9 @@ impl App {
             }
             AppEvent::MicMuted(m) if self.cfg.current.popups.mic => self.push_popup(PopupKind::Mic(m)),
             AppEvent::CapsLock(on) if self.cfg.current.popups.caps_lock => self.push_popup(PopupKind::Caps(on)),
+            AppEvent::NumLock(on) if self.cfg.current.popups.num_lock => self.push_popup(PopupKind::Num(on)),
+            AppEvent::ScrollLock(on) if self.cfg.current.popups.scroll_lock => self.push_popup(PopupKind::Scroll(on)),
+            AppEvent::Insert(on) if self.cfg.current.popups.insert => self.push_popup(PopupKind::Insert(on)),
             AppEvent::Brightness(b) if self.cfg.current.popups.brightness => {
                 self.push_popup(PopupKind::Brightness(b));
             }
@@ -1832,6 +1833,9 @@ impl App {
             AppEvent::Volume { .. }
             | AppEvent::MicMuted(_)
             | AppEvent::CapsLock(_)
+            | AppEvent::NumLock(_)
+            | AppEvent::ScrollLock(_)
+            | AppEvent::Insert(_)
             | AppEvent::Brightness(_)
             | AppEvent::BluetoothConnected { .. }
             | AppEvent::TrayChanged => {}
@@ -2602,8 +2606,9 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_INPUT => {
-                if let Some(on) = sources::caps_lock_from_raw_input(lparam) {
-                    self.on_event(AppEvent::CapsLock(on));
+                let insert = self.cfg.current.popups.insert;
+                if let Some(e) = self.lock_keys.as_mut().and_then(|k| k.on_raw_input(lparam, insert)) {
+                    self.on_event(e);
                 }
                 // DefWindowProc must still run for WM_INPUT cleanup.
                 None

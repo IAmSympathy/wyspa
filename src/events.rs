@@ -63,6 +63,10 @@ pub enum AppEvent {
     Volume { level: f32, muted: bool },
     MicMuted(bool),
     CapsLock(bool),
+    NumLock(bool),
+    ScrollLock(bool),
+    /// Insert was pressed in a text field.
+    Insert(bool),
     Brightness(u8),
     BluetoothConnected { name: String, battery: Option<u8> },
     /// The default audio device changed; re-bind volume watchers.

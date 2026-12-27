@@ -1,0 +1,42 @@
+# Builds the combined test version from the integration branch only. Not part of any feature branch.
+name: Test build
+on:
+  push:
+    branches: ["claude/project-thread-hicc6n"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: release-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: release-${{ hashFiles('Cargo.lock') }}-
+      - run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item target/release/wyspa.exe, LICENSE, README.md, UPSTREAM.md out
+          Copy-Item vendor/rf-glass/LICENSE out/LICENSE-rf-glass
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wyspa-test-x64
+          path: out
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: test-${{ hashFiles('Cargo.lock') }}-
+      - run: cargo test --locked --no-fail-fast
