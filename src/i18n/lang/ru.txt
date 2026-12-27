@@ -122,12 +122,14 @@ Disconnect	Отключиться
 Display	Дисплей
 Drag all	Перетащить все
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Выделите область или щелкните окно  ·  Enter — весь экран  ·  Esc
+Drag them into the order you want on the island	Перетащите их, чтобы задать порядок на острове
 Drives	Диски
 Drizzle	Морось
 Drop files here	Перетащите файлы сюда
 Drop pictures, videos or documents here	Перетащите сюда изображения, видео или документы
 Duplicate	Повторяющийся
 Empty pill	Пустая капсула
+Enabled	Включённые
 End	Завершить
 Energy saver	Экономия энергии
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter — открыть  ·  Ctrl+Enter — показать папку  ·  Esc — закрыть
@@ -669,6 +671,7 @@ Never	Никогда
 Add a reminder, e.g. Meeting 15:30	Добавьте напоминание, например: Встреча 15:30
 Volume, Wi-Fi and more in one click	Громкость, Wi-Fi и другое в один щелчок
 Desktop PCs only	Только настольные ПК
+Disabled	Отключённые
 Find an app	Найти приложение
 No app matches	Нет подходящих приложений
 Apps not kept	Исключённые приложения

@@ -122,12 +122,14 @@ Disconnect	Trennen
 Display	Bildschirm
 Drag all	Alle ziehen
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Bereich aufziehen oder Fenster anklicken  ·  Eingabe nimmt alles  ·  Esc
+Drag them into the order you want on the island	Ziehen Sie sie in die gewünschte Reihenfolge auf der Insel
 Drives	Laufwerke
 Drizzle	Nieselregen
 Drop files here	Dateien hier ablegen
 Drop pictures, videos or documents here	Bilder, Videos oder Dokumente hier ablegen
 Duplicate	Duplizieren
 Empty pill	Leere Pille
+Enabled	Aktiviert
 End	Beenden
 Energy saver	Energiesparmodus
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Eingabe öffnet  ·  Strg+Eingabe zeigt den Ordner  ·  Esc schließt
@@ -669,6 +671,7 @@ Never	Nie
 Add a reminder, e.g. Meeting 15:30	Erinnerung hinzufügen, z. B. Besprechung 15:30
 Volume, Wi-Fi and more in one click	Lautstärke, WLAN und mehr mit einem Klick
 Desktop PCs only	Nur Desktop-PCs
+Disabled	Deaktiviert
 Find an app	Eine App finden
 No app matches	Keine App passt
 Apps not kept	Ausgeschlossene Apps

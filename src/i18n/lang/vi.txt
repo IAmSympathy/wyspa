@@ -122,12 +122,14 @@ Disconnect	Ngắt kết nối
 Display	Hiển thị
 Drag all	Kéo tất cả
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Kéo chọn một vùng, hoặc nhấp vào cửa sổ  ·  Enter chụp toàn bộ  ·  Esc
+Drag them into the order you want on the island	Kéo để sắp xếp thứ tự trên island
 Drives	Ổ đĩa
 Drizzle	Mưa phùn
 Drop files here	Thả tệp vào đây
 Drop pictures, videos or documents here	Thả ảnh, video hoặc tài liệu vào đây
 Duplicate	Lặp lại
 Empty pill	Dạng con nhộng trống
+Enabled	Đã bật
 End	Kết thúc
 End task	Kết thúc tác vụ
 Energy saver	Trình tiết kiệm năng lượng
@@ -667,6 +669,7 @@ Never	Không bao giờ
 Add a reminder, e.g. Meeting 15:30	Thêm lời nhắc, ví dụ: Họp 15:30
 Volume, Wi-Fi and more in one click	Âm lượng, Wi-Fi và hơn thế trong một cú nhấp
 Desktop PCs only	Chỉ máy tính để bàn
+Disabled	Đã tắt
 Find an app	Tìm ứng dụng
 No app matches	Không có ứng dụng nào khớp
 Apps not kept	Ứng dụng bị loại trừ

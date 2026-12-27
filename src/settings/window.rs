@@ -37,7 +37,7 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, shown_pages, slider_toml, slider_value, toggle_panel};
+use super::model::{Control, Page, Row, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -102,6 +102,8 @@ enum Hit {
     Language(&'static str),
     Slider(usize, RectF),
     Panel(&'static str, bool),
+    /// The grip of a tab that is on: only drags it.
+    Grip(&'static str),
     Theme(String),
     Unmute(String),
     /// Keep the clipboard copies of this app again.
@@ -133,6 +135,14 @@ const TIMER_SLIDE: usize = 3;
 const SLIDE_FRAME_MS: u32 = 15;
 /// Takes back the question the first click on a × asked.
 const TIMER_ASKED: usize = 4;
+/// Scrolls the page while a tab is dragged near its top or bottom.
+const TIMER_TAB: usize = 5;
+const TAB_FRAME_MS: u32 = 15;
+/// How near, and how far each time.
+const TAB_EDGE: f32 = 36.0;
+const TAB_SCROLL: f32 = 7.0;
+/// How far a pressed tab must move to be dragged.
+const TAB_SLACK: f32 = 6.0;
 
 struct Win {
     hwnd: HWND,
@@ -150,6 +160,21 @@ struct Win {
     scale: f32,
 }
 
+/// A tab pressed in the list of those that are on, to drag it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct TabDrag {
+    name: &'static str,
+    /// Where it was pressed, and the pointer's height now.
+    start: (f32, f32),
+    y: f32,
+    /// From the row's top to where it was pressed.
+    grab: f32,
+    /// Dragged, not just pressed.
+    moved: bool,
+    /// Letting go without dragging flips its switch.
+    flips: bool,
+}
+
 /// What the window shows, and everything needed to draw it.
 struct View {
     pages: Vec<Page>,
@@ -158,6 +183,8 @@ struct View {
     scroll: f32,
     /// Slider being dragged: (row index, track, value shown).
     drag: Option<(usize, RectF, f32)>,
+    /// Tab being put elsewhere in the list.
+    tab_drag: Option<TabDrag>,
     /// Whose steps "Your calendars" shows.
     provider: usize,
     /// What the last Paste link found wrong.
@@ -200,7 +227,7 @@ pub fn refresh() {
 /// The settings themselves mean something else now.
 pub fn reread() {
     if let Some(w) = state(HWND(OPEN.get() as *mut _)) {
-        w.view.cfg = read_config();
+        w.view.set_cfg(read_config());
         w.retitle();
         w.redraw();
     }
@@ -327,6 +354,8 @@ impl Win {
         let content = c.CreateSpriteVisual()?;
         root.Children()?.InsertAtTop(&content)?;
         let surface = dev.create_surface(1.0, 1.0)?;
+        let mut view = View { pages: shown_pages(), page: 0, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr: Pointer::default(), size: (0.0, 0.0), flip: None };
+        view.set_cfg(read_config());
         Ok(Win {
             hwnd,
             dev,
@@ -334,7 +363,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: shown_pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
+            view,
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -355,7 +384,7 @@ impl Win {
             }
             WM_ACTIVATE => {
                 // Pick up edits made in the file or the island meanwhile.
-                self.view.cfg = read_config();
+                self.view.set_cfg(read_config());
                 self.redraw();
                 return None;
             }
@@ -365,12 +394,15 @@ impl Win {
                 self.finger = None;
                 self.view.ptr = Pointer { at: Some(at), down: true };
                 // A finger may be scrolling: its tap counts when it lifts.
-                if touch::from_finger() && !matches!(self.hit_at(at), Some(Hit::Slider(..))) {
+                if touch::from_finger() && !matches!(self.hit_at(at), Some(Hit::Slider(..) | Hit::Grip(_))) {
                     self.finger = Some((at, at.1, false));
                     unsafe {
                         SetCapture(self.hwnd);
                     }
                     self.redraw();
+                } else if let Some(Hit::Panel(name, false)) = self.hit_at(at) {
+                    // It flips when let go, unless it is dragged first.
+                    self.press_tab(name, at, true);
                 } else {
                     self.on_down(at);
                 }
@@ -407,7 +439,10 @@ impl Win {
                 if self.view.drag.is_some() {
                     self.on_drag_end();
                 }
+                self.drop_tab(false);
             }
+            WM_MOUSEMOVE if self.view.tab_drag.is_some() => self.on_tab_drag(self.dip(lparam)),
+            WM_LBUTTONUP if self.view.tab_drag.is_some() => self.drop_tab(true),
             WM_MOUSEMOVE if self.view.drag.is_some() => self.on_drag(self.dip(lparam).0),
             WM_LBUTTONUP if self.view.drag.is_some() => self.on_drag_end(),
             WM_MOUSEMOVE => self.on_hover(self.dip(lparam), wparam.0 & MK_LBUTTON != 0),
@@ -425,7 +460,14 @@ impl Win {
             WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32;
                 self.view.scroll -= delta / 120.0 * WHEEL_STEP;
+                // A dragged tab stays under the pointer.
+                self.view.move_tab();
                 self.redraw();
+            }
+            WM_TIMER if wparam.0 == TIMER_TAB => {
+                if self.view.scroll_for_tab() {
+                    self.redraw();
+                }
             }
             WM_TIMER if wparam.0 == TIMER_APPS => {
                 if !apps::looking() {
@@ -594,15 +636,10 @@ impl Win {
                 self.write(t, k, &on.to_string());
             }
             Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
-            Hit::Panel(name, on) => {
-                let list = toggle_panel(&self.view.cfg.panels, name, on);
-                if list.is_empty() {
-                    // At least one tab stays.
-                    self.redraw();
-                    return;
-                }
-                self.start_slide("panels", name, on);
-                self.write_all("", &[("panels", &toml_array(&list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
+            Hit::Panel(name, on) => self.flip_tab(name, on),
+            Hit::Grip(name) => {
+                self.press_tab(name, (x, y), false);
+                return;
             }
             Hit::Theme(name) => self.write("", "theme", &toml_string(&name)),
             Hit::Language(code) => self.write("general", "language", &toml_string(code)),
@@ -630,6 +667,75 @@ impl Win {
             }
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
+        }
+        self.redraw();
+    }
+
+    /// Switches a tab on or off.
+    fn flip_tab(&mut self, name: &'static str, on: bool) {
+        let list = toggle_panel(&self.view.cfg.panels, name, on);
+        // At least one tab stays.
+        if !list.is_empty() {
+            self.start_slide("panels", name, on);
+            self.write_tabs(&list);
+        }
+    }
+
+    /// Saves which tabs are on, in their order: the island follows.
+    fn write_tabs(&mut self, list: &[String]) {
+        self.write_all("", &[("panels", &toml_array(list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
+    }
+
+    /// Takes hold of a tab that is on.
+    fn press_tab(&mut self, name: &'static str, at: (f32, f32), flips: bool) {
+        let Some(r) = self.hits.iter().find_map(|(r, h)| matches!(h, Hit::Panel(n, _) if *n == name).then_some(*r)) else { return };
+        unsafe {
+            SetCapture(self.hwnd);
+        }
+        self.view.tab_drag = Some(TabDrag { name, start: at, y: at.1, grab: at.1 - r.y, moved: false, flips });
+        self.redraw();
+    }
+
+    fn on_tab_drag(&mut self, (x, y): (f32, f32)) {
+        let Some(d) = self.view.tab_drag.as_mut() else { return };
+        d.y = y;
+        if !d.moved {
+            // A shaky click is still a click.
+            if (x - d.start.0).hypot(y - d.start.1) < TAB_SLACK {
+                return;
+            }
+            d.moved = true;
+            // Nothing lights up under it on its way.
+            self.view.ptr = Pointer::default();
+            unsafe {
+                SetTimer(Some(self.hwnd), TIMER_TAB, TAB_FRAME_MS, None);
+            }
+        }
+        self.view.move_tab();
+        self.redraw();
+    }
+
+    /// Lets go of a tab: saves the new order, or flips it when it was only
+    /// pressed and the button came `up`.
+    fn drop_tab(&mut self, up: bool) {
+        // Taken before letting go, which runs WM_CAPTURECHANGED at once.
+        let Some(d) = self.view.tab_drag.take() else { return };
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd), TIMER_TAB);
+            if up {
+                let _ = ReleaseCapture();
+            }
+        }
+        self.view.ptr.down = false;
+        if d.moved {
+            let list = self.view.cfg.panels.clone();
+            self.write_tabs(&list);
+        } else if up && d.flips {
+            self.flip_tab(d.name, false);
+        }
+        if touch::from_finger() {
+            // A finger leaves nothing under it to light up.
+            self.view.ptr = Pointer::default();
         }
         self.redraw();
     }
@@ -724,7 +830,7 @@ impl Win {
                 if crate::i18n::apply(&c.general.language) {
                     self.retitle();
                 }
-                self.view.cfg = c;
+                self.view.set_cfg(c);
             }
             Err(e) => log::debug(&format!("settings: {e}")),
         }
@@ -732,6 +838,65 @@ impl Win {
 }
 
 impl View {
+    /// Shows these settings, with the tabs listed as they have them.
+    fn set_cfg(&mut self, cfg: Config) {
+        self.cfg = cfg;
+        self.arrange();
+    }
+
+    fn arrange(&mut self) {
+        for page in &mut self.pages {
+            arrange_tabs(&mut page.rows, &self.cfg.panels);
+        }
+    }
+
+    /// The tabs that are on, as rows of the page (they are its first).
+    fn tabs_on(&self) -> usize {
+        self.pages[self.page].rows.iter().take_while(|r| matches!(r.control, Control::Panel(n) if panel_on(&self.cfg.panels, n))).count()
+    }
+
+    /// The top of the dragged tab's row, from the top of the page's first
+    /// card, kept within its list.
+    fn dragged_top(&self, d: &TabDrag, heights: &[f32], h: f32) -> f32 {
+        let end: f32 = heights.iter().sum();
+        (d.y - d.grab - (TOP - self.scroll + HEADING_H)).clamp(0.0, (end - h).max(0.0))
+    }
+
+    /// Puts the dragged tab where the pointer has it.
+    fn move_tab(&mut self) {
+        let Some(d) = self.tab_drag.filter(|d| d.moved) else { return };
+        self.clamp_scroll();
+        let rows = &self.pages[self.page].rows[..self.tabs_on()];
+        let Some(from) = rows.iter().position(|r| matches!(r.control, Control::Panel(n) if n == d.name)) else { return };
+        let heights: Vec<f32> = rows.iter().map(|r| self.row_height(r)).collect();
+        let to = dragged_to(&heights, from, self.dragged_top(&d, &heights, heights[from]));
+        if to == from {
+            return;
+        }
+        let mut shown = crate::panels::panel_order(&self.cfg.panels);
+        let id = shown.remove(from);
+        shown.insert(to, id);
+        self.cfg.panels = crate::panels::reordered(&self.cfg.panels, &shown);
+        self.arrange();
+    }
+
+    /// Scrolls the list of tabs along while one is dragged near the edge of
+    /// what shows of it; whether it moved.
+    fn scroll_for_tab(&mut self) -> bool {
+        let Some(d) = self.tab_drag.filter(|d| d.moved) else { return false };
+        let list: f32 = HEADING_H + self.pages[self.page].rows[..self.tabs_on()].iter().map(|r| self.row_height(r)).sum::<f32>();
+        let was = self.scroll;
+        if d.y < TOP + TAB_EDGE {
+            self.scroll -= TAB_SCROLL;
+        } else if d.y > self.size.1 - TAB_EDGE {
+            // No further than the end of the list.
+            self.scroll = (self.scroll + TAB_SCROLL).min((list + BOTTOM_ROOM - (self.size.1 - TOP)).max(was));
+        }
+        self.clamp_scroll();
+        self.move_tab();
+        self.scroll != was
+    }
+
     /// The whole window; `backdrop` when Windows paints no glass behind it.
     fn draw(&self, p: &mut Painter, backdrop: bool, hits: &mut Vec<(RectF, Hit)>) {
         let (w, h) = self.size;
@@ -781,9 +946,9 @@ impl View {
         if page.rows.iter().any(|r| matches!(r.control, Control::Themes)) { PREVIEW_H + CARD_GAP } else { 0.0 }
     }
 
-    /// How tall each row of the page is.
+    /// How tall each row of the page is, with the heading over it.
     fn row_heights(&self) -> Vec<f32> {
-        self.pages[self.page].rows.iter().map(|r| self.row_height(r)).collect()
+        self.pages[self.page].rows.iter().map(|r| heading_h(r) + self.row_height(r)).collect()
     }
 
     /// Keeps the page's scroll within its content.
@@ -814,6 +979,8 @@ impl View {
         let groups = cards(&page.rows);
         let (ys, _) = stack(&heights, &groups);
         let shows = |r: RectF| r.y + r.h > view.y && r.y < view.y + view.h;
+        let dragged = self.tab_drag.filter(|d| d.moved);
+        let mut lifted = None;
         for g in groups {
             let last = g.end - 1;
             for i in g.clone() {
@@ -821,14 +988,34 @@ impl View {
                 if !shows(r) {
                     continue;
                 }
+                let row = &page.rows[i];
+                let head = heading_h(row);
+                if let Some((title, hint)) = row.heading {
+                    draw_heading(p, r, title, hint);
+                }
+                let r = RectF { y: r.y + head, h: r.h - head, ..r };
                 // Each setting on a card of its own, a little apart.
                 let c = row_card(r, i == g.start, i == last);
+                if matches!((&row.control, &dragged), (Control::Panel(n), Some(d)) if *n == d.name) {
+                    // Its place, while the tab itself is under the pointer.
+                    p.round_rect(c, R_CARD, faint(0x06));
+                    lifted = Some((i, r.h));
+                    continue;
+                }
                 widgets::card(p, c);
                 if page.rows[i].control.flips() {
                     widgets::card_lit(p, c, self.ptr.look(r));
                 }
                 self.draw_row(p, r, i, &page.rows[i], hits);
             }
+        }
+        if let (Some(d), Some((i, h))) = (dragged, lifted) {
+            let on: Vec<f32> = page.rows[..self.tabs_on()].iter().map(|r| self.row_height(r)).collect();
+            let r = RectF { x, y: y + HEADING_H + self.dragged_top(&d, &on, h), w, h };
+            let c = row_card(r, false, false);
+            p.round_rect(c, R_CARD, LIFTED);
+            p.round_rect_stroke(c, R_CARD, 1.5, p.theme.accent);
+            self.draw_row(p, r, i, &page.rows[i], hits);
         }
         p.pop_clip();
         hits.retain(|(r, h)| matches!(h, Hit::Nav(_)) || shows(*r));
@@ -893,10 +1080,15 @@ impl View {
                 hits.push((r, Hit::Toggle(table, key, !on)));
             }
             Control::Panel(name) => {
-                let on = self.cfg.panels.iter().any(|p| p == name);
+                let on = panel_on(&self.cfg.panels, name);
                 widgets::switch_at(p, right, cy, self.slid("panels", name, on), look);
                 widgets::switch_words(p, right, cy, tr(if on { "On" } else { "Off" }));
                 hits.push((r, Hit::Panel(name, !on)));
+                if on {
+                    let grip = RectF { w: INSET + GRIP_W, ..r };
+                    p.icon('\u{E76F}', RectF { x: r.x + INSET, w: GRIP_ICON, ..r }, GRIP_ICON, faint(if self.ptr.look(grip) == Look::Idle { 0x80 } else { 0xE0 }));
+                    hits.push((grip, Hit::Grip(name)));
+                }
             }
             Control::Choice { table, key, options, get } => {
                 let names = labels(options);
@@ -943,14 +1135,17 @@ impl View {
     /// The row's name, and what it does under it; a block's sit at its top.
     fn draw_label(&self, p: &mut Painter, r: RectF, row: &Row) {
         let room = self.control_w(p, row);
-        let w = r.w - 2.0 * INSET - if room > 0.0 { room + 16.0 } else { 0.0 };
+        // A tab that can be dragged has its grip first.
+        let grip = if matches!(row.control, Control::Panel(n) if panel_on(&self.cfg.panels, n)) { GRIP_W } else { 0.0 };
+        let x = r.x + INSET + grip;
+        let w = r.w - 2.0 * INSET - grip - if room > 0.0 { room + 16.0 } else { 0.0 };
         let has_desc = !row.desc.is_empty();
         let top = if row.control.is_block() || has_desc { r.y + 12.0 } else { r.y + (r.h - 20.0) / 2.0 };
         let label = TextStyle { size: 14.0, color: WHITE, ..TextStyle::default() };
-        p.text(tr(row.label), RectF { x: r.x + INSET, y: top, w, h: 20.0 }, &label);
+        p.text(tr(row.label), RectF { x, y: top, w, h: 20.0 }, &label);
         if has_desc {
             let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
-            p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
+            p.text(tr(row.desc), RectF { x, y: top + 21.0, w, h: 18.0 }, &d);
         }
     }
 
@@ -1110,6 +1305,30 @@ fn row_card(r: RectF, first: bool, last: bool) -> RectF {
     let bottom = if last { 0.0 } else { ROW_GAP / 2.0 };
     RectF { y: r.y + top, h: r.h - top - bottom, ..r }
 }
+
+/// The words over a card, with the gap down to it.
+const HEADING_H: f32 = 32.0;
+
+fn heading_h(r: &Row) -> f32 {
+    if r.heading.is_some() { HEADING_H } else { 0.0 }
+}
+
+/// A list's title at the top of `r`, and a line about it beside it.
+fn draw_heading(p: &mut Painter, r: RectF, title: &str, hint: &str) {
+    let st = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
+    p.text(tr(title), RectF { h: 20.0, ..r }, &st);
+    if !hint.is_empty() {
+        let x = p.text_width(tr(title), &st).ceil() + 12.0;
+        let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
+        p.text(tr(hint), RectF { x: r.x + x, w: r.w - x, h: 21.0, ..r }, &sub);
+    }
+}
+
+/// The grip of a tab that can be dragged, and the room it takes from the words.
+const GRIP_ICON: f32 = 14.0;
+const GRIP_W: f32 = 28.0;
+/// The card of a dragged tab: nothing shows through it.
+const LIFTED: Rgba = Rgba(0x34, 0x34, 0x34, 0xFF);
 
 /// A row: without a description, and with one.
 const ROW_H: f32 = 50.0;
@@ -1297,7 +1516,8 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr, size: (W, H), flip: None };
+        v.arrange();
         v.clamp_scroll();
         v
     }
@@ -1344,6 +1564,69 @@ mod tests {
         let hits = drawn("settings-general", &view("General", Pointer::default()));
         let (r, _) = hits.iter().find(|(_, h)| matches!(h, Hit::Toggle("general", "start_with_windows", _))).expect("switch row");
         assert!(r.w > W - SIDEBAR_W - 2.0 * PAD - 1.0 && r.h >= ROW_H, "{r:?}");
+    }
+
+    /// The Tabs page with these on.
+    fn tabs_view(panels: &[&str]) -> View {
+        let mut v = view("Tabs", Pointer::default());
+        v.set_cfg(Config { panels: panels.iter().map(|p| p.to_string()).collect(), ..Config::default() });
+        v
+    }
+
+    /// Takes hold of `name` in the middle of its row and moves the pointer to `y`.
+    fn drag_to(v: &mut View, name: &'static str, y: f32) {
+        let hits = drawn("settings-any", v);
+        let (r, _) = hits.iter().find(|(_, h)| matches!(h, Hit::Panel(n, false) if *n == name)).expect("its row");
+        let at = r.y + r.h / 2.0;
+        v.tab_drag = Some(TabDrag { name, start: (r.x + 40.0, at), y, grab: at - r.y, moved: true, flips: true });
+        v.move_tab();
+    }
+
+    #[test]
+    fn a_dragged_tab_changes_the_order_of_those_that_are_on() {
+        let mut v = tabs_view(&["music", "files", "nonsense", "notes", "controls"]);
+        drag_to(&mut v, "music", TOP + HEADING_H + 1.5 * ROW_H + 10.0);
+        assert_eq!(v.cfg.panels, ["files", "music", "nonsense", "notes", "controls"]);
+        v.tab_drag = None;
+        drag_to(&mut v, "controls", 0.0);
+        assert_eq!(v.cfg.panels, ["controls", "files", "nonsense", "music", "notes"], "stops at the top");
+        v.tab_drag = None;
+        drag_to(&mut v, "controls", H);
+        assert_eq!(v.cfg.panels, ["files", "music", "nonsense", "notes", "controls"], "not among those that are off");
+    }
+
+    #[test]
+    fn a_long_list_scrolls_along_with_the_dragged_tab() {
+        let mut v = tabs_view(&config::PANELS);
+        drag_to(&mut v, "music", H - 5.0);
+        for _ in 0..500 {
+            v.scroll_for_tab();
+        }
+        assert_eq!(v.cfg.panels.last().map(String::as_str), Some("music"), "reached the end");
+        v.tab_drag.as_mut().expect("held").y = TOP;
+        for _ in 0..500 {
+            v.scroll_for_tab();
+        }
+        assert_eq!((v.scroll, v.cfg.panels[0].as_str()), (0.0, "music"), "and back");
+    }
+
+    #[test]
+    fn only_tabs_that_are_on_have_a_grip() {
+        let v = tabs_view(&["music", "files"]);
+        let hits = drawn("settings-any", &v);
+        let grips: Vec<&str> = hits.iter().filter_map(|(_, h)| if let Hit::Grip(n) = h { Some(*n) } else { None }).collect();
+        assert_eq!(grips, ["music", "files"]);
+        assert!(hits.iter().any(|(_, h)| matches!(h, Hit::Panel(_, true))), "the others are below");
+    }
+
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_settings_tab_lists() {
+        let on = ["music", "files", "shelf", "clipboard", "calendar"];
+        drawn("settings-tab-lists", &tabs_view(&on));
+        let mut v = tabs_view(&on);
+        drag_to(&mut v, "files", TOP + HEADING_H + 3.1 * ROW_H);
+        drawn("settings-tab-drag", &v);
     }
 
     /// Run with NP_SHOTS set to look at them.

@@ -122,12 +122,14 @@ Disconnect	断开连接
 Display	屏幕
 Drag all	全部拖动
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	拖动选择区域，或单击窗口  ·  Enter 截取全部  ·  Esc
+Drag them into the order you want on the island	拖动即可调整它们在灵动岛上的顺序
 Drives	驱动器
 Drizzle	毛毛雨
 Drop files here	将文件拖放到此处
 Drop pictures, videos or documents here	将图片、视频或文档拖放到此处
 Duplicate	复制
 Empty pill	空胶囊
+Enabled	已启用
 End	结束
 Energy saver	节能模式
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter 打开  ·  Ctrl+Enter 显示所在文件夹  ·  Esc 关闭
@@ -669,6 +671,7 @@ Never	从不
 Add a reminder, e.g. Meeting 15:30	添加提醒，例如：会议 15:30
 Volume, Wi-Fi and more in one click	一键调整音量、Wi-Fi 等
 Desktop PCs only	仅台式电脑
+Disabled	已停用
 Find an app	查找应用
 No app matches	没有匹配的应用
 Apps not kept	已排除的应用
