@@ -874,7 +874,6 @@ impl App {
         }
         if !self.seen_at(self.size) {
             self.show_window(false);
-            let _ = self.visual.set_content_opacity(1.0);
             return;
         }
         if self.size != SizeClass::Expanded {
@@ -1526,8 +1525,16 @@ impl App {
             // The glass's last picture is from before it was hidden.
             rf_glass::shown(self.hwnd().0 as isize);
         } else {
+            // It may have been fading out.
+            let _ = self.visual.set_content_opacity(1.0);
             self.update_tick();
         }
+    }
+
+    /// Whether the island is still on the screen only to finish closing
+    /// (`always_hide`).
+    fn closing_to_nothing(&self) -> bool {
+        self.shown && !self.seen_at(self.size)
     }
 
     fn set_polling(&mut self, on: bool) {
@@ -1636,7 +1643,8 @@ impl App {
             self.show_waiting();
         }
         let follow = self.cfg.current.general.follow == FollowMode::Follow;
-        if follow && self.monitor_count > 1 && !inside {
+        // Not while it closes: moving it to the other screen would cut that short.
+        if follow && self.monitor_count > 1 && !inside && !self.closing_to_nothing() {
             if let Some(m) = monitors::cursor_monitor() {
                 if m.id != self.monitor.id {
                     self.refresh_monitor();
@@ -1804,7 +1812,11 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_APP_ANIM_DONE => {
-                self.finish_shrink();
+                // Cut short by the closing, the opening is done too: the island
+                // isn't hidden before it has closed.
+                if self.visual.is_last_shape(wparam.0) || !self.closing_to_nothing() {
+                    self.finish_shrink();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_FOREGROUND => {
