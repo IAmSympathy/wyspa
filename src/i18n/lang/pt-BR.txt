@@ -126,12 +126,14 @@ Disconnect	Desconectar
 Display	Tela
 Drag all	Arrastar tudo
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Arraste sobre uma área ou clique em uma janela  ·  Enter captura tudo  ·  Esc
+Drag them into the order you want on the island	Arraste para colocá-las na ordem que quiser na ilha
 Drives	Unidades
 Drizzle	Garoa
 Drop files here	Solte arquivos aqui
 Drop pictures, videos or documents here	Solte imagens, vídeos ou documentos aqui
 Duplicate	Duplicar
 Empty pill	Pílula vazia
+Enabled	Ativadas
 End	Finalizar
 Energy saver	Economia de energia
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter abre  ·  Ctrl+Enter mostra a pasta  ·  Esc fecha
@@ -681,6 +683,7 @@ Never	Nunca
 Add a reminder, e.g. Meeting 15:30	Adicione um lembrete, ex.: Reunião 15:30
 Volume, Wi-Fi and more in one click	Volume, Wi-Fi e mais em um clique
 Desktop PCs only	Só PCs de mesa
+Disabled	Desativadas
 Find an app	Encontrar um app
 No app matches	Nenhum app corresponde
 Apps not kept	Apps excluídos do histórico

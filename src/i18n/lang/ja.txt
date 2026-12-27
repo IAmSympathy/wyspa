@@ -126,12 +126,14 @@ Disconnect	切断
 Display	ディスプレイ
 Drag all	すべてドラッグ
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	範囲をドラッグするか、ウィンドウをクリック  ·  Enter で全体  ·  Esc
+Drag them into the order you want on the island	ドラッグしてアイランドでの並び順を変更できます
 Drives	ドライブ
 Drizzle	霧雨
 Drop files here	ここにファイルをドロップ
 Drop pictures, videos or documents here	ここに画像、動画、ドキュメントをドロップ
 Duplicate	複製
 Empty pill	空のピル
+Enabled	有効
 End	終了
 Energy saver	省エネ機能
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter で開く  ·  Ctrl+Enter でフォルダーを表示  ·  Esc で閉じる
@@ -681,6 +683,7 @@ Never	表示しない
 Add a reminder, e.g. Meeting 15:30	リマインダーを追加 (例: 会議 15:30)
 Volume, Wi-Fi and more in one click	音量、Wi-Fi などをワンクリックで
 Desktop PCs only	デスクトップ PC のみ
+Disabled	無効
 Find an app	アプリを検索
 No app matches	一致するアプリはありません
 Apps not kept	除外するアプリ

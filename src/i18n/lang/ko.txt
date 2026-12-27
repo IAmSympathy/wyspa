@@ -126,12 +126,14 @@ Disconnect	연결 끊기
 Display	디스플레이
 Drag all	모두 끌기
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	영역을 드래그하거나 창을 클릭  ·  Enter: 전체 화면  ·  Esc
+Drag them into the order you want on the island	끌어서 아일랜드에 표시되는 순서를 바꾸세요
 Drives	드라이브
 Drizzle	이슬비
 Drop files here	여기에 파일 놓기
 Drop pictures, videos or documents here	사진, 동영상, 문서를 여기에 놓으세요
 Duplicate	복제
 Empty pill	빈 캡슐
+Enabled	사용 중
 End	끝내기
 Energy saver	에너지 절약
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter: 열기  ·  Ctrl+Enter: 폴더 표시  ·  Esc: 닫기
@@ -681,6 +683,7 @@ Never	표시 안 함
 Add a reminder, e.g. Meeting 15:30	알림 추가 (예: 회의 15:30)
 Volume, Wi-Fi and more in one click	볼륨, Wi-Fi 등을 한 번의 클릭으로
 Desktop PCs only	데스크톱 PC만
+Disabled	사용 안 함
 Find an app	앱 찾기
 No app matches	일치하는 앱 없음
 Apps not kept	제외된 앱

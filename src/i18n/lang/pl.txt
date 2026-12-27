@@ -127,18 +127,21 @@ Delete it?	Usunąć?
 Remove?	Usunąć?
 Skip this app?	Pomijać aplikację?
 Desktop PCs only	Tylko komputery stacjonarne
+Disabled	Wyłączone
 Disconnect	Rozłącz
 Display	Ekran
 Down and up beside the icon, every second	Pobieranie i wysyłanie obok ikony, co sekundę
 Downloaded	Pobrano
 Drag all	Przeciągnij wszystko
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Zaznacz obszar lub kliknij okno  ·  Enter bierze wszystko  ·  Esc
+Drag them into the order you want on the island	Przeciągnij je, aby ustawić kolejność na wyspie
 Drives	Dyski
 Drizzle	Mżawka
 Drop files here	Upuść tu pliki
 Drop pictures, videos or documents here	Upuść tu obrazy, filmy lub dokumenty
 Duplicate	Duplikuj
 Empty pill	Pusta wyspa
+Enabled	Włączone
 End	Koniec
 End task	Zakończ zadanie
 Energy saver	Oszczędzanie

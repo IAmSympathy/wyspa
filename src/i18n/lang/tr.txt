@@ -125,16 +125,19 @@ Delete it?	Silinsin mi?
 Remove?	Kaldırılsın mı?
 Skip this app?	Uygulama atlansın mı?
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
+Disabled	Devre dışı
 Disconnect	Bağlantıyı kes
 Display	Ekran
 Drag all	Tümünü sürükle
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Alan seçin veya pencereye tıklayın  ·  Enter tüm ekranı yakalar  ·  Esc
+Drag them into the order you want on the island	Adadaki sıralarını değiştirmek için sürükleyin
 Drives	Sürücüler
 Drizzle	Çisenti
 Drop files here	Dosyaları buraya bırakın
 Drop pictures, videos or documents here	Resim, video veya belgeleri buraya bırakın
 Duplicate	Çoğalt
 Empty pill	Boş kapsül
+Enabled	Etkin
 End	Sonlandır
 End task	Görevi sonlandır
 Energy saver	Enerji tasarrufu

@@ -126,12 +126,14 @@ Disconnect	Desconectar
 Display	Pantalla
 Drag all	Arrastrar todo
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Arrastra sobre un área o haz clic en una ventana  ·  Entrar captura todo  ·  Esc
+Drag them into the order you want on the island	Arrástralas para ordenarlas como quieras en la isla
 Drives	Unidades
 Drizzle	Llovizna
 Drop files here	Suelta archivos aquí
 Drop pictures, videos or documents here	Suelta imágenes, vídeos o documentos aquí
 Duplicate	Duplicar
 Empty pill	Píldora vacía
+Enabled	Activadas
 End	Finalizar
 Energy saver	Ahorro de energía
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Entrar abre  ·  Ctrl+Entrar muestra la carpeta  ·  Esc cierra
@@ -681,6 +683,7 @@ Never	Nunca
 Add a reminder, e.g. Meeting 15:30	Añade un recordatorio, p. ej. Reunión 15:30
 Volume, Wi-Fi and more in one click	Volumen, Wi-Fi y más en un clic
 Desktop PCs only	Solo PC de escritorio
+Disabled	Desactivadas
 Find an app	Buscar una app
 No app matches	Ninguna app coincide
 Apps not kept	Apps excluidas

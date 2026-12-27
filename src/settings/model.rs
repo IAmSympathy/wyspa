@@ -6,7 +6,7 @@ use std::ops::Range;
 use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
-use crate::panels::PanelId;
+use crate::panels::{PanelId, panel_order};
 use crate::window::hotkeys::Hotkey;
 
 /// What to say about a tab besides its name.
@@ -62,6 +62,8 @@ pub struct Row {
     pub control: Control,
     /// Starts a new card, apart from the rows above.
     pub apart: bool,
+    /// Words over the card this row starts: a title, and a line beside it.
+    pub heading: Option<(&'static str, &'static str)>,
 }
 
 impl Row {
@@ -107,11 +109,57 @@ pub struct Page {
 }
 
 fn row(label: &'static str, desc: &'static str, control: Control) -> Row {
-    Row { label, desc, control, apart: false }
+    Row { label, desc, control, apart: false, heading: None }
+}
+
+/// Puts the page's tabs in two lists: those in `panels`, in that order (the
+/// island's), then the others in their usual one. Other rows stay where they are.
+pub fn arrange_tabs(rows: &mut [Row], panels: &[String]) {
+    let on = panel_order(panels);
+    let place = |r: &Row| match r.control {
+        Control::Panel(name) => {
+            let usual = PANELS.iter().position(|p| *p == name).unwrap_or(PANELS.len());
+            let id = PanelId::from_config_name(name);
+            Some(on.iter().position(|o| Some(*o) == id).unwrap_or(on.len() + usual))
+        }
+        _ => None,
+    };
+    let Some(first) = rows.iter().position(|r| place(r).is_some()) else { return };
+    let len = rows[first..].iter().take_while(|r| place(r).is_some()).count();
+    let tabs = &mut rows[first..first + len];
+    tabs.sort_by_key(|r| place(r));
+    let shown = tabs.iter().filter(|r| place(r).is_some_and(|p| p < on.len())).count();
+    for (i, r) in tabs.iter_mut().enumerate() {
+        r.apart = i == shown;
+        r.heading = match i {
+            _ if i == shown => Some((k!("Disabled"), "")),
+            0 => Some((k!("Enabled"), k!("Drag them into the order you want on the island"))),
+            _ => None,
+        };
+    }
+}
+
+/// Where the row at `from` belongs among rows this tall once its top has been
+/// dragged to `top`: past each row whose middle its edge has crossed.
+pub fn dragged_to(heights: &[f32], from: usize, top: f32) -> usize {
+    let Some(h) = heights.get(from) else { return from };
+    let mut y: f32 = heights[..from].iter().sum();
+    let mut at = from;
+    while at + 1 < heights.len() && top + h > y + h + heights[at + 1] / 2.0 {
+        at += 1;
+        y += heights[at];
+    }
+    // Only when it went no further down: the rows above it are then the ones listed.
+    while at > 0 && at <= from && top < y - heights[at - 1] / 2.0 {
+        at -= 1;
+        y -= heights[at];
+    }
+    at
 }
 
 /// Which rows share a card: a block control has one to itself, the tabs
-/// switched on and off share one, and a row marked apart starts a new one.
+/// that are on share one, those that are off another, and a row marked apart
+/// starts a new one.
 pub fn cards(rows: &[Row]) -> Vec<Range<usize>> {
     let mut out: Vec<Range<usize>> = Vec::new();
     for (i, r) in rows.iter().enumerate() {
@@ -579,7 +627,12 @@ pub fn pages() -> Vec<Page> {
 /// The `panels` list after switching `name` on or off; switched-on tabs go
 /// back to their usual place relative to the others.
 pub fn toggle_panel(current: &[String], name: &str, on: bool) -> Vec<String> {
-    if on { with_panel(current, name) } else { current.iter().filter(|p| p.as_str() != name).cloned().collect() }
+    if on { with_panel(current, name) } else { current.iter().filter(|p| !p.eq_ignore_ascii_case(name)).cloned().collect() }
+}
+
+/// Whether the tab `name` is in the `panels` list.
+pub fn panel_on(panels: &[String], name: &str) -> bool {
+    panels.iter().any(|p| p.eq_ignore_ascii_case(name))
 }
 
 /// The slider value under `frac` (0..=1 along the track), snapped to `step`.
@@ -686,8 +739,47 @@ mod tests {
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..3));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
-        let tabs = cards_of("Tabs");
-        assert_eq!(tabs[0], 0..PANELS.len(), "tabs on and off share the first card");
+    }
+
+    /// The Tabs page with these switched on: the names in each card of tabs.
+    fn tabs_with(panels: &[&str]) -> Vec<Vec<&'static str>> {
+        let mut rows = pages().into_iter().find(|p| p.title == "Tabs").expect("page").rows;
+        let before = rows.len();
+        arrange_tabs(&mut rows, &panels.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        assert_eq!(rows.len(), before);
+        assert!(rows[PANELS.len()..].iter().all(|r| !matches!(r.control, Control::Panel(_)) && r.heading.is_none()), "the other rows stay under the tabs");
+        let name = |r: &Row| if let Control::Panel(n) = r.control { Some(n) } else { None };
+        let lists: Vec<Vec<_>> = cards(&rows).into_iter().map(|c| rows[c].iter().filter_map(name).collect()).filter(|l: &Vec<_>| !l.is_empty()).collect();
+        for r in cards(&rows).into_iter().filter(|c| name(&rows[c.start]).is_some()) {
+            assert!(rows[r.start].heading.is_some() && rows[r.start + 1..r.end].iter().all(|r| r.heading.is_none()), "one heading over each list");
+        }
+        lists
+    }
+
+    #[test]
+    fn tabs_on_are_listed_first_in_the_islands_order() {
+        let lists = tabs_with(&["notes", "nonsense", "Music", "files", "music"]);
+        assert_eq!(lists.len(), 2);
+        assert_eq!(lists[0], ["notes", "music", "files"]);
+        let off: Vec<&str> = PANELS.into_iter().filter(|p| !lists[0].contains(p)).collect();
+        assert_eq!(lists[1], off, "the others in their usual order");
+        assert_eq!(tabs_with(&PANELS), [PANELS.to_vec()], "no empty list when all are on");
+        assert_eq!(tabs_with(&[]), [PANELS.to_vec()]);
+    }
+
+    #[test]
+    fn a_dragged_row_takes_the_place_its_edge_reaches() {
+        let h = [50.0, 50.0, 64.0, 50.0];
+        assert_eq!(dragged_to(&h, 1, 50.0), 1, "not moved");
+        assert_eq!(dragged_to(&h, 1, 80.0), 1, "not yet over the middle of the next");
+        assert_eq!(dragged_to(&h, 1, 83.0), 2);
+        assert_eq!(dragged_to(&h, 1, 900.0), 3);
+        assert_eq!(dragged_to(&h, 1, 24.0), 0);
+        assert_eq!(dragged_to(&h, 3, -900.0), 0);
+        // Once there it stays, whichever way it came: no flicker between two places.
+        let after = [50.0, 64.0, 50.0, 50.0];
+        assert_eq!(dragged_to(&after, 2, 83.0), 2);
+        assert_eq!(dragged_to(&[], 0, 10.0), 0);
     }
 
     #[test]

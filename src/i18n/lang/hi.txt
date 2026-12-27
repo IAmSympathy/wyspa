@@ -126,12 +126,14 @@ Disconnect	डिस्कनेक्ट करें
 Display	डिस्प्ले
 Drag all	सभी खींचें
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	किसी क्षेत्र पर खींचें या विंडो क्लिक करें  ·  Enter: पूरी स्क्रीन  ·  Esc
+Drag them into the order you want on the island	आइलैंड पर मनचाहे क्रम के लिए इन्हें खींचें
 Drives	ड्राइव
 Drizzle	बूँदाबाँदी
 Drop files here	फ़ाइलें यहाँ छोड़ें
 Drop pictures, videos or documents here	चित्र, वीडियो या दस्तावेज़ यहाँ छोड़ें
 Duplicate	डुप्लिकेट
 Empty pill	खाली कैप्सूल
+Enabled	चालू टैब
 End	समाप्त करें
 Energy saver	ऊर्जा बचतकर्ता
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter: खोलें  ·  Ctrl+Enter: फ़ोल्डर दिखाएँ  ·  Esc: बंद करें
@@ -681,6 +683,7 @@ Never	कभी नहीं
 Add a reminder, e.g. Meeting 15:30	रिमाइंडर जोड़ें, जैसे मीटिंग 15:30
 Volume, Wi-Fi and more in one click	वॉल्यूम, Wi-Fi और बहुत कुछ एक क्लिक में
 Desktop PCs only	सिर्फ़ डेस्कटॉप PC
+Disabled	बंद टैब
 Find an app	ऐप ढूँढें
 No app matches	कोई ऐप नहीं मिला
 Apps not kept	बाहर रखे गए ऐप

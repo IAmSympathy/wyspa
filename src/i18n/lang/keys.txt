@@ -132,18 +132,21 @@ Default apps
 Delete
 Delete it?
 Desktop PCs only
+Disabled
 Disconnect
 Display
 Down and up beside the icon, every second
 Downloaded
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
+Drag them into the order you want on the island
 Drives
 Drizzle
 Drop files here
 Drop pictures, videos or documents here
 Duplicate
 Empty pill
+Enabled
 End
 End task
 Energy saver
