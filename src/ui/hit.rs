@@ -16,6 +16,8 @@ pub enum Action {
     ShowRecent(bool),
     /// Put the fetched update in place.
     Update,
+    /// Opens the Settings window, from the tab row's gear.
+    OpenSettings,
     Music(crate::music::MusicAction),
     /// While dragging a seek bar: the fraction under the pointer.
     SeekPreview(f32),

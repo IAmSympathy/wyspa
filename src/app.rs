@@ -45,7 +45,7 @@ use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
+use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Status};
 use crate::window::tray::{Tray, TrayCommand};
@@ -1195,10 +1195,7 @@ impl App {
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
-                    let area = draw_tabs(p, full, &order, order[active], marker, &mut hits);
-                    if matches!(update::status(), Status::Ready(_)) {
-                        draw_update(p, full, order.len(), &mut hits);
-                    }
+                    let area = draw_tabs(p, full, &order, order[active], marker, matches!(update::status(), Status::Ready(_)), &mut hits);
                     panels[active].draw(p, area, &mut hits);
                     lyrics = panels[active].lyrics();
                     let grip = RectF { x: full.x + (full.w - GRIP.0) / 2.0, y: full.y + full.h - GRIP.1 - 5.0, w: GRIP.0, h: GRIP.1 };
@@ -1627,6 +1624,12 @@ impl App {
             }
             Action::Update => {
                 self.install_update();
+                false
+            }
+            Action::OpenSettings => {
+                self.open_settings();
+                // Out of the way of the window that just came up.
+                self.collapse();
                 false
             }
             #[allow(unreachable_patterns)]

@@ -11,37 +11,43 @@ pub const TAB_ROW_HEIGHT: f32 = 40.0;
 const TAB_SIZE: f32 = 32.0;
 /// The room between a tab's content and the island's sides and bottom.
 const PANEL_INSET: f32 = 16.0;
-const TAB_GAP: f32 = 4.0;
-
-/// Kept free on both sides of the tabs: an arrow to update with fits there.
-const SIDE: f32 = 44.0;
 
 const UPDATE_W: f32 = 64.0;
 const ARROW_W: f32 = 24.0;
 const INK: Rgba = Rgba(0x10, 0x10, 0x12, 0xFF);
 
-/// Where `tabs` tabs go: the first one's left edge, and how far it is from
-/// one to the next. Many move closer together.
-fn row(full: RectF, tabs: usize) -> (f32, f32) {
-    let n = tabs.max(1) as f32;
-    let step = ((full.w - 2.0 * SIDE) / n).min(TAB_SIZE + TAB_GAP);
-    (full.x + (full.w - n * step) / 2.0, step)
+const GLYPH_SETTINGS: char = '\u{E713}';
+/// The settings button's width, at the right end of the row.
+const SETTINGS_W: f32 = 30.0;
+/// Between the tabs and the buttons right of them.
+const BUTTON_GAP: f32 = 8.0;
+
+/// The settings button's place.
+fn settings_place(full: RectF) -> RectF {
+    RectF { x: full.x + full.w - ROW_INSET - SETTINGS_W, y: full.y + 8.0, w: SETTINGS_W, h: TAB_SIZE - 2.0 }
 }
 
-/// The update button's place right of `tabs` tabs: a word, or only an arrow
-/// where there is little room.
-fn update_place(full: RectF, tabs: usize, word_w: f32) -> RectF {
-    let free = row(full, tabs).0 - full.x - 14.0;
+/// Where the tabs have to end: left of the settings button, and of the
+/// update button's arrow while there is an update.
+fn tabs_end(full: RectF, update: bool) -> f32 {
+    settings_place(full).x - BUTTON_GAP - if update { ARROW_W + BUTTON_GAP } else { 0.0 }
+}
+
+/// The update button's place between the last tab, which ends at `after`,
+/// and the settings button: a word, or only an arrow where there is little
+/// room.
+fn update_place(full: RectF, after: f32, word_w: f32) -> RectF {
+    let end = settings_place(full).x - BUTTON_GAP;
     let wide = word_w.max(UPDATE_W);
-    let w = if free >= wide + 4.0 { wide } else { ARROW_W };
-    RectF { x: full.x + full.w - 14.0 - w, y: full.y + 11.0, w, h: 24.0 }
+    let w = if end - after >= wide + BUTTON_GAP { wide } else { ARROW_W };
+    RectF { x: end - w, y: full.y + 11.0, w, h: 24.0 }
 }
 
 /// A new version can be put in place.
-pub fn draw_update(p: &mut Painter, full: RectF, tabs: usize, hits: &mut Vec<HitRegion>) {
+fn draw_update(p: &mut Painter, full: RectF, after: f32, hits: &mut Vec<HitRegion>) {
     let st = TextStyle { size: 11.5, weight: 700, color: INK, align: Align::Center, ..TextStyle::default() };
     let word = tr("Update");
-    let r = update_place(full, tabs, p.text_width(word, &st).ceil() + 20.0);
+    let r = update_place(full, after, p.text_width(word, &st).ceil() + 20.0);
     let accent = p.theme.accent;
     p.round_rect(r, r.h / 2.0, accent);
     if r.w < UPDATE_W {
@@ -50,6 +56,16 @@ pub fn draw_update(p: &mut Painter, full: RectF, tabs: usize, hits: &mut Vec<Hit
         p.text(word, r, &st);
     }
     hits.push(HitRegion { rect: r, action: Action::Update, drag: false });
+}
+
+/// Opens Settings, as the right-click menu does. The line sets it apart from
+/// the tabs, one of which has a gear too.
+fn draw_settings(p: &mut Painter, full: RectF, line: Rgba, hits: &mut Vec<HitRegion>) {
+    let r = settings_place(full);
+    let ink = p.theme.subtext;
+    p.round_rect(RectF { x: r.x - BUTTON_GAP / 2.0, y: r.y + 7.0, w: 1.0, h: r.h - 14.0 }, 0.0, line);
+    p.icon(GLYPH_SETTINGS, r, 15.0, ink);
+    hits.push(HitRegion { rect: r, action: Action::OpenSettings, drag: false });
 }
 
 const SLIDE_MS: u64 = 180;
@@ -103,9 +119,9 @@ const TAB_RADIUS: f32 = 6.0;
 const ROW_INSET: f32 = 12.0;
 
 /// Where each tab goes when the chosen one is `label` wider for its name:
-/// from the left, as the tabs of a rustyfiles window.
-fn places(full: RectF, tabs: usize, active: usize, label: f32) -> Vec<RectF> {
-    let room = full.w - 2.0 * ROW_INSET - label;
+/// from the left, as the tabs of a rustyfiles window, up to `end` at most.
+fn places(full: RectF, end: f32, tabs: usize, active: usize, label: f32) -> Vec<RectF> {
+    let room = end - full.x - ROW_INSET - label;
     let step = (room / tabs.max(1) as f32).min(TAB_SIZE + 2.0);
     let left = full.x + ROW_INSET;
     let after = |i: usize| if i > active { label } else { 0.0 };
@@ -113,15 +129,16 @@ fn places(full: RectF, tabs: usize, active: usize, label: f32) -> Vec<RectF> {
 }
 
 /// Draws the tabs from the left, the chosen one with its name on a raised
-/// pill, a hairline under them, and returns the remaining area.
-pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, marker: Option<Marker>, hits: &mut Vec<HitRegion>) -> RectF {
+/// pill, the update button (with `update`) and the settings button at the
+/// right, a hairline under them, and returns the remaining area.
+pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, marker: Option<Marker>, update: bool, hits: &mut Vec<HitRegion>) -> RectF {
     let theme = p.theme.clone();
     let quiet = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
     let name = tr(active.title());
     let st = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
     let label = p.text_width(name, &st).ceil() + 14.0;
     let at = order.iter().position(|id| *id == active).unwrap_or(0);
-    let all = places(full, order.len(), at, label);
+    let all = places(full, tabs_end(full, update), order.len(), at, label);
     if let Some(chosen) = all.get(at) {
         let step = chosen.w - label;
         let m = marker.unwrap_or_else(|| Marker::resting(at));
@@ -136,6 +153,10 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
         p.icon(id.glyph(), icon, 15.0, if selected { theme.accent } else { theme.subtext });
         hits.push(HitRegion { rect: *r, action: Action::SelectTab(id), drag: false });
     }
+    if update {
+        draw_update(p, full, all.last().map_or(full.x, |r| r.x + r.w), hits);
+    }
+    draw_settings(p, full, quiet(0x24), hits);
     p.round_rect(RectF { x: full.x + ROW_INSET, y: full.y + TAB_ROW_HEIGHT + 3.0, w: full.w - 2.0 * ROW_INSET, h: 1.0 }, 0.0, quiet(0x12));
     // The same room at the sides and below (#22).
     let top = TAB_ROW_HEIGHT + 14.0;
@@ -198,29 +219,42 @@ mod tests {
     }
 
     #[test]
-    fn the_update_button_stays_clear_of_the_tabs() {
-        let full = |w| RectF { x: 0.0, y: 0.0, w, h: 260.0 };
-        for (w, n) in [(560.0, 14), (520.0, 14), (800.0, 14), (520.0, 6), (520.0, 1)] {
-            let (x, step) = row(full(w), n);
-            let r = update_place(full(w), n, UPDATE_W);
-            assert!(r.x >= x + n as f32 * step && r.x + r.w <= w, "{w} {n}");
+    fn the_buttons_at_the_right_stay_clear_of_the_tabs() {
+        for (w, n) in [(560.0, 16), (520.0, 16), (800.0, 16), (520.0, 6), (520.0, 1)] {
+            let full = RectF { x: 10.0, y: 0.0, w, h: 260.0 };
+            let settings = settings_place(full);
+            assert!(settings.x + settings.w <= full.x + w - ROW_INSET, "{w} {n}");
+            for update in [false, true] {
+                let last = *places(full, tabs_end(full, update), n, 0, 90.0).last().unwrap();
+                assert!(last.x + last.w <= settings.x - BUTTON_GAP + 0.01, "{w} {n} {update}");
+                if update {
+                    let r = update_place(full, last.x + last.w, UPDATE_W);
+                    assert!(r.x >= last.x + last.w && r.x + r.w <= settings.x, "{w} {n}");
+                }
+            }
         }
-        assert_eq!(update_place(full(560.0), 6, UPDATE_W).w, UPDATE_W);
+    }
+
+    #[test]
+    fn the_update_button_has_its_word_where_there_is_room() {
+        let full = RectF { x: 0.0, y: 0.0, w: 560.0, h: 260.0 };
+        assert_eq!(update_place(full, 300.0, 80.0).w, 80.0);
+        assert_eq!(update_place(full, tabs_end(full, true), 80.0).w, ARROW_W);
     }
 
     #[test]
     fn many_tabs_move_together_and_few_dont_spread() {
         let full = RectF { x: 10.0, y: 0.0, w: 520.0, h: 260.0 };
-        let (x, step) = row(full, 14);
-        assert!(step > 28.0 && step < TAB_SIZE && x >= 10.0 + SIDE);
-        assert_eq!(row(full, 4).1, TAB_SIZE + TAB_GAP);
+        let step = |n| places(full, tabs_end(full, false), n, 0, 90.0)[1].w;
+        assert!(step(16) > 16.0 && step(16) < TAB_SIZE);
+        assert_eq!(step(4), TAB_SIZE + 2.0);
     }
 
     #[test]
     fn the_chosen_tab_has_room_for_its_name_and_the_others_make_way() {
         let full = RectF { x: 10.0, y: 0.0, w: 560.0, h: 260.0 };
         for (n, active) in [(10, 3), (16, 0), (16, 15), (1, 0)] {
-            let all = places(full, n, active, 90.0);
+            let all = places(full, tabs_end(full, false), n, active, 90.0);
             assert!(all.windows(2).all(|w| (w[0].x + w[0].w - w[1].x).abs() < 0.01), "{n}: side by side");
             let last = all.last().unwrap();
             assert!(all[active].w > 90.0 && last.x + last.w <= full.x + full.w - ROW_INSET + 0.01, "{n}");
