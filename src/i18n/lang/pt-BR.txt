@@ -59,6 +59,10 @@ Camera	Câmera
 Can't be read	Não pode ser lido
 Cancel	Cancelar
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Somente em um campo de texto
 Cast	Transmitir
 Changing…	Alterando…
 Check for updates	Verificar atualizações

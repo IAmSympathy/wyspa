@@ -59,6 +59,10 @@ Camera	カメラ
 Can't be read	読み取れません
 Cancel	キャンセル
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	テキスト入力欄でのみ
 Cast	キャスト
 Changing…	変更中…
 Check for updates	更新の確認

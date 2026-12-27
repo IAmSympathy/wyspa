@@ -59,6 +59,10 @@ Camera	摄像头
 Can't be read	无法读取
 Cancel	取消
 Caps Lock	大写锁定
+Num Lock	数字锁定
+Scroll Lock	滚动锁定
+Insert	Insert
+Only in a text field	仅在文本框中
 Cast	投放
 Changing…	正在更改…
 Check for updates	检查更新

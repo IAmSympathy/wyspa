@@ -60,6 +60,10 @@ Camera	Kamera
 Can't be read	Okunamıyor
 Cancel	İptal
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Yalnızca metin alanında
 Cast	Yayınla
 Changing…	Değiştiriliyor…
 Check for updates	Güncellemeleri denetle

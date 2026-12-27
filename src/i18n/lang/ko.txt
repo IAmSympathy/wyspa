@@ -59,6 +59,10 @@ Camera	카메라
 Can't be read	읽을 수 없음
 Cancel	취소
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	텍스트 입력란에서만
 Cast	캐스트
 Changing…	변경 중…
 Check for updates	업데이트 확인

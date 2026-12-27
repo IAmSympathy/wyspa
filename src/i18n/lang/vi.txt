@@ -58,6 +58,10 @@ Camera	Máy ảnh
 Can't be read	Không đọc được
 Cancel	Hủy
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Chỉ trong ô nhập văn bản
 Cast	Truyền
 Changing…	Đang đổi…
 Check for updates	Kiểm tra cập nhật

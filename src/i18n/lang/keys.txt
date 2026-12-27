@@ -212,6 +212,7 @@ Icons grow under the pointer
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
+Insert
 Install and restart
 Install update
 Installed apps
@@ -352,6 +353,7 @@ Notifications couldn't be set up: {}
 Notifications need your permission
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
+Num Lock
 Ocean
 Of the words in the island, the dock and Settings
 Off
@@ -366,6 +368,7 @@ On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 Once
 Only icons on the buttons
+Only in a text field
 Only read: Wyspa never changes your calendar.
 Only that screen's
 Open
@@ -442,6 +445,7 @@ Screens
 Screenshot
 Screenshot key
 Screenshot taken
+Scroll Lock
 Scroll over the dock to turn the volume
 Search
 Search key

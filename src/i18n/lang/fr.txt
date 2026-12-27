@@ -59,6 +59,10 @@ Camera	Caméra
 Can't be read	Illisible
 Cancel	Annuler
 Caps Lock	Verr. Maj
+Num Lock	Verr. num
+Scroll Lock	Arrêt défil
+Insert	Inser
+Only in a text field	Seulement dans une zone de texte
 Cast	Caster
 Changing…	Modification…
 Check for updates	Rechercher des mises à jour

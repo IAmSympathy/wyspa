@@ -59,6 +59,10 @@ Camera	कैमरा
 Can't be read	पढ़ा नहीं जा सकता
 Cancel	रद्द करें
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	केवल टेक्स्ट फ़ील्ड में
 Cast	कास्ट करें
 Changing…	बदला जा रहा है…
 Check for updates	अपडेट की जाँच करें
