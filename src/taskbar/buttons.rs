@@ -8,8 +8,10 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
-    KillTimer, SHELLHOOKINFO, SetTimer, WM_CAPTURECHANGED, WM_CLOSE, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP,
+    KillTimer, SHELLHOOKINFO, SetTimer, WM_CAPTURECHANGED, WM_CLOSE, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONUP, WM_SETCURSOR,
 };
+
+use crate::ui::cursor::{self, Cursor};
 
 use super::bar::{BarHit, ICON, TaskCell};
 use super::flyout::{self, Flyout, FlyoutKind, MenuOf, RowHit};
@@ -847,6 +849,13 @@ impl Host {
             }
         };
         match msg {
+            WM_SETCURSOR => {
+                let f = self.flyout.as_ref()?;
+                return cursor::answer(f.flyout.hwnd, lp, |px, py| {
+                    let (x, y) = f.flyout.to_dip(px, py);
+                    Cursor::over(f.hit(x, y).is_some())
+                });
+            }
             WM_LBUTTONDOWN if overflow => {
                 let icon = self.flyout.as_ref().and_then(icon_at);
                 self.flyout_press(icon, point(lp));

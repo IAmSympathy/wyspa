@@ -390,6 +390,10 @@ impl Panel for TerminalPanel {
         true
     }
 
+    fn over_text(&self, x: f32, y: f32) -> bool {
+        self.output.contains(x, y) || self.input.contains(x, y)
+    }
+
     fn on_press_move(&mut self, x: f32, y: f32) {
         if self.in_output { self.output.drag(x, y) } else { self.input.drag(x, y) }
     }

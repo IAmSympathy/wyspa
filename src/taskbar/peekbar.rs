@@ -2,7 +2,7 @@
 
 use windows::Win32::Foundation::{LPARAM, LRESULT, POINT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
-use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, KillTimer, SetTimer, WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEMOVE};
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, KillTimer, SetTimer, WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEMOVE, WM_SETCURSOR};
 
 use super::bar::BarHit;
 use super::geometry::Side;
@@ -10,6 +10,7 @@ use super::peek::{self, Peek, PeekHit, PeekOf};
 use super::{Host, WM_MOUSELEAVE, point, winwatch};
 use crate::layout::RectI;
 use crate::log;
+use crate::ui::cursor::{self, Cursor};
 
 /// Looks whether the pointer has left the previews and their button.
 pub(super) const TIMER_PEEK: usize = 6;
@@ -193,6 +194,7 @@ impl Host {
         let p = self.peek.as_mut()?;
         let (x, y) = point(lp);
         match msg {
+            WM_SETCURSOR => return cursor::answer(p.hwnd, lp, |x, y| Cursor::over(p.hit(x, y).is_some())),
             WM_MOUSEMOVE => {
                 if !p.tracking {
                     let mut t = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: p.hwnd, dwHoverTime: 0 };

@@ -45,6 +45,8 @@ const GLYPH_DONE: char = '\u{E73E}';
 pub enum WidgetAction {
     /// Type (another) place for the weather.
     EditPlace,
+    /// The field for the place was clicked.
+    TypePlace,
     SwitchUnit,
     Start(u32),
     PauseOrGoOn,
@@ -190,7 +192,7 @@ impl WidgetsPanel {
         p.round_rect(f, f.h / 2.0, faint(theme.text, if self.field.active() { 0x2C } else { BUTTON_ALPHA }));
         let hint = if self.place.is_empty() { tr("Town or city") } else { self.place.as_str() };
         self.field.draw(p, RectF { x: f.x + 14.0, w: f.w - 28.0, ..f }, hint, 12.5);
-        hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::EditPlace), drag: false });
+        hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::TypePlace), drag: false });
     }
 
     fn draw_timer(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -279,7 +281,7 @@ impl Panel for WidgetsPanel {
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Widget(a) = a else { return false };
         match a {
-            WidgetAction::EditPlace => {
+            WidgetAction::EditPlace | WidgetAction::TypePlace => {
                 if !self.editing {
                     self.editing = true;
                     self.field.text.clear();
