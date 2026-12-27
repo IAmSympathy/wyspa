@@ -30,7 +30,7 @@ pub enum PopupKind {
     /// A reminder from the Calendar tab.
     Reminder { what: String, when: String },
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
-    Notification { app: String, title: String, aumid: String },
+    Notification { app: String, title: String, body: String, aumid: String },
     /// Something the Tools tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
     /// A copy or a download is over; a click shows `path`.
@@ -152,6 +152,17 @@ fn on_off(b: bool) -> String {
     if b { tr("On").into() } else { tr("Off").into() }
 }
 
+/// A notification's two lines: its title and what it says, on one line. The
+/// app's name only fills in for what is missing; its picture is beside them.
+fn notification_text(app: &str, title: &str, body: &str) -> (String, String) {
+    let body = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    match (title.is_empty(), body.is_empty()) {
+        (true, _) => (app.into(), body),
+        (false, true) => (title.into(), app.into()),
+        (false, false) => (title.into(), body),
+    }
+}
+
 pub fn popup_content(k: &PopupKind) -> PopupContent {
     let (glyph, title, detail, level) = match k {
         PopupKind::Volume { level, muted } => {
@@ -182,7 +193,10 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         PopupKind::Timer { minutes } => ('\u{E916}', tr("Time's up").into(), trf("Your {} minute timer", &[minutes]), None),
         PopupKind::Alarm { title, detail, .. } => ('\u{EA8F}', title.clone(), detail.clone(), None),
         PopupKind::Reminder { what, when } => ('\u{E787}', what.clone(), when.clone(), None),
-        PopupKind::Notification { app, title, .. } => ('\u{EA8F}', app.clone(), title.clone(), None),
+        PopupKind::Notification { app, title, body, .. } => {
+            let (title, detail) = notification_text(app, title, body);
+            ('\u{EA8F}', title, detail, None)
+        }
         PopupKind::Note { glyph, title, detail } => (*glyph, title.clone(), detail.clone(), None),
         PopupKind::Done { title, detail, .. } => ('\u{E73E}', title.clone(), detail.clone(), None),
     };
@@ -265,6 +279,18 @@ mod tests {
         assert_eq!(popup_content(&PopupKind::Caps(true)).detail, "On");
         assert_eq!(popup_content(&PopupKind::Mic(true)).glyph, '\u{EC54}');
         assert_eq!(popup_content(&PopupKind::Brightness(70)).level, Some(0.7));
+    }
+
+    #[test]
+    fn a_notification_shows_its_title_and_what_it_says() {
+        let shown = |title: &str, body: &str| {
+            let c = popup_content(&PopupKind::Notification { app: "Chat".into(), title: title.into(), body: body.into(), aumid: String::new() });
+            (c.title, c.detail)
+        };
+        assert_eq!(shown("Anna", "Lunch?"), ("Anna".into(), "Lunch?".into()));
+        assert_eq!(shown("Anna", "Lunch?\r\nAt 1"), ("Anna".into(), "Lunch? At 1".into()), "one line");
+        assert_eq!(shown("Anna", ""), ("Anna".into(), "Chat".into()));
+        assert_eq!(shown("", ""), ("Chat".into(), String::new()));
     }
 
     #[test]

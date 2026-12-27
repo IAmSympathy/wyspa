@@ -2958,7 +2958,7 @@ mod tests {
     }
 
     fn notice(aumid: &str) -> PopupKind {
-        PopupKind::Notification { app: "App".into(), title: "Hi".into(), aumid: aumid.into() }
+        PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: "There".into(), aumid: aumid.into() }
     }
 
     #[test]
