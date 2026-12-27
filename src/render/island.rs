@@ -1021,7 +1021,8 @@ mod tests {
         v.set_shape(Vector2 { x: 60.0, y: 6.0 }, Vector2 { x: 180.0, y: 0.0 }, 0.0, None, 0.0, true).unwrap();
         let start = Instant::now();
         let mut done = Vec::new();
-        while start.elapsed() < Duration::from_millis(1500) {
+        // Windows calls the slower springs done only after more than two seconds.
+        while start.elapsed() < Duration::from_millis(5000) {
             let mut m = MSG::default();
             while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
                 if m.hwnd == stage.hwnd && m.message == WM_APP_ANIM_DONE {
