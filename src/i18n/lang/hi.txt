@@ -51,6 +51,7 @@ Commands run with your account's rights	कमांड आपके खात�
 Couldn't start {}: {}	{} शुरू नहीं हो सका: {}
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
+Built on the code of {}	{} के कोड पर आधारित
 Busy	व्यस्त
 CPU	CPU
 Calendar	कैलेंडर
@@ -97,12 +98,15 @@ Connected, secured	कनेक्ट है, सुरक्षित
 Convert	कन्वर्ट करें
 Convert files	फ़ाइलें कन्वर्ट करें
 Converted	कन्वर्ट हो गया
+Copied to {}	{} में कॉपी किया गया
 Copied, and kept in the Tools tab	कॉपी हुआ और टूल्स टैब में रखा गया
+Copies and downloads	कॉपी और डाउनलोड
 Copy	कॉपी करें
 Copy screenshots	स्क्रीनशॉट कॉपी करें
 Copy text, links, pictures or files and they show up here	टेक्स्ट, लिंक, चित्र या फ़ाइलें कॉपी करें, वे यहाँ दिखेंगे
 Copy the ICS link, then press Paste link.	ICS लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Copy the link, then press Paste link.	लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
+Copy to {}	{} में कॉपी करें
 Copy “Secret address in iCal format”, then press Paste link.	“Secret address in iCal format” कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Couldn't be opened	खोला नहीं जा सका
 Couldn't keep a copy of your own wallpaper, so nothing was changed	आपके अपने वॉलपेपर की कॉपी नहीं रखी जा सकी, इसलिए कुछ नहीं बदला गया
@@ -201,6 +205,7 @@ Install and restart	इंस्टॉल करें और पुनः प�
 Install update	अपडेट इंस्टॉल करें
 Installed apps	इंस्टॉल किए गए ऐप्स
 Into Word it needs Office or LibreOffice	Word में बदलने के लिए Office या LibreOffice चाहिए
+Into a folder	किसी फ़ोल्डर में
 Into another format	दूसरे फ़ॉर्मेट में
 Island	आइलैंड
 Island in the music's colour	संगीत के रंग में आइलैंड
@@ -256,6 +261,8 @@ More files	अधिक फ़ाइलें
 Mostly clear	अधिकतर साफ़
 Mouse	माउस
 Move	ले जाएँ
+Move to {}	{} में ले जाएँ
+Moved to {}	{} में ले जाया गया
 Multitasking	मल्टीटास्किंग
 Music	संगीत
 Muted	म्यूट
@@ -323,12 +330,12 @@ On GitHub, every 10 minutes; they are installed when you say so	GitHub पर, �
 On the island, 10 minutes before each one starts	आइलैंड पर, हर इवेंट शुरू होने से 10 मिनट पहले
 On the left, under “Settings for my calendars”, pick a calendar.	बाईं ओर, “Settings for my calendars” के नीचे एक कैलेंडर चुनें।
 Only icons on the buttons	बटनों पर केवल आइकन
-Only read: Wyspa never changes your calendar.	केवल पढ़ता है: Wyspa आपका कैलेंडर कभी नहीं बदलता।
+Only read: Ripple never changes your calendar.	केवल पढ़ता है: Ripple आपका कैलेंडर कभी नहीं बदलता।
 Only that screen's	केवल उस स्क्रीन के
 Open	खोलें
 Open Google Calendar's settings with the button below.	नीचे दिए बटन से Google Calendar की सेटिंग्स खोलें।
 Open Outlook's shared calendar settings with the button below.	नीचे दिए बटन से Outlook की साझा कैलेंडर सेटिंग्स खोलें।
-Open Wyspa when you sign in	साइन इन करने पर Wyspa खोलें
+Open Ripple when you sign in	साइन इन करने पर Ripple खोलें
 Open Todoist's integration settings with the button below.	नीचे दिए बटन से Todoist की इंटीग्रेशन सेटिंग्स खोलें।
 Open after hovering	होवर करने के बाद खोलें
 Open config file	कॉन्फ़िग फ़ाइल खोलें
@@ -357,9 +364,9 @@ Terminal	टर्मिनल
 Terminal shell	टर्मिनल शेल
 Type a command…	कमांड लिखें…
 What the commands in the Terminal tab run in	टर्मिनल टैब के कमांड किसमें चलते हैं
-Wyspa Settings	Wyspa सेटिंग्स
-Wyspa's controls on the island, or Windows' quick settings	आइलैंड पर Wyspa के नियंत्रण या Windows की त्वरित सेटिंग्स
-Wyspa's own dock	Wyspa का अपना डॉक
+Ripple Island Settings	Ripple Island सेटिंग्स
+Ripple's controls on the island, or Windows' quick settings	आइलैंड पर Ripple के नियंत्रण या Windows की त्वरित सेटिंग्स
+Ripple's own dock	Ripple का अपना डॉक
 Popup time	पॉपअप समय
 Popups	पॉपअप
 Power and battery	पावर और बैटरी
@@ -387,6 +394,7 @@ Saved as {}	{} के रूप में सहेजा गया
 Saved just now	अभी सहेजा गया
 Saved {} ago	{} पहले सहेजा गया
 Say Yes when Windows asks	Windows पूछे तो हाँ चुनें
+Says when one is done; a click opens the folder	पूरा होने पर बताता है; क्लिक से फ़ोल्डर खुलता है
 Screen	स्क्रीन
 Screen time	स्क्रीन टाइम
 Screens	स्क्रीन
@@ -436,6 +444,9 @@ Sticky keys aren't available	स्टिकी कुंजियाँ उप�
 Stopped; the rest wasn't converted	रोका गया; बाकी कन्वर्ट नहीं हुए
 Storage	संग्रहण
 Sunset	सूर्यास्त
+Support	सहयोग
+Support me	मेरा सहयोग करें
+Support {}	{} का सहयोग करें
 Synced lyrics	सिंक किए गए बोल
 Tabs	टैब
 Task Manager	कार्य प्रबंधक
@@ -545,7 +556,7 @@ Update	अपडेट
 Update ready	अपडेट तैयार है
 Updates	अपडेट
 Updates come from the Microsoft Store	अपडेट Microsoft Store से आते हैं
-Use Wyspa's taskbar	Wyspa का टास्कबार उपयोग करें
+Use Ripple's taskbar	Ripple का टास्कबार उपयोग करें
 VPN	VPN
 Version {}	संस्करण {}
 Violet	बैंगनी
@@ -571,7 +582,7 @@ Widgets	विजेट
 Windows	Windows
 Windows Security	Windows सुरक्षा
 Windows Update	Windows अपडेट
-Windows asks once; Wyspa then restarts	Windows एक बार पूछता है; फिर Wyspa पुनः प्रारंभ होता है
+Windows asks once; Ripple then restarts	Windows एक बार पूछता है; फिर Ripple पुनः प्रारंभ होता है
 Windows behind don't show through; music colours still do	पीछे की विंडो नहीं झलकतीं; संगीत के रंग फिर भी दिखते हैं
 Windows can't read that picture	Windows वह चित्र नहीं पढ़ सकता
 Windows couldn't join {}	Windows {} से कनेक्ट नहीं हो सका
@@ -664,6 +675,7 @@ Network on the dock	डॉक पर नेटवर्क
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi या केबल कनेक्शन की गति देखने के लिए क्लिक करें
 Network speed always shown	नेटवर्क स्पीड हमेशा दिखाएँ
 Down and up beside the icon, every second	आइकन के पास डाउनलोड और अपलोड, हर सेकंड
+Downloaded	डाउनलोड हो गया
 Sound on the dock	डॉक पर ध्वनि
 Its level; a click opens the volume, the wheel over it turns it	आवाज़ का स्तर दिखाता है; क्लिक से वॉल्यूम खुलता है, ऊपर व्हील घुमाने से बदलता है
 Quick settings	त्वरित सेटिंग्स
@@ -705,7 +717,6 @@ When several apps have music, the island shows this one	कई ऐप में 
 Which assistants the AI tab shows	AI टैब कौन से असिस्टेंट दिखाता है
 Pop up when Windows' banners are off	Windows के बैनर बंद होने पर भी सूचनाएँ दिखाएँ
 Turn off an app's banners in Windows to see it only here	सूचनाएँ सिर्फ़ आइलैंड पर देखने के लिए Windows में उस ऐप के बैनर बंद करें
-Support PixelPerch	PixelPerch का समर्थन करें
 Start on the dock	डॉक पर Start
 Off: the Windows key still opens Start	बंद: Windows कुंजी से Start अब भी खुलता है
 Todo	कार्य सूची

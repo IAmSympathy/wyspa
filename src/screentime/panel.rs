@@ -151,7 +151,7 @@ impl TimePanel {
             let color = if ms == 0 { faint(theme.text, 0x1C) } else if on { theme.accent } else { faint(theme.text, 0x40) };
             p.round_rect(bar, (BAR_W / 3.0).min(h / 2.0), color);
             let st = TextStyle { size: 11.0, weight: if on { 600 } else { 400 }, color: if on { theme.text } else { theme.subtext }, align: Align::Center, ..TextStyle::default() };
-            p.text(&Day::from_number(d).text("ddd"), RectF { y: r.y + r.h - LABEL_H, h: LABEL_H, ..cell }, &st);
+            p.text(&Day::from_number(d).text("ddd"), RectF { x: cell.x - 6.0, y: r.y + r.h - LABEL_H, w: cell.w + 12.0, h: LABEL_H }, &st);
             hits.push(HitRegion { rect: cell, action: Action::Time(TimeAction::Day(d)), drag: false });
         }
     }

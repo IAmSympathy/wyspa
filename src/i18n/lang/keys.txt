@@ -54,6 +54,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Built on the code of {}
 Built-in screen
 Busy
 CPU
@@ -101,12 +102,15 @@ Connected, secured
 Convert
 Convert files
 Converted
+Copied to {}
 Copied, and kept in the Tools tab
+Copies and downloads
 Copy
 Copy screenshots
 Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.
 Copy the link, then press Paste link.
+Copy to {}
 Copy “Secret address in iCal format”, then press Paste link.
 Copying to {}
 Couldn't be opened
@@ -132,6 +136,7 @@ Disabled
 Disconnect
 Display
 Down and up beside the icon, every second
+Downloaded
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drag them into the order you want on the island
@@ -217,6 +222,7 @@ Install and restart
 Install update
 Installed apps
 Into Word it needs Office or LibreOffice
+Into a folder
 Into another format
 Island
 Island in the music's colour
@@ -285,6 +291,8 @@ More files
 Mostly clear
 Mouse
 Move
+Move to {}
+Moved to {}
 Moving to {}
 Multitasking
 Music
@@ -369,13 +377,13 @@ On the left, under “Settings for my calendars”, pick a calendar.
 Once
 Only icons on the buttons
 Only in a text field
-Only read: Wyspa never changes your calendar.
+Only read: Ripple never changes your calendar.
 Only that screen's
 Open
 Open Google Calendar's settings with the button below.
 Open Outlook's shared calendar settings with the button below.
+Open Ripple when you sign in
 Open Todoist's integration settings with the button below.
-Open Wyspa when you sign in
 Open after hovering
 Open config file
 Open corners
@@ -430,6 +438,9 @@ Remove?
 Reset
 Restart
 Right
+Ripple Island Settings
+Ripple's controls on the island, or Windows' quick settings
+Ripple's own dock
 Rose
 Same as Windows
 Same time as here
@@ -438,6 +449,7 @@ Saved as {}
 Saved just now
 Saved {} ago
 Say Yes when Windows asks
+Says when one is done; a click opens the folder
 Screen
 Screen time
 Screen {}
@@ -502,7 +514,9 @@ Stopped; the rest wasn't converted
 Stopwatch
 Storage
 Sunset
-Support PixelPerch
+Support
+Support me
+Support {}
 Synced lyrics
 Tabs
 Task Manager
@@ -595,7 +609,7 @@ Update
 Update ready
 Updates
 Updates come from the Microsoft Store
-Use Wyspa's taskbar
+Use Ripple's taskbar
 VPN
 Version {}
 Violet
@@ -632,7 +646,7 @@ Widgets
 Windows
 Windows Security
 Windows Update
-Windows asks once; Wyspa then restarts
+Windows asks once; Ripple then restarts
 Windows behind don't show through; music colours still do
 Windows blue
 Windows can't read that picture
@@ -663,9 +677,6 @@ Without it, the strip lights up only under the pointer
 Working on it…
 World clock
 Write something down…
-Wyspa Settings
-Wyspa's controls on the island, or Windows' quick settings
-Wyspa's own dock
 W{}
 Yesterday
 You're all caught up

@@ -10,6 +10,11 @@ pub enum Action {
     SelectTab(PanelId),
     /// Opens a drive or a pinned folder in rustyfiles, from the Files tab.
     OpenFolder(std::path::PathBuf),
+    /// A file opened last, from the Files tab; held and moved, it is dragged out.
+    OpenFile(std::path::PathBuf),
+    DragFile(std::path::PathBuf),
+    /// The Files tab shows the files opened last, or the folders.
+    ShowRecent(bool),
     /// Put the fetched update in place.
     Update,
     /// Opens the Settings window, from the tab row's gear.
@@ -71,6 +76,7 @@ pub fn drag_out(a: &Action) -> Option<Action> {
     use crate::clipboard::panel::ClipAction;
     use crate::shelf::panel::ShelfAction;
     match a {
+        Action::OpenFile(path) => Some(Action::DragFile(path.clone())),
         Action::Clip(ClipAction::Copy(id)) => Some(Action::Clip(ClipAction::DragStart(*id))),
         Action::Shelf(ShelfAction::Show(path)) => Some(Action::Shelf(ShelfAction::Drag(path.clone()))),
         Action::Shelf(ShelfAction::All) => Some(Action::Shelf(ShelfAction::DragAll)),

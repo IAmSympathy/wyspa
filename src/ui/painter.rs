@@ -291,9 +291,17 @@ impl Painter<'_> {
     }
 
     /// Nothing to show in `r`: a glyph, a title and a line below it, in the middle.
+    /// Only the glyph and the title where `r` is low.
     pub fn sign(&mut self, r: RectF, glyph: char, color: Rgba, title: &str, detail: &str) {
         let (text, soft) = (self.theme.text, self.theme.subtext);
         let mid = r.y + r.h / 2.0;
+        if r.h < 110.0 {
+            // Two of them, one above the other.
+            self.icon(glyph, RectF { y: mid - 32.0, h: 28.0, ..r }, 21.0, color);
+            let st = TextStyle { size: 13.0, weight: 600, color: text, align: Align::Center, ..TextStyle::default() };
+            self.text(title, RectF { x: r.x + 6.0, y: mid + 3.0, w: r.w - 12.0, h: 20.0 }, &st);
+            return;
+        }
         self.icon(glyph, RectF { y: mid - 45.0, h: 32.0, ..r }, 24.0, color);
         let st = TextStyle { size: 14.0, weight: 600, color: text, align: Align::Center, ..TextStyle::default() };
         self.text(title, RectF { y: mid - 7.0, h: 20.0, ..r }, &st);
@@ -508,12 +516,18 @@ impl Painter<'_> {
 
     /// `c` at `alpha` by `from`, clear by `to`.
     fn gradient(&self, c: Rgba, alpha: u8, from: Vector2, to: Vector2) -> Option<ID2D1LinearGradientBrush> {
+        self.shades(c, &[(0.0, alpha), (1.0, 0x00)], from, to)
+    }
+
+    /// `c` at each of the alphas along the way from `from` to `to`.
+    fn shades(&self, c: Rgba, alphas: &[(f32, u8)], from: Vector2, to: Vector2) -> Option<ID2D1LinearGradientBrush> {
         let stop = |position: f32, a: u8| D2D1_GRADIENT_STOP { position, color: d2d_color(Rgba(c.0, c.1, c.2, a)) };
         // The render-target overload (the device context's has more knobs).
         let rt: &ID2D1RenderTarget = &self.ctx;
+        let stops: Vec<_> = alphas.iter().map(|&(at, a)| stop(at, a)).collect();
         unsafe {
             let stops = rt
-                .CreateGradientStopCollection(&[stop(0.0, alpha), stop(1.0, 0x00)], D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+                .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
                 .ok()?;
             let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: from, endPoint: to };
             self.ctx.CreateLinearGradientBrush(&props, None, &stops).ok()
@@ -575,12 +589,88 @@ impl Painter<'_> {
         }
     }
 
-    /// A slider: progress bar plus a round thumb.
+    /// How loud or bright it is: a bar of `c`; on glass a tube of glass, without another colour in it.
+    pub fn level(&mut self, r: RectF, value: f32, c: Rgba, muted: bool) {
+        if !self.on_glass() {
+            return self.progress(r, value, c);
+        }
+        const TUBE: f32 = 9.0;
+        let (t, quiet) = (self.theme.text, self.theme.subtext);
+        let tube = RectF { y: r.y + (r.h - TUBE) / 2.0, h: TUBE, ..r };
+        self.glass(tube, TUBE / 2.0, t, 0x1C);
+        if value > 0.0 {
+            let w = (r.w * value.clamp(0.0, 1.0)).max(TUBE);
+            self.glass(RectF { w, ..tube }, TUBE / 2.0, if muted { quiet } else { t }, 0x90);
+        }
+    }
+
+    /// Whether what is drawn lies on glass, and so is of glass itself.
+    fn on_glass(&self) -> bool {
+        self.theme.backdrop == crate::config::Backdrop::Glass
+    }
+
+    /// A piece of glass: clear, of the colour `c` at `body`, lit along its edge from above and, less, from below.
+    pub fn glass(&mut self, r: RectF, radius: f32, c: Rgba, body: u8) {
+        let (top, bottom) = (Vector2 { x: r.x, y: r.y }, Vector2 { x: r.x, y: r.y + r.h });
+        let rr = |r: RectF, radius: f32| D2D1_ROUNDED_RECT { rect: d2d_rect(r), radiusX: radius, radiusY: radius };
+        if let Some(b) = self.shades(c, &[(0.0, body), (0.55, body / 2), (1.0, body - body / 4)], top, bottom) {
+            unsafe { self.ctx.FillRoundedRectangle(&rr(r, radius), &b) }
+        }
+        let rim = body.saturating_add(0x48);
+        if let Some(b) = self.shades(c, &[(0.0, rim), (0.5, rim / 4), (1.0, rim / 2)], top, bottom) {
+            unsafe { self.ctx.DrawRoundedRectangle(&rr(r.inset(0.5), (radius - 0.5).max(0.0)), &b, 1.0, None) }
+        }
+    }
+
+    /// A slider of glass: a clear tube, filled up to the drop that is moved. What is beneath shows through all of it.
+    fn glass_slider(&mut self, r: RectF, value: f32, c: Rgba) {
+        const TUBE: f32 = 7.0;
+        const DROP: f32 = 24.0;
+        let (x, t) = (r.x + r.w * value.clamp(0.0, 1.0), self.theme.text);
+        let tube = RectF { y: r.y + (r.h - TUBE) / 2.0, h: TUBE, ..r };
+        // The drop is empty: the tube ends at it on both sides.
+        let drop = RectF { x: x - DROP / 2.0, y: r.y + r.h / 2.0 - 7.5, w: DROP, h: 15.0 };
+        let (before, after) = (drop.x + 1.0 - r.x, drop.x + DROP - 1.0);
+        if before > 1.0 {
+            self.glass(RectF { w: before, ..tube }, (TUBE / 2.0).min(before / 2.0), c, 0x78);
+        }
+        let rest = r.x + r.w - after;
+        if rest > 1.0 {
+            self.glass(RectF { x: after, w: rest, ..tube }, (TUBE / 2.0).min(rest / 2.0), t, 0x1C);
+        }
+        self.glass(drop, drop.h / 2.0, t, 0x58);
+    }
+
+    /// A slider: a thick track that stops short of a round thumb on both sides; on glass one of glass.
     pub fn slider(&mut self, r: RectF, value: f32, c: Rgba) {
-        let bar = RectF { y: r.y + r.h / 2.0 - 2.0, h: 4.0, ..r };
-        self.progress(bar, value, c);
+        if self.on_glass() {
+            return self.glass_slider(r, value, c);
+        }
+        const TRACK: f32 = 5.0;
+        const GAP: f32 = 3.0;
+        let thumb = (r.h / 2.0).min(8.0);
         let x = r.x + r.w * value.clamp(0.0, 1.0);
-        self.circle(x, r.y + r.h / 2.0, (r.h / 2.0).min(8.0), self.theme.text);
+        let t = self.theme.text;
+        let track = RectF { y: r.y + r.h / 2.0 - TRACK / 2.0, h: TRACK, ..r };
+        let (before, after) = (x - thumb - GAP - r.x, x + thumb + GAP);
+        if before > 1.0 {
+            self.round_rect(RectF { w: before, ..track }, (TRACK / 2.0).min(before / 2.0), c);
+        }
+        let rest = r.x + r.w - after;
+        if rest > 1.0 {
+            self.round_rect(RectF { x: after, w: rest, ..track }, (TRACK / 2.0).min(rest / 2.0), Rgba(t.0, t.1, t.2, 0x38));
+        }
+        self.circle(x, r.y + r.h / 2.0, thumb, t);
+    }
+
+    /// A field for buttons and sliders to sit in: flat and darker, on glass a piece of glass.
+    pub fn well(&mut self, r: RectF, radius: f32) {
+        if self.on_glass() {
+            return self.glass(r, radius, self.theme.text, 0x24);
+        }
+        let t = self.theme.text;
+        let light_words = u32::from(t.0) + u32::from(t.1) + u32::from(t.2) > 380;
+        self.round_rect(r, radius, if light_words { Rgba(0, 0, 0, 0x58) } else { Rgba(t.0, t.1, t.2, 0x12) });
     }
 }
 
@@ -750,6 +840,13 @@ pub mod shot {
 mod tests {
     use super::*;
     use windows::Win32::Graphics::Direct2D::ID2D1Device;
+
+    #[test]
+    fn ink_reads_on_light_and_dark_colours() {
+        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+    }
 
     const W: u32 = 700;
     const H: u32 = 40;

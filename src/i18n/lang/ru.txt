@@ -51,6 +51,7 @@ Commands run with your account's rights	Команды выполняются с
 Couldn't start {}: {}	Не удалось запустить {}: {}
 Screen {}	Экран {}
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
+Built on the code of {}	Создано на основе кода {}
 Busy	Занят
 CPU	ЦП
 Calendar	Календарь
@@ -97,12 +98,15 @@ Connected, secured	Подключено, защищено
 Convert	Преобразовать
 Convert files	Преобразовать файлы
 Converted	Преобразовано
+Copied to {}	Скопировано в {}
 Copied, and kept in the Tools tab	Скопировано и сохранено на вкладке «Инструменты»
+Copies and downloads	Копирование и загрузки
 Copy	Копировать
 Copy screenshots	Копировать снимки экрана
 Copy text, links, pictures or files and they show up here	Скопируйте текст, ссылки, изображения или файлы — они появятся здесь
 Copy the ICS link, then press Paste link.	Скопируйте ссылку ICS и нажмите «Вставить ссылку».
 Copy the link, then press Paste link.	Скопируйте ссылку и нажмите «Вставить ссылку».
+Copy to {}	Копировать в {}
 Copy “Secret address in iCal format”, then press Paste link.	Скопируйте «Закрытый адрес в формате iCal» и нажмите «Вставить ссылку».
 Couldn't be opened	Не удалось открыть
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Не удалось сохранить копию ваших обоев, поэтому ничего не изменено
@@ -201,6 +205,7 @@ Install and restart	Установить и перезапустить
 Install update	Установить обновление
 Installed apps	Установленные приложения
 Into Word it needs Office or LibreOffice	Для Word нужен Office или LibreOffice
+Into a folder	В папку
 Into another format	В другой формат
 Island	Остров
 Island in the music's colour	Остров в цвет музыки
@@ -256,6 +261,8 @@ More files	Другие файлы
 Mostly clear	Преимущественно ясно
 Mouse	Мышь
 Move	Переместить
+Move to {}	Переместить в {}
+Moved to {}	Перемещено в {}
 Multitasking	Многозадачность
 Music	Музыка
 Muted	Без звука
@@ -323,12 +330,12 @@ On GitHub, every 10 minutes; they are installed when you say so	На GitHub, к�
 On the island, 10 minutes before each one starts	На острове, за 10 минут до начала каждого
 On the left, under “Settings for my calendars”, pick a calendar.	Слева в разделе «Настройки моих календарей» выберите календарь.
 Only icons on the buttons	Только значки на кнопках
-Only read: Wyspa never changes your calendar.	Только чтение: Wyspa никогда не изменяет ваш календарь.
+Only read: Ripple never changes your calendar.	Только чтение: Ripple никогда не изменяет ваш календарь.
 Only that screen's	Только этого экрана
 Open	Открыть
 Open Google Calendar's settings with the button below.	Откройте настройки Google Календаря кнопкой ниже.
 Open Outlook's shared calendar settings with the button below.	Откройте параметры общих календарей Outlook кнопкой ниже.
-Open Wyspa when you sign in	Открывать Wyspa при входе в систему
+Open Ripple when you sign in	Открывать Ripple при входе в систему
 Open Todoist's integration settings with the button below.	Откройте настройки интеграций Todoist кнопкой ниже.
 Open after hovering	Открывать после наведения
 Open config file	Открыть файл конфигурации
@@ -357,9 +364,9 @@ Terminal	Терминал
 Terminal shell	Оболочка терминала
 Type a command…	Введите команду…
 What the commands in the Terminal tab run in	В чём выполняются команды вкладки «Терминал»
-Wyspa Settings	Параметры Wyspa
-Wyspa's controls on the island, or Windows' quick settings	Элементы управления Wyspa на острове или быстрые параметры Windows
-Wyspa's own dock	Собственный док Wyspa
+Ripple Island Settings	Параметры Ripple Island
+Ripple's controls on the island, or Windows' quick settings	Элементы управления Ripple на острове или быстрые параметры Windows
+Ripple's own dock	Собственный док Ripple
 Popup time	Время показа окон
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
@@ -387,6 +394,7 @@ Saved as {}	Сохранено как {}
 Saved just now	Сохранено только что
 Saved {} ago	Сохранено {} назад
 Say Yes when Windows asks	Нажмите «Да», когда Windows спросит
+Says when one is done; a click opens the folder	Сообщает о завершении; щелчок открывает папку
 Screen	Экран
 Screen time	Экранное время
 Screens	Экраны
@@ -436,6 +444,9 @@ Sticky keys aren't available	Залипание клавиш недоступн�
 Stopped; the rest wasn't converted	Остановлено; остальное не преобразовано
 Storage	Память
 Sunset	Закат
+Support	Поддержка
+Support me	Поддержать меня
+Support {}	Поддержать {}
 Synced lyrics	Синхронизированный текст
 Tabs	Вкладки
 Task Manager	Диспетчер задач
@@ -545,7 +556,7 @@ Update	Обновить
 Update ready	Обновление готово
 Updates	Обновления
 Updates come from the Microsoft Store	Обновления приходят из Microsoft Store
-Use Wyspa's taskbar	Использовать панель задач Wyspa
+Use Ripple's taskbar	Использовать панель задач Ripple
 VPN	VPN
 Version {}	Версия {}
 Violet	Фиалка
@@ -571,7 +582,7 @@ Widgets	Виджеты
 Windows	Windows
 Windows Security	Безопасность Windows
 Windows Update	Центр обновления Windows
-Windows asks once; Wyspa then restarts	Windows спросит один раз, затем Wyspa перезапустится
+Windows asks once; Ripple then restarts	Windows спросит один раз, затем Ripple перезапустится
 Windows behind don't show through; music colours still do	Окна позади не просвечивают, а цвета музыки — да
 Windows can't read that picture	Windows не удается прочитать это изображение
 Windows couldn't join {}	Windows не удалось подключиться к {}
@@ -664,6 +675,7 @@ Network on the dock	Сеть в доке
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi или кабель. Щёлкните, чтобы увидеть скорость сети
 Network speed always shown	Всегда показывать скорость сети
 Down and up beside the icon, every second	Загрузка и отдача рядом со значком, каждую секунду
+Downloaded	Загружено
 Sound on the dock	Звук в доке
 Its level; a click opens the volume, the wheel over it turns it	Показывает громкость; щелчок открывает её, колёсико над значком меняет
 Quick settings	Быстрые настройки
@@ -705,7 +717,6 @@ When several apps have music, the island shows this one	Если музыку в
 Which assistants the AI tab shows	Какие ассистенты показывает вкладка ИИ
 Pop up when Windows' banners are off	Показывать уведомления и без баннеров Windows
 Turn off an app's banners in Windows to see it only here	Отключите баннеры приложения в Windows, чтобы видеть уведомления только на острове
-Support PixelPerch	Поддержать PixelPerch
 Start on the dock	«Пуск» на доке
 Off: the Windows key still opens Start	Выкл.: клавиша Windows по-прежнему открывает «Пуск»
 Todo	Задачи

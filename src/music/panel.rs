@@ -1,6 +1,7 @@
 //! The music panel: art, title, artist, seek bar and transport buttons, plus
 //! the closed island's live activity (art + equaliser) while playing.
 
+use crate::render::verses::{LARGE, LEAD_MS, Lyrics, Verse, row_h, style, sung_ms};
 use crate::i18n::tr;
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -8,7 +9,7 @@ use std::sync::Arc;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
-use super::lyrics::{LyricLine, TrackQuery, current_line, fetch};
+use super::lyrics::{DURATION_SLACK_MS, LyricLine, TrackQuery, current_line, fetch};
 use super::session::MusicService;
 use super::timeline::{estimate_position, steady_position};
 use super::{MediaSnapshot, MusicAction, empty};
@@ -20,10 +21,11 @@ use crate::log;
 use crate::panels::{Ctx, Live, Panel, PanelId};
 use crate::render::image::decode_art;
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle, ink_on};
+use crate::ui::painter::{Align, Painter, TextStyle};
 
 /// Rustyfiles' own corner of a card and of a button.
 const RADIUS: f32 = 8.0;
+const BUTTON_RADIUS: f32 = 8.0;
 /// Decoded art size (px); big enough for the panel at 200 % scaling.
 const ART_DECODE_PX: u32 = 420;
 const GLYPH_PLAY: char = '\u{F5B0}';
@@ -42,8 +44,8 @@ const COVER_GAP: f32 = 20.0;
 /// The row of buttons, and one of them.
 const BUTTONS_H: f32 = 36.0;
 const BUTTON_W: f32 = 40.0;
-const PLAY_W: f32 = 56.0;
-const BUTTON_GAP: f32 = 4.0;
+const PLAY_W: f32 = 48.0;
+const BUTTON_GAP: f32 = 0.0;
 const NO_LYRICS: &str = k!("No lyrics for this track");
 
 /// The note shown in place of lyrics once a lookup found none.
@@ -127,19 +129,19 @@ pub(super) fn draw_cover(p: &mut Painter, r: RectF, art: Option<&ID2D1Bitmap1>) 
 
 fn draw_buttons(p: &mut Painter, r: RectF, playing: bool, glow: Option<(MusicAction, f32)>, hits: &mut Vec<HitRegion>) {
     let theme = p.theme.clone();
-    for (a, b) in button_boxes(r) {
-        let main = a == MusicAction::PlayPause;
-        if main { p.round_rect(b, CONTROL_RADIUS, theme.accent) } else { p.button(b) }
+    let boxes = button_boxes(r);
+    // One flat field: the play button in the middle, the others quieter at its ends.
+    p.well(RectF { w: boxes[2].1.x + boxes[2].1.w - r.x, ..r }, BUTTON_RADIUS);
+    for (a, b) in boxes {
         if let Some((_, k)) = glow.filter(|(g, _)| *g == a) {
-            let over = if main { ink_on(theme.accent) } else { theme.text };
-            p.round_rect(b, CONTROL_RADIUS, faint(over, (k * 60.0) as u8));
+            p.round_rect(b, BUTTON_RADIUS, faint(theme.text, (k * 60.0) as u8));
         }
-        let (glyph, color) = match a {
-            MusicAction::Prev => (GLYPH_PREV, theme.text),
-            MusicAction::Next => (GLYPH_NEXT, theme.text),
-            _ => (if playing { GLYPH_PAUSE } else { GLYPH_PLAY }, ink_on(theme.accent)),
+        let (glyph, size, color) = match a {
+            MusicAction::Prev => (GLYPH_PREV, 13.0, faint(theme.text, 0xB0)),
+            MusicAction::Next => (GLYPH_NEXT, 13.0, faint(theme.text, 0xB0)),
+            _ => (if playing { GLYPH_PAUSE } else { GLYPH_PLAY }, 17.0, theme.text),
         };
-        p.icon(glyph, b, if main { 16.0 } else { 14.0 }, color);
+        p.icon(glyph, b, size, color);
         hits.push(HitRegion { rect: b, action: Action::Music(a), drag: false });
     }
 }
@@ -194,15 +196,7 @@ pub fn app_name(app_id: &str) -> String {
 /// "SpotifyAB.SpotifyMusic_...!Spotify"), while a row's key is its exe path.
 /// None when nothing matches, and the caller keeps the master volume.
 fn player_row<'a>(apps: &'a [AppVolume], app_id: &str) -> Option<&'a AppVolume> {
-    let id = app_id.to_ascii_lowercase();
-    // Firefox publishes a hash of its install path instead of its name.
-    let id = if id == "308046b0af4a39cb" { "firefox".to_string() } else { id };
-    let tokens: Vec<&str> = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty()).collect();
-    apps.iter().find(|a| {
-        let exe = a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key).to_ascii_lowercase();
-        let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
-        !stem.is_empty() && tokens.iter().any(|t| *t == stem || (stem.len() >= 4 && t.starts_with(stem)))
-    })
+    apps.iter().find(|a| super::ears::plays_as(a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key), app_id))
 }
 
 fn now_ms() -> u64 {
@@ -222,8 +216,12 @@ pub struct MusicPanel {
     drag: Option<f32>,
     lyrics_on: bool,
     /// Recent tracks' lyrics (empty = looked up, none found).
-    lyrics: VecDeque<(TrackKey, Vec<LyricLine>)>,
-    lyrics_pending: Option<TrackKey>,
+    lyrics: VecDeque<Found>,
+    lyrics_pending: Option<(TrackKey, u64)>,
+    /// Nobody could say what a song's lyrics are: it is asked about again after this.
+    lyrics_rest: Option<(TrackKey, u64)>,
+    /// What the panel shows of them, as it was last drawn.
+    sung: Option<Lyrics>,
     /// The last button pressed and when, for its fading glow.
     pressed: Option<(MusicAction, u64)>,
     /// The position last shown, for the track it belongs to.
@@ -234,6 +232,9 @@ pub struct MusicPanel {
     audio: Option<Audio>,
     volume: Option<(f32, bool)>,
     volume_key: Option<String>,
+    /// The player that was read for, and when.
+    volume_of: Option<(String, bool)>,
+    volume_at: u64,
     /// For while nothing plays.
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
@@ -253,11 +254,15 @@ impl MusicPanel {
             lyrics_on: false,
             lyrics: VecDeque::new(),
             lyrics_pending: None,
+            lyrics_rest: None,
+            sung: None,
             pressed: None,
             shown_pos: None,
             audio: None,
             volume: None,
             volume_key: None,
+            volume_of: None,
+            volume_at: 0,
             last: None,
             places: Vec::new(),
         }
@@ -284,12 +289,18 @@ impl MusicPanel {
     fn draw_volume(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let Some((level, muted)) = self.volume else { return };
         let theme = p.theme.clone();
-        let icon = RectF { w: 28.0, ..r };
+        p.well(r, BUTTON_RADIUS);
+        let icon = RectF { x: r.x + 2.0, w: 28.0, ..r };
         p.icon(crate::controls::panel::volume_glyph(level, muted), icon, 14.0, theme.subtext);
         hits.push(HitRegion { rect: icon, action: Action::ToggleMute, drag: false });
-        let x = icon.x + icon.w + 6.0;
-        let bar = RectF { x, y: r.y + r.h / 2.0 - 6.0, w: r.x + r.w - 8.0 - x, h: 12.0 };
-        p.slider(bar, level, if muted { theme.subtext } else { theme.accent });
+        const VALUE_W: f32 = 36.0;
+        let value = RectF { x: r.x + r.w - VALUE_W - 8.0, w: VALUE_W, ..r };
+        let st = TextStyle { size: 12.0, weight: 600, color: if muted { theme.subtext } else { theme.text }, align: Align::Right, ..TextStyle::default() };
+        p.text(&format!("{}%", (level * 100.0).round()), value, &st);
+        // (half the thumb hangs over at both ends)
+        let x = icon.x + icon.w + 12.0;
+        let bar = RectF { x, y: r.y + r.h / 2.0 - 7.0, w: value.x - 13.0 - x, h: 14.0 };
+        p.slider(bar, level, if muted { theme.subtext } else { theme.text });
         // A taller grab area than the bar; x and width must match the bar.
         hits.push(HitRegion { rect: RectF { y: bar.y - 8.0, h: bar.h + 16.0, ..bar }, action: Action::VolumeBar, drag: true });
     }
@@ -300,10 +311,11 @@ impl MusicPanel {
     }
 
     fn lines_for(&self, key: &TrackKey) -> Option<&Vec<LyricLine>> {
-        self.lyrics.iter().find(|(k, _)| k == key).map(|(_, l)| l)
+        self.lyrics.iter().find(|f| f.key == *key).map(|f| &f.lines)
     }
 
-    /// Asks LRCLIB once per track, only when lyrics are turned on.
+    /// Asks LRCLIB once per track and length, only when lyrics are turned on. (Players often tell the new song's name before its
+    /// length, and the lyrics are found by both.)
     fn maybe_fetch_lyrics(&mut self, ctx: &Ctx) {
         self.lyrics_on = ctx.cfg.music.lyrics;
         let Some(s) = &self.snap else { return };
@@ -311,22 +323,20 @@ impl MusicPanel {
             return;
         }
         let key = (s.title.clone(), s.artist.clone());
-        if self.lines_for(&key).is_some() || self.lyrics_pending.as_ref() == Some(&key) {
+        let known = self.lyrics.iter().any(|f| f.key == key && same_length(f.duration_ms, s.duration_ms));
+        let asked = self.lyrics_pending.as_ref().is_some_and(|(k, d)| *k == key && same_length(*d, s.duration_ms));
+        let rests = self.lyrics_rest.as_ref().is_some_and(|(k, until)| *k == key && now_ms() < *until);
+        if known || asked || rests {
             return;
         }
-        self.lyrics_pending = Some(key.clone());
+        self.lyrics_pending = Some((key.clone(), s.duration_ms));
         fetch(ctx.tx.clone(), TrackQuery { key, album: s.album.clone(), duration_ms: s.duration_ms });
     }
 
-    /// The current and next lyric lines, when lyrics are on and known.
-    fn lyric_pair(&self, s: &MediaSnapshot, pos_ms: u64) -> Option<(String, String)> {
-        if !self.lyrics_on {
-            return None;
-        }
-        let lines = self.lines_for(&(s.title.clone(), s.artist.clone()))?;
-        let i = current_line(lines, pos_ms)?;
-        let next = lines.get(i + 1).map(|l| l.text.clone()).unwrap_or_default();
-        Some((lines[i].text.clone(), next))
+    /// The lyrics of the song that is on, when they are on and known.
+    fn lines_now(&self) -> Option<&Vec<LyricLine>> {
+        let s = self.snap.as_ref()?;
+        self.lines_for(&(s.title.clone(), s.artist.clone())).filter(|l| self.lyrics_on && !l.is_empty())
     }
 
     fn update_art(&mut self, ctx: &Ctx) {
@@ -369,6 +379,42 @@ impl MusicPanel {
 
 }
 
+/// A song's lyrics as they were found for that length of it; no lines: there are none.
+struct Found {
+    key: TrackKey,
+    duration_ms: u64,
+    lines: Vec<LyricLine>,
+}
+
+/// The player's volume is read again after this, when nothing else calls for it.
+const VOLUME_MS: u64 = 2_000;
+
+/// After this many ms a song nobody could say anything about is asked about again.
+const LYRICS_REST_MS: u64 = 30_000;
+
+fn same_length(a: u64, b: u64) -> bool {
+    a.abs_diff(b) <= DURATION_SLACK_MS
+}
+
+/// The closed island's ring moves on this often.
+const LIVE_MS: u32 = 1000;
+
+/// The lines at `pos_ms`: they go up a little before they are sung. A break is a note.
+fn verse(lines: &[LyricLine], pos_ms: u64, now_ms: u64) -> Verse {
+    let words = |i: usize| lines.get(i).map_or(String::new(), |l| if l.text.trim().is_empty() { "♪".into() } else { l.text.trim().to_string() });
+    let at = current_line(lines, pos_ms + LEAD_MS).map_or(0, |i| i + 1);
+    let start = at.checked_sub(1).map_or(0, |i| lines[i].at_ms as u64);
+    let now = at.checked_sub(1).map_or(String::new(), words);
+    let gap = lines.get(at).map(|l| (l.at_ms as u64).saturating_sub(start));
+    Verse { at, sung: sung_ms(&now, gap), now, next: words(at), origin: now_ms as i64 - pos_ms as i64, starts_in: start as i64 - pos_ms as i64, still: false }
+}
+
+/// Until the next line of the lyrics is sung, or the ring moves on.
+fn until_next_line(lines: &[LyricLine], pos_ms: u64) -> u32 {
+    let next = lines.iter().map(|l| l.at_ms as u64).find(|at| *at > pos_ms);
+    next.map_or(LIVE_MS, |at| (at - pos_ms).clamp(30, LIVE_MS as u64) as u32)
+}
+
 impl Panel for MusicPanel {
     fn id(&self) -> PanelId {
         PanelId::Music
@@ -392,7 +438,8 @@ impl Panel for MusicPanel {
         let key = (s.title.clone(), s.artist.clone());
         let last = self.shown_pos.as_ref().filter(|(k, _)| *k == key).map(|(_, p)| *p);
         let pos = steady_position(last, estimate_position(&s, now), s.playing);
-        let lyric = self.lyric_pair(&s, pos);
+        // Paused, it stands: then `origin` tells the place alone.
+        let lyric = self.lines_now().map(|l| if s.playing { verse(l, pos, now) } else { Verse { still: true, ..verse(l, pos, 0) } });
         let note = lyric_note(self.lyrics_on, self.lines_for(&key));
         self.shown_pos = Some((key, pos));
 
@@ -407,9 +454,11 @@ impl Panel for MusicPanel {
         p.text(second, line(27.0, 20.0), &TextStyle { size: 13.5, color: theme.text, ..TextStyle::default() });
         p.text(third, line(47.0, 18.0), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
 
-        if let Some((cur, next)) = lyric {
-            p.text(&cur, line(69.0, 18.0), &TextStyle { size: 13.0, weight: 600, color: theme.accent, ..TextStyle::default() });
-            p.text(&next, line(87.0, 16.0), &TextStyle { size: 11.5, color: theme.subtext, ..TextStyle::default() });
+        self.sung = None;
+        if let Some(v) = lyric {
+            let st = style(LARGE);
+            let widths = (p.text_width(&v.now, &st), p.text_width(&v.next, &st));
+            self.sung = Some((v, line(69.0, 2.0 * row_h(LARGE)), widths, LARGE));
         } else if let Some(n) = note {
             p.text(tr(n), line(74.0, 18.0), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
         }
@@ -422,7 +471,7 @@ impl Panel for MusicPanel {
         };
         let buttons = RectF { y: side.y + side.h - BUTTONS_H, h: BUTTONS_H, ..side };
         let bar = RectF { y: buttons.y - 42.0, h: 4.0, ..side };
-        p.progress(bar, frac, theme.accent);
+        p.slider(RectF { y: bar.y - 4.0, h: 12.0, ..bar }, frac, theme.text);
         if duration > 0 {
             hits.push(HitRegion { rect: RectF { y: bar.y - 9.0, h: 22.0, ..bar }, action: Action::Music(MusicAction::Seek(0.0)), drag: true });
         }
@@ -434,7 +483,7 @@ impl Panel for MusicPanel {
 
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         draw_buttons(p, buttons, s.playing, glow, hits);
-        let x = button_boxes(buttons)[2].1.x + BUTTON_W + 14.0;
+        let x = button_boxes(buttons)[2].1.x + BUTTON_W + 10.0;
         self.draw_volume(p, RectF { x, w: buttons.x + buttons.w - x, ..buttons }, hits);
     }
 
@@ -505,7 +554,12 @@ impl Panel for MusicPanel {
                 }
                 self.update_art(ctx);
                 self.maybe_fetch_lyrics(ctx);
-                self.refresh_volume();
+                // (it asks Windows for every program's sound: not at each word of the player)
+                let who = self.snap.as_ref().map(|s| (s.app_id.clone(), s.playing));
+                if who != self.volume_of || now_ms() >= self.volume_at + VOLUME_MS {
+                    (self.volume_of, self.volume_at) = (who, now_ms());
+                    self.refresh_volume();
+                }
                 true
             }
             AppEvent::Volume { level, muted } => {
@@ -518,14 +572,23 @@ impl Panel for MusicPanel {
                     self.snap.is_some()
                 }
             }
-            AppEvent::Lyrics { key, lines } => {
-                if self.lyrics_pending.as_ref() == Some(key) {
+            AppEvent::Lyrics { key, duration_ms, lines } => {
+                // (an answer for the length the song before had comes too late)
+                if self.lyrics_pending.as_ref().is_some_and(|(k, d)| k == key && d != duration_ms) {
+                    return false;
+                }
+                if self.lyrics_pending.as_ref().is_some_and(|(k, _)| k == key) {
                     self.lyrics_pending = None;
                 }
+                let Some(lines) = lines else {
+                    self.lyrics_rest = Some((key.clone(), now_ms() + LYRICS_REST_MS));
+                    return false;
+                };
+                self.lyrics.retain(|f| f.key != *key);
                 if self.lyrics.len() >= LYRICS_CACHE {
                     self.lyrics.pop_front();
                 }
-                self.lyrics.push_back((key.clone(), lines.clone()));
+                self.lyrics.push_back(Found { key: key.clone(), duration_ms: *duration_ms, lines: lines.clone() });
                 true
             }
             _ => false,
@@ -535,20 +598,33 @@ impl Panel for MusicPanel {
     fn tick_ms(&self) -> Option<u32> {
         let moving = self.snap.as_ref().is_some_and(|s| s.playing && s.duration_ms > 0);
         let age = self.pressed.map(|(_, at)| now_ms().saturating_sub(at));
-        frame_interval(moving, age)
+        // The next line comes up in time.
+        let line = self.snap.as_ref().filter(|_| moving).zip(self.lines_now()).map(|(s, l)| until_next_line(l, estimate_position(s, now_ms()) + LEAD_MS));
+        frame_interval(moving, age).map(|ms| line.map_or(ms, |l| ms.min(l)))
+    }
+
+    fn lyrics(&self) -> Option<Lyrics> {
+        self.sung.clone()
     }
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing {
+        if !s.playing || !super::is_player(&s.app_id) {
             return None;
         }
+        let now = now_ms();
+        let pos = estimate_position(s, now);
+        let lines = self.lines_now();
         Some(Live {
             art: self.art.clone(),
             color: self.art_accent.filter(|_| self.cover_colour).or(self.bars).unwrap_or(Rgba(0xFF, 0xFF, 0xFF, 0xFF)),
             playing: true,
             title: s.title.clone(),
             artist: s.artist.clone(),
+            app: s.app_id.clone(),
+            verse: lines.map(|l| verse(l, pos, now)),
+            part: (s.duration_ms > 0).then(|| pos as f32 / s.duration_ms as f32),
+            next_ms: lines.map_or(LIVE_MS, |l| until_next_line(l, pos + LEAD_MS)),
         })
     }
 }
@@ -653,7 +729,7 @@ mod tests {
         m.volume = Some((0.62, false));
         m.lyrics_on = true;
         let line = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
-        m.lyrics.push_back((("Evening over the hills".into(), "The Paper Lanterns".into()), vec![line(80_000, "And the lights come on below"), line(88_000, "One by one by one")]));
+        m.lyrics.push_back(Found { key: ("Evening over the hills".into(), "The Paper Lanterns".into()), duration_ms: 214_000, lines: vec![line(80_000, "And the lights come on below"), line(88_000, "One by one by one")] });
         m
     }
 
@@ -664,7 +740,23 @@ mod tests {
         shot::tab(PanelId::Music, |p, area, hits| {
             m.art = Some(shot::landscape(p, 320, 320, 0));
             m.draw(p, area, hits);
+            // On the island these are a layer of their own.
+            if let Some((v, r, _, size)) = m.lyrics() {
+                let row = |i: f32| RectF { y: r.y + i * row_h(size), h: row_h(size), ..r };
+                p.text(&v.now, row(0.0), &TextStyle { color: p.theme.text, ..style(size) });
+                p.text(&v.next, row(1.0), &TextStyle { color: p.theme.subtext, ..style(size) });
+            }
         });
+    }
+
+    #[test]
+    fn a_length_that_was_the_song_befores_asks_for_the_lyrics_again() {
+        assert!(same_length(214_000, 215_500) && !same_length(214_000, 183_000));
+        let mut m = playing();
+        let key: TrackKey = ("Evening over the hills".into(), "The Paper Lanterns".into());
+        assert_eq!(m.lines_now().map(|l| l.len()), Some(2));
+        m.lyrics[0].lines.clear();
+        assert!(m.lines_now().is_none() && m.lines_for(&key).is_some(), "looked up, none found");
     }
 
     #[test]
@@ -679,19 +771,43 @@ mod tests {
     }
 
     #[test]
+    fn only_music_players_show_themselves_on_the_closed_island() {
+        for id in ["Spotify.exe", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "velopack.rustyfiles", "Rustify-Jam-6-windows-x86_64.exe", "Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"] {
+            assert!(crate::music::is_player(id), "{id}");
+        }
+        for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
+            assert!(!crate::music::is_player(id), "{id}");
+        }
+    }
+
+    #[test]
+    fn the_closed_island_knows_the_line_and_the_one_after() {
+        let l = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
+        let lines = [l(5_000, "a"), l(7_000, " "), l(20_000, "c")];
+        let v = |pos| verse(&lines, pos, 100_000);
+        assert_eq!((v(0).at, v(0).now.as_str(), v(0).next.as_str()), (0, "", "a"));
+        let early = v(5_000 - LEAD_MS);
+        assert_eq!((early.at, early.now.as_str(), early.next.as_str(), early.starts_in), (1, "a", "♪", LEAD_MS as i64));
+        assert_eq!((v(6_000).starts_in, v(6_000).origin), (-1_000, 94_000));
+        assert_eq!((v(30_000).now.as_str(), v(30_000).next.as_str()), ("c", ""));
+    }
+
+    #[test]
+    fn the_closed_island_waits_for_the_next_line() {
+        let l = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
+        let lines = [l(5_000, "a"), l(5_400, "b"), l(20_000, "c")];
+        assert_eq!(until_next_line(&lines, 5_100), 300);
+        assert_eq!(until_next_line(&lines, 6_000), LIVE_MS, "the ring moves meanwhile");
+        assert_eq!(until_next_line(&lines, 30_000), LIVE_MS);
+    }
+
+    #[test]
     fn a_browser_is_never_named() {
         let s = |app: &str, album: &str| MediaSnapshot { app_id: app.into(), album: album.into(), ..Default::default() };
         assert_eq!(detail(&s("Spotify.exe", "Slow Roads")), "Slow Roads  ·  Spotify");
         for b in ["Chrome", "MSEdge", "308046B0AF4A39CB", "Opera.exe", "Brave", "Vivaldi.exe"] {
             assert_eq!(detail(&s(b, "")), "", "{b}");
         }
-    }
-
-    #[test]
-    fn the_play_button_icon_reads_on_light_and_dark_colours() {
-        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
-        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
-        assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
     }
 
     #[test]

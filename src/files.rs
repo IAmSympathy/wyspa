@@ -1,6 +1,6 @@
 //! What the island takes from rustyfiles: its look (`look.json`, see rustyfiles' docs/addons.md: theme, accent, font, text size, language,
-//! HyperGlass), the pinned folders and the copies that run ([`crate::jobs`]); and the Files tab that shows them beside the drives. Not
-//! PixelPerch's: this file is our own.
+//! HyperGlass), the pinned folders, the copies that run ([`crate::jobs`], [`crate::transfer`]) and the downloads ([`crate::downloads`]); and
+//! the Files tab that shows them beside the drives and the files opened last ([`crate::recent`]). Not PixelPerch's: this file is our own.
 //!
 //! A thread looks once a second whether something changed. rustyfiles' own files are only read.
 
@@ -17,6 +17,10 @@ use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
 use crate::jobs::{self, Journal};
+use crate::clipboard::dragout::{self, DragPayload};
+use crate::downloads::{self, Download};
+use crate::recent::{self, Recent};
+use crate::transfer;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::ui::hit::{Action, HitRegion};
@@ -37,6 +41,8 @@ const RADIUS: f32 = 8.0;
 const TINT_LEAST: u8 = 0x80;
 
 const GLYPH_FOLDER: char = '\u{E8B7}';
+const GLYPH_DRIVE: char = '\u{EDA2}';
+const GLYPH_DOWN: char = '\u{E896}';
 const GLYPH_COPY: char = '\u{E8C8}';
 const GLYPH_PAUSED: char = '\u{E769}';
 
@@ -44,6 +50,7 @@ const GLYPH_PAUSED: char = '\u{E769}';
 struct News {
     pins: Vec<Pin>,
     ops: Vec<Op>,
+    recent: Vec<Recent>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -60,6 +67,9 @@ struct Op {
     percent: Option<u32>,
     paused: bool,
     failed: bool,
+    /// A download, and how fast it is.
+    down: bool,
+    detail: String,
 }
 
 /// The part of rustyfiles' `look.json` the notch follows.
@@ -93,7 +103,7 @@ struct Colors {
     accent: Rgba,
 }
 
-static NOW: Mutex<News> = Mutex::new(News { pins: Vec::new(), ops: Vec::new() });
+static NOW: Mutex<News> = Mutex::new(News { pins: Vec::new(), ops: Vec::new(), recent: Vec::new() });
 /// The look in use.
 static LOOK: Mutex<Option<Look>> = Mutex::new(None);
 /// rustyfiles' text size, percent of the usual.
@@ -207,15 +217,73 @@ fn shown_name(path: &Path) -> String {
     path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned())
 }
 
-fn op_of(j: &Journal) -> Op {
-    let to = j.dest.file_name().map_or_else(|| j.dest.display().to_string(), |n| n.to_string_lossy().into_owned());
-    Op { title: if j.moves { trf("Moving to {}", &[&to]) } else { trf("Copying to {}", &[&to]) }, percent: j.percent(), ..Op::default() }
+/// The last part of a path; a drive has none and is said whole.
+fn short(path: &Path) -> String {
+    path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned())
+}
+
+fn copying(moves: bool, dest: &Path, percent: Option<u32>) -> Op {
+    let to = short(dest);
+    Op { title: if moves { trf("Moving to {}", &[&to]) } else { trf("Copying to {}", &[&to]) }, percent, ..Op::default() }
+}
+
+/// "3.4 MB/s"
+fn speed_text(bytes: u64) -> String {
+    let kb = bytes as f64 / 1024.0;
+    if kb >= 1024.0 { format!("{:.1} MB/s", kb / 1024.0) } else { format!("{kb:.0} KB/s") }
+}
+
+fn downloading(d: &Download) -> Op {
+    let left = d.left().map(|s| crate::widgets::timer::left_text(s * 1000));
+    let detail = match left {
+        Some(t) => format!("{} · {t}", speed_text(d.speed)),
+        None => String::new(),
+    };
+    Op { title: d.name.clone(), percent: d.percent(), down: true, detail, ..Op::default() }
+}
+
+/// The island says that a copy is over; a click opens the folder.
+fn copied(moves: bool, dest: PathBuf, what: Option<String>) -> AppEvent {
+    let to = short(&dest);
+    let title = if moves { trf("Moved to {}", &[&to]) } else { trf("Copied to {}", &[&to]) };
+    AppEvent::Done { title, detail: what.unwrap_or_else(|| dest.display().to_string()), path: dest }
+}
+
+/// Files dropped on a folder the island shows.
+pub(crate) fn drop_into(files: &[String], dest: PathBuf, moves: bool, tx: &EventSender) {
+    let tx = tx.clone();
+    transfer::start(files, dest, moves, move |e| {
+        let what = if let [name] = &e.names[..] { Some(name.clone()) } else { None };
+        tx.send(copied(e.moves, e.dest, what));
+    });
+}
+
+/// Where files dragged over the island can be dropped: the pinned folders, then the drives.
+pub(crate) fn places(most: usize) -> Vec<(char, String, PathBuf)> {
+    let drives = drives::read();
+    let now = NOW.lock().unwrap_or_else(|p| p.into_inner());
+    // (some room is left for the drives)
+    let folders = most.saturating_sub(drives.len()).max(most / 2);
+    let pins = now.pins.iter().take(folders).map(|p| (GLYPH_FOLDER, p.title.clone(), p.path.clone()));
+    let drives = drives.iter().map(|d| (GLYPH_DRIVE, format!("{}:", d.letter), PathBuf::from(format!("{}:\\", d.letter))));
+    pins.chain(drives).take(most).collect()
+}
+
+/// Shows what a finished copy or download left: a folder is opened, a file shown in its folder.
+pub(crate) fn show(path: &Path) {
+    if path.is_dir() {
+        open(path);
+    } else if !rustyfiles(&["--select".as_ref(), path.as_os_str()]) {
+        crate::search::shell::show_in_folder(&path.to_string_lossy());
+    }
 }
 
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// While a copy runs.
 const LOOK_BUSY: Duration = Duration::from_millis(400);
 const PINS_EVERY: Duration = Duration::from_secs(15);
+/// HyperDownload is asked so often while nothing comes down.
+const DOWNS_EVERY: Duration = Duration::from_secs(3);
 
 /// Follows rustyfiles from now on, on a thread of its own.
 pub fn watch(tx: EventSender) {
@@ -227,6 +295,8 @@ pub fn watch(tx: EventSender) {
         let changed = |p: Option<PathBuf>| -> Option<SystemTime> { std::fs::metadata(p?).ok()?.modified().ok() };
         let (mut look_at, mut pins_at) = (None, None::<Instant>);
         let mut running: HashMap<PathBuf, Journal> = HashMap::new();
+        let (recent_from, mut links) = (recent::folder(), recent::Known::default());
+        let (down_from, mut downs, mut downs_at) = (downloads::folder(), downloads::Known::default(), None::<Instant>);
         loop {
             let at = changed(look_path());
             if at != look_at {
@@ -236,11 +306,29 @@ pub fn watch(tx: EventSender) {
                 }
             }
             if let Some(h) = &home {
-                jobs::look(&h.join("jobs"), &mut running);
+                for j in jobs::look(&h.join("jobs"), &mut running) {
+                    send(copied(j.moves, j.dest, None));
+                }
             }
-            let ops: Vec<Op> = running.values().filter(|j| j.shows()).map(op_of).collect();
-            let busy = !running.is_empty();
-            let new_pins = pins_at.is_none_or(|t| t.elapsed() >= PINS_EVERY).then(|| pins(home.as_deref()));
+            if let Some(d) = &down_from
+                && downs_at.is_none_or(|t| t.elapsed() >= if downs.running().next().is_some() { LOOK_EVERY } else { DOWNS_EVERY })
+            {
+                downs_at = Some(Instant::now());
+                for d in downloads::look(d, &mut downs) {
+                    send(AppEvent::Done { title: tr("Downloaded").into(), detail: d.name, path: d.path });
+                }
+            }
+            let own = transfer::running();
+            let mut ops: Vec<Op> = running.values().filter(|j| j.shows()).map(|j| copying(j.moves, &j.dest, j.percent())).collect();
+            ops.extend(own.iter().map(|t| copying(t.moves, &t.dest, t.percent)));
+            // (they come from a map, in any order)
+            let mut down: Vec<Op> = downs.running().map(downloading).collect();
+            down.sort_by(|a, b| b.percent.cmp(&a.percent).then_with(|| a.title.cmp(&b.title)));
+            ops.extend(down);
+            let busy = !running.is_empty() || !own.is_empty();
+            let new_pins = pins_at.is_none_or(|t| t.elapsed() >= PINS_EVERY).then(|| {
+                (pins(home.as_deref()), recent_from.as_deref().map(|f| recent::read(f, &mut links)).unwrap_or_default())
+            });
             if new_pins.is_some() {
                 pins_at = Some(Instant::now());
                 if let Some(exe) = crate::installed::newer() {
@@ -248,7 +336,8 @@ pub fn watch(tx: EventSender) {
                 }
             }
             let mut now = NOW.lock().unwrap_or_else(|p| p.into_inner());
-            let news = News { pins: new_pins.unwrap_or_else(|| now.pins.clone()), ops };
+            let (pins, recent) = new_pins.unwrap_or_else(|| (now.pins.clone(), now.recent.clone()));
+            let news = News { pins, ops, recent };
             let other = *now != news;
             *now = news;
             drop(now);
@@ -265,6 +354,9 @@ pub(crate) struct FilesPanel {
     drives: Vec<Drive>,
     pins: Vec<Pin>,
     ops: Vec<Op>,
+    recent: Vec<Recent>,
+    /// The files opened last instead of the folders.
+    show_recent: bool,
     accent: Option<Rgba>,
     scroll: f32,
 }
@@ -277,15 +369,17 @@ fn style(size: f32, weight: u16, color: Rgba) -> TextStyle {
     TextStyle { size, weight, color, ..TextStyle::default() }
 }
 
-/// Opens `path` in rustyfiles.
-/// In rustyfiles where it is installed; else with whatever opens folders on this PC.
+/// Starts rustyfiles with `args`; false: it is not installed here.
+fn rustyfiles(args: &[&std::ffi::OsStr]) -> bool {
+    let exe = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(r"rustyfiles\current\rustyfiles.exe")).filter(|p| p.is_file());
+    let Some(exe) = exe else { return false };
+    std::process::Command::new(exe).args(args).spawn().inspect_err(|e| log::debug(&format!("rustyfiles did not start: {e}"))).is_ok()
+}
+
+/// Opens a folder in rustyfiles where it is installed; else with whatever opens folders on this PC.
 fn open(path: &Path) {
-    let rustyfiles = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(r"rustyfiles\current\rustyfiles.exe")).filter(|p| p.is_file());
-    if let Some(Err(e)) = rustyfiles.map(|exe| std::process::Command::new(exe).arg(path).spawn().map(drop)).or_else(|| {
+    if !rustyfiles(&[path.as_os_str()]) {
         crate::controls::system::open(&path.to_string_lossy());
-        None
-    }) {
-        log::debug(&format!("opening a folder failed: {e}"));
     }
 }
 
@@ -294,6 +388,7 @@ impl FilesPanel {
         let now = NOW.lock().unwrap_or_else(|p| p.into_inner());
         self.pins.clone_from(&now.pins);
         self.ops.clone_from(&now.ops);
+        self.recent.clone_from(&now.recent);
         self.accent = Some(ctx.cfg.active_theme().accent);
     }
 
@@ -305,13 +400,14 @@ impl FilesPanel {
         let theme = p.theme.clone();
         p.card(r, RADIUS);
         let color = if o.failed { DANGER } else { theme.accent };
-        p.icon(if o.paused { GLYPH_PAUSED } else { GLYPH_COPY }, RectF { x: r.x + 10.0, w: 16.0, h: r.h - 6.0, ..r }, 14.0, color);
+        p.icon(if o.paused { GLYPH_PAUSED } else if o.down { GLYPH_DOWN } else { GLYPH_COPY }, RectF { x: r.x + 10.0, w: 16.0, h: r.h - 6.0, ..r }, 14.0, color);
         let state = match o.percent {
             _ if o.failed => String::new(),
             _ if o.paused => tr("Paused").to_string(),
             Some(v) => format!("{v}%"),
             None => String::new(),
         };
+        let state = if o.detail.is_empty() { state } else { format!("{} · {state}", o.detail) };
         let state = if more > 0 { format!("{state}  +{more}") } else { state };
         let line = RectF { x: r.x + 36.0, y: r.y + 7.0, w: r.w - 48.0, h: 18.0 };
         let right = TextStyle { align: Align::Right, ..style(12.0, 600, theme.text) };
@@ -343,19 +439,40 @@ impl FilesPanel {
 
     fn draw_folders(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.text(tr("Folders"), RectF { h: HEAD - 4.0, ..r }, &style(12.0, 600, theme.subtext));
+        // Windows may keep none: then there is nothing to choose.
+        let recent = self.show_recent && !self.recent.is_empty();
+        let mut x = r.x;
+        for (label, on, shows) in [(tr("Folders"), !recent, false), (tr("Recent"), recent, true)] {
+            if shows && self.recent.is_empty() {
+                break;
+            }
+            let st = style(12.0, 600, if on && !self.recent.is_empty() { theme.text } else { theme.subtext });
+            let w = p.text_width(label, &st).ceil() + 1.0;
+            let head = RectF { x, w: w.min(r.x + r.w - x), h: HEAD - 4.0, ..r };
+            p.text(label, head, &st);
+            if on && !self.recent.is_empty() {
+                p.round_rect(RectF { y: head.y + head.h - 1.0, h: 2.0, ..head }, 1.0, theme.accent);
+            }
+            hits.push(HitRegion { rect: RectF { x: x - 4.0, w: w + 8.0, ..head }, action: Action::ShowRecent(shows), drag: false });
+            x += w + 14.0;
+        }
+        let rows: Vec<(char, String, Action)> = if recent {
+            self.recent.iter().map(|f| (recent::glyph(&f.path), f.name.clone(), Action::OpenFile(f.path.clone()))).collect()
+        } else {
+            self.pins.iter().map(|f| (GLYPH_FOLDER, f.title.clone(), Action::OpenFolder(f.path.clone()))).collect()
+        };
         let body = RectF { y: r.y + HEAD, h: r.h - HEAD, ..r };
-        self.scroll = self.scroll.min(self.pins.len() as f32 * FOLDER_H - body.h).max(0.0);
+        self.scroll = self.scroll.min(rows.len() as f32 * FOLDER_H - body.h).max(0.0);
         p.push_clip(body);
-        for (i, pin) in self.pins.iter().enumerate() {
+        for (i, (glyph, title, action)) in rows.into_iter().enumerate() {
             let row = RectF { y: body.y + i as f32 * FOLDER_H - self.scroll, h: FOLDER_H, ..body };
             let (top, low) = (row.y.max(body.y), (row.y + row.h).min(body.y + body.h));
             if low <= top {
                 continue;
             }
-            p.icon(GLYPH_FOLDER, RectF { x: row.x + 6.0, w: 18.0, ..row }, 14.0, theme.accent);
-            p.text(&pin.title, RectF { x: row.x + 32.0, w: row.w - 36.0, ..row }, &style(12.5, 400, theme.text));
-            hits.push(HitRegion { rect: RectF { y: top, h: low - top, ..row }, action: Action::OpenFolder(pin.path.clone()), drag: false });
+            p.icon(glyph, RectF { x: row.x + 6.0, w: 18.0, ..row }, 14.0, theme.accent);
+            p.text(&title, RectF { x: row.x + 32.0, w: row.w - 36.0, ..row }, &style(12.5, 400, theme.text));
+            hits.push(HitRegion { rect: RectF { y: top, h: low - top, ..row }, action, drag: false });
         }
         p.pop_clip();
     }
@@ -387,8 +504,23 @@ impl Panel for FilesPanel {
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
-        let Action::OpenFolder(path) = a else { return false };
-        open(path);
+        match a {
+            Action::OpenFolder(path) => open(path),
+            Action::OpenFile(path) => crate::controls::system::open(&path.to_string_lossy()),
+            Action::DragFile(path) => {
+                // Always a copy: the file stays where it was.
+                if let Err(e) = dragout::drag(DragPayload::Files(&[path.to_string_lossy().into_owned()]), windows::Win32::System::Ole::DROPEFFECT_COPY) {
+                    log::debug(&format!("dragging a recent file failed: {}", e.code()));
+                }
+                return true;
+            }
+            Action::ShowRecent(on) => {
+                self.show_recent = *on;
+                self.scroll = 0.0;
+                return true;
+            }
+            _ => return false,
+        }
         ctx.tx.send(AppEvent::CloseIsland);
         false
     }
@@ -411,9 +543,14 @@ impl Panel for FilesPanel {
         self.running()?.percent.map(|v| format!("{v}%"))
     }
 
+    fn progress(&self) -> Option<f32> {
+        self.running()?.percent.map(|v| v as f32 / 100.0)
+    }
+
     fn strip_indicator(&self) -> Option<StripIndicator> {
         self.running()?;
-        Some(StripIndicator { glyph: GLYPH_COPY, color: self.accent? })
+        let glyph = if self.running()?.down { GLYPH_DOWN } else { GLYPH_COPY };
+        Some(StripIndicator { glyph, color: self.accent? })
     }
 }
 
@@ -449,6 +586,32 @@ mod tests {
         panel.ops = vec![Op { title: "Copying 12 items to Backup".into(), percent: Some(45), ..Op::default() }];
         painter::shot::tab_as("tab-files-copying", PanelId::Files, |p, area, h| panel.draw(p, area, h));
         assert!(hits > 13);
+        let down = Download { name: "Ubuntu 26.04 desktop.iso".into(), total: 6 << 30, done: 4 << 30, speed: 38 << 20, ..Download::default() };
+        panel.ops = vec![downloading(&down)];
+        assert_eq!((panel.countdown().as_deref(), panel.ops[0].detail.as_str()), (Some("66%"), "38.0 MB/s · 0:54"));
+        panel.recent = ["Holiday photo.jpg", "Report 2026.docx", "Trip plan.pdf", "Song.mp3", "Clip.mp4", "Backup.zip"].map(|n| Recent { name: n.into(), path: format!("D:\\{n}").into() }).to_vec();
+        panel.show_recent = true;
+        let mut files = 0;
+        painter::shot::tab_as("tab-files-recent", PanelId::Files, |p, area, h| {
+            panel.draw(p, area, h);
+            files = h.iter().filter(|h| crate::ui::hit::drag_out(&h.action).is_some()).count();
+        });
+        assert!(files >= 4, "each can be dragged out");
+        // Windows keeps none any more: the folders are back.
+        panel.recent.clear();
+        painter::shot::tab_as("tab-files-none", PanelId::Files, |p, area, h| {
+            panel.draw(p, area, h);
+            assert!(h.iter().all(|h| !matches!(h.action, Action::OpenFile(_) | Action::ShowRecent(true))));
+        });
+    }
+
+    #[test]
+    fn what_is_done_says_where_and_leads_there() {
+        let AppEvent::Done { title, detail, path } = copied(false, "D:\\Backup".into(), None) else { panic!() };
+        assert_eq!((title.as_str(), detail.as_str(), path), ("Copied to Backup", "D:\\Backup", PathBuf::from("D:\\Backup")));
+        let AppEvent::Done { title, detail, .. } = copied(true, "E:\\".into(), Some("a.txt".into())) else { panic!() };
+        assert_eq!((title.as_str(), detail.as_str()), ("Moved to E:\\", "a.txt"));
+        assert_eq!((speed_text(2048).as_str(), speed_text(3 << 20).as_str()), ("2 KB/s", "3.0 MB/s"));
     }
 
     #[test]

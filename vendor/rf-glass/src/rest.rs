@@ -133,9 +133,22 @@ pub(super) fn interval_ticks(normal: i64, pace: Pace, fps: f64) -> i64 {
     }
 }
 
+/// Wyspa's own: another rate than [`BEHIND_FPS`] for this program (0: none). Before the first glass window.
+static ASKED_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn set_behind_fps(fps: u32) {
+    ASKED_FPS.store(fps, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// `RUSTYFILES_GLASS_BG_FPS` read once: a number of frames a second for windows that are seen but not in front (`0`: the rate rules
 /// are off, see [`rules_on`]; for comparing on a live desktop without a new build).
+///
+/// (Wyspa: [`set_behind_fps`] comes before it.)
 pub(super) fn behind_fps() -> f64 {
+    let asked = ASKED_FPS.load(std::sync::atomic::Ordering::Relaxed);
+    if asked > 0 {
+        return f64::from(asked);
+    }
     static FPS: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *FPS.get_or_init(|| std::env::var("RUSTYFILES_GLASS_BG_FPS").ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(BEHIND_FPS))
 }

@@ -1,6 +1,6 @@
 [package]
 name = "wyspa"
-version = "0.1.0"
+version = "0.2.0"
 authors = ["Rover1218 (PixelPerch)", "DrQwerciak"]
 description = "An island at the top of the screen that looks like rustyfiles: music, files, clipboard, calendar and more"
 license = "MIT"

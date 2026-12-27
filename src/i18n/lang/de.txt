@@ -51,6 +51,7 @@ Commands run with your account's rights	Befehle laufen mit den Rechten deines Ko
 Couldn't start {}: {}	{} konnte nicht gestartet werden: {}
 Screen {}	Bildschirm {}
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
+Built on the code of {}	Basiert auf dem Code von {}
 Busy	Gebucht
 CPU	CPU
 Calendar	Kalender
@@ -97,12 +98,15 @@ Connected, secured	Verbunden, gesichert
 Convert	Konvertieren
 Convert files	Dateien konvertieren
 Converted	Konvertiert
+Copied to {}	Nach {} kopiert
 Copied, and kept in the Tools tab	Kopiert und im Tab „Tools“ gespeichert
+Copies and downloads	Kopien und Downloads
 Copy	Kopieren
 Copy screenshots	Screenshots kopieren
 Copy text, links, pictures or files and they show up here	Kopieren Sie Text, Links, Bilder oder Dateien – sie erscheinen hier
 Copy the ICS link, then press Paste link.	Kopieren Sie den ICS-Link und klicken Sie dann auf „Link einfügen“.
 Copy the link, then press Paste link.	Kopieren Sie den Link und klicken Sie dann auf „Link einfügen“.
+Copy to {}	Nach {} kopieren
 Copy “Secret address in iCal format”, then press Paste link.	Kopieren Sie „Privatadresse im iCal-Format“ und klicken Sie dann auf „Link einfügen“.
 Couldn't be opened	Konnte nicht geöffnet werden
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Ihr Hintergrund konnte nicht gesichert werden, daher wurde nichts geändert
@@ -201,6 +205,7 @@ Install and restart	Installieren und neu starten
 Install update	Update installieren
 Installed apps	Installierte Apps
 Into Word it needs Office or LibreOffice	Für Word ist Office oder LibreOffice nötig
+Into a folder	In einen Ordner
 Into another format	In ein anderes Format
 Island	Insel
 Island in the music's colour	Insel in der Farbe der Musik
@@ -256,6 +261,8 @@ More files	Weitere Dateien
 Mostly clear	Überwiegend klar
 Mouse	Maus
 Move	Verschieben
+Move to {}	Nach {} verschieben
+Moved to {}	Nach {} verschoben
 Multitasking	Multitasking
 Music	Musik
 Muted	Stumm
@@ -323,12 +330,12 @@ On GitHub, every 10 minutes; they are installed when you say so	Auf GitHub, alle
 On the island, 10 minutes before each one starts	In der Insel, 10 Minuten vor Beginn
 On the left, under “Settings for my calendars”, pick a calendar.	Wählen Sie links unter „Einstellungen für meine Kalender“ einen Kalender aus.
 Only icons on the buttons	Nur Symbole auf den Schaltflächen
-Only read: Wyspa never changes your calendar.	Nur lesend: Wyspa ändert Ihren Kalender nie.
+Only read: Ripple never changes your calendar.	Nur lesend: Ripple ändert Ihren Kalender nie.
 Only that screen's	Nur die dieses Bildschirms
 Open	Öffnen
 Open Google Calendar's settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen von Google Kalender.
 Open Outlook's shared calendar settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen für freigegebene Kalender in Outlook.
-Open Wyspa when you sign in	Wyspa bei der Anmeldung öffnen
+Open Ripple when you sign in	Ripple bei der Anmeldung öffnen
 Open Todoist's integration settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Integrationseinstellungen von Todoist.
 Open after hovering	Öffnungsverzögerung
 Open config file	Konfigurationsdatei öffnen
@@ -357,9 +364,9 @@ Terminal	Terminal
 Terminal shell	Shell im Terminal
 Type a command…	Befehl eingeben…
 What the commands in the Terminal tab run in	Worin die Befehle im Tab „Terminal“ laufen
-Wyspa Settings	Wyspa-Einstellungen
-Wyspa's controls on the island, or Windows' quick settings	Wyspa-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
-Wyspa's own dock	Das eigene Dock von Wyspa
+Ripple Island Settings	Ripple Island-Einstellungen
+Ripple's controls on the island, or Windows' quick settings	Ripple-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
+Ripple's own dock	Das eigene Dock von Ripple
 Popup time	Popup-Dauer
 Popups	Popups
 Power and battery	Netzbetrieb und Akku
@@ -387,6 +394,7 @@ Saved as {}	Gespeichert als {}
 Saved just now	Gerade gespeichert
 Saved {} ago	Vor {} gespeichert
 Say Yes when Windows asks	Bestätigen Sie mit „Ja“, wenn Windows fragt
+Says when one is done; a click opens the folder	Meldet, wenn etwas fertig ist; ein Klick öffnet den Ordner
 Screen	Bildschirm
 Screen time	Bildschirmzeit
 Screens	Bildschirme
@@ -436,6 +444,9 @@ Sticky keys aren't available	Einrastfunktion nicht verfügbar
 Stopped; the rest wasn't converted	Angehalten; der Rest wurde nicht konvertiert
 Storage	Speicher
 Sunset	Abendrot
+Support	Unterstützen
+Support me	Unterstütze mich
+Support {}	{} unterstützen
 Synced lyrics	Synchronisierte Songtexte
 Tabs	Tabs
 Task Manager	Task-Manager
@@ -545,7 +556,7 @@ Update	Update
 Update ready	Update bereit
 Updates	Updates
 Updates come from the Microsoft Store	Updates kommen aus dem Microsoft Store
-Use Wyspa's taskbar	Taskleiste von Wyspa verwenden
+Use Ripple's taskbar	Taskleiste von Ripple verwenden
 VPN	VPN
 Version {}	Version {}
 Violet	Violett
@@ -571,7 +582,7 @@ Widgets	Widgets
 Windows	Windows
 Windows Security	Windows-Sicherheit
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows fragt einmal; dann startet Wyspa neu
+Windows asks once; Ripple then restarts	Windows fragt einmal; dann startet Ripple neu
 Windows behind don't show through; music colours still do	Fenster dahinter scheinen nicht durch, Musikfarben schon
 Windows can't read that picture	Windows kann dieses Bild nicht lesen
 Windows couldn't join {}	Windows konnte keine Verbindung mit {} herstellen
@@ -664,6 +675,7 @@ Network on the dock	Netzwerk im Dock
 Wi-Fi or cable; a click shows how fast it is	WLAN oder LAN. Klicken Sie für die Übertragungsrate
 Network speed always shown	Netzwerkgeschwindigkeit immer anzeigen
 Down and up beside the icon, every second	Download und Upload neben dem Symbol, jede Sekunde
+Downloaded	Heruntergeladen
 Sound on the dock	Lautsprecher im Dock
 Its level; a click opens the volume, the wheel over it turns it	Zeigt die Lautstärke; ein Klick öffnet sie, das Mausrad darüber ändert sie
 Quick settings	Schnelleinstellungen
@@ -705,7 +717,6 @@ When several apps have music, the island shows this one	Wenn mehrere Apps Musik 
 Which assistants the AI tab shows	Welche Assistenten der KI-Tab zeigt
 Pop up when Windows' banners are off	Pop-ups auch ohne Windows-Banner
 Turn off an app's banners in Windows to see it only here	Deaktivieren Sie die Banner der App in Windows, um ihre Hinweise nur in der Insel zu sehen
-Support PixelPerch	PixelPerch unterstützen
 Start on the dock	Start auf dem Dock
 Off: the Windows key still opens Start	Aus: Die Windows-Taste öffnet Start weiterhin
 Todo	Aufgaben

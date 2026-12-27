@@ -39,6 +39,20 @@ impl Net {
         Ok(resp.IsSuccessStatusCode()?.then_some(resp))
     }
 
+    /// As `json`, but a server that is too busy to say is an error, not a "there is none".
+    pub fn json_sure(&self, url: &str) -> Result<Option<serde_json::Value>> {
+        let resp = self.0.GetAsync(&Uri::CreateUri(&HSTRING::from(url))?)?.join()?;
+        let code = resp.StatusCode()?.0;
+        if code == 429 || code >= 500 {
+            return Err(windows::core::Error::new(windows::Win32::Foundation::E_FAIL, format!("answered {code}")));
+        }
+        if !resp.IsSuccessStatusCode()? {
+            return Ok(None);
+        }
+        let body = resp.Content()?.ReadAsStringAsync()?.join()?;
+        Ok(serde_json::from_str(&body.to_string_lossy()).ok())
+    }
+
     pub fn json(&self, url: &str) -> Result<Option<serde_json::Value>> {
         let Some(resp) = self.get(url)? else { return Ok(None) };
         let body = resp.Content()?.ReadAsStringAsync()?.join()?;

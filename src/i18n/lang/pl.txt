@@ -49,6 +49,7 @@ Bluetooth is off	Bluetooth jest wyłączony
 Bottom	Dół
 Brightness	Jasność
 Brightness can't be changed on this screen	Nie można zmienić jasności tego ekranu
+Built on the code of {}	Opracowane na kodzie {}
 Built-in screen	Wbudowany ekran
 Busy	Zajęte
 CPU	CPU
@@ -100,12 +101,15 @@ Connected, secured	Połączono, zabezpieczona
 Convert	Konwertuj
 Convert files	Konwertuj pliki
 Converted	Przekonwertowano
+Copied to {}	Skopiowano do {}
 Copied, and kept in the Tools tab	Skopiowano i zachowano w zakładce Narzędzia
+Copies and downloads	Kopiowanie i pobieranie
 Copy	Kopiuj
 Copy screenshots	Kopiuj zrzuty ekranu
 Copy text, links, pictures or files and they show up here	Skopiuj tekst, link, obraz lub pliki, a pojawią się tutaj
 Copy the ICS link, then press Paste link.	Skopiuj link ICS, potem naciśnij Wklej link.
 Copy the link, then press Paste link.	Skopiuj link, potem naciśnij Wklej link.
+Copy to {}	Kopiuj do {}
 Copy “Secret address in iCal format”, then press Paste link.	Skopiuj „Tajny adres w formacie iCal”, potem naciśnij Wklej link.
 Couldn't be opened	Nie udało się otworzyć
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Nie udało się zachować kopii Twojej tapety, więc nic nie zmieniono
@@ -131,6 +135,7 @@ Disabled	Wyłączone
 Disconnect	Rozłącz
 Display	Ekran
 Down and up beside the icon, every second	Pobieranie i wysyłanie obok ikony, co sekundę
+Downloaded	Pobrano
 Drag all	Przeciągnij wszystko
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Zaznacz obszar lub kliknij okno  ·  Enter bierze wszystko  ·  Esc
 Drag them into the order you want on the island	Przeciągnij je, aby ustawić kolejność na wyspie
@@ -215,6 +220,7 @@ Install and restart	Zainstaluj i uruchom ponownie
 Install update	Zainstaluj aktualizację
 Installed apps	Zainstalowane aplikacje
 Into Word it needs Office or LibreOffice	Do Worda potrzebny jest Office lub LibreOffice
+Into a folder	Do folderu
 Into another format	Na inny format
 Island	Wyspa
 Island in the music's colour	Wyspa w kolorze muzyki
@@ -279,6 +285,8 @@ More files	Więcej plików
 Mostly clear	Przeważnie bezchmurnie
 Mouse	Mysz
 Move	Przenieś
+Move to {}	Przenieś do {}
+Moved to {}	Przeniesiono do {}
 Multitasking	Wielozadaniowość
 Music	Muzyka
 Muted	Wyciszono
@@ -356,12 +364,12 @@ On GitHub, every 10 minutes; they are installed when you say so	Na GitHubie, co 
 On the island, 10 minutes before each one starts	Na wyspie, 10 minut przed każdym
 On the left, under “Settings for my calendars”, pick a calendar.	Po lewej, w „Ustawieniach moich kalendarzy”, wybierz kalendarz.
 Only icons on the buttons	Tylko ikony na przyciskach
-Only read: Wyspa never changes your calendar.	Tylko odczyt: Wyspa nigdy nie zmienia Twojego kalendarza.
+Only read: Ripple never changes your calendar.	Tylko odczyt: Ripple nigdy nie zmienia Twojego kalendarza.
 Only that screen's	Tylko z tego ekranu
 Open	Otwórz
 Open Google Calendar's settings with the button below.	Otwórz ustawienia Kalendarza Google przyciskiem poniżej.
 Open Outlook's shared calendar settings with the button below.	Otwórz ustawienia udostępnionych kalendarzy Outlooka przyciskiem poniżej.
-Open Wyspa when you sign in	Otwieraj wyspę po zalogowaniu
+Open Ripple when you sign in	Otwieraj Ripple po zalogowaniu
 Open Todoist's integration settings with the button below.	Otwórz ustawienia integracji Todoist przyciskiem poniżej.
 Open after hovering	Otwieranie po najechaniu
 Open config file	Otwórz plik ustawień
@@ -392,9 +400,9 @@ Terminal	Terminal
 Terminal shell	Powłoka terminala
 Type a command…	Wpisz polecenie…
 What the commands in the Terminal tab run in	W czym działają polecenia z zakładki Terminal
-Wyspa Settings	Ustawienia wyspy
-Wyspa's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
-Wyspa's own dock	Własny dok Wyspa
+Ripple Island Settings	Ustawienia Ripple Island
+Ripple's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
+Ripple's own dock	Własny dok Ripple
 Player to follow	Śledzony odtwarzacz
 Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
 Popup time	Czas wyświetlania
@@ -427,6 +435,7 @@ Saved as {}	Zapisano jako {}
 Saved just now	Zapisano przed chwilą
 Saved {} ago	Zapisano {} temu
 Say Yes when Windows asks	Kliknij Tak, gdy Windows zapyta
+Says when one is done; a click opens the folder	Mówi, gdy się skończy; kliknięcie otwiera folder
 Screen	Ekran
 Screen time	Czas przed ekranem
 Screen {}	Ekran {}
@@ -483,7 +492,9 @@ Sticky keys aren't available	Klawisze trwałe są niedostępne
 Stopped; the rest wasn't converted	Zatrzymano; reszty nie przekonwertowano
 Storage	Pamięć
 Sunset	Zachód słońca
-Support PixelPerch	Wesprzyj PixelPerch
+Support	Wsparcie
+Support me	Wesprzyj mnie
+Support {}	Wesprzyj {}
 Synced lyrics	Tekst utworu na żywo
 Tabs	Zakładki
 Task Manager	Menedżer zadań
@@ -602,7 +613,7 @@ Update	Aktualizuj
 Update ready	Aktualizacja gotowa
 Updates	Aktualizacje
 Updates come from the Microsoft Store	Aktualizacje pochodzą ze sklepu Microsoft Store
-Use Wyspa's taskbar	Używaj paska Wyspa
+Use Ripple's taskbar	Używaj paska Ripple
 VPN	VPN
 Version {}	Wersja {}
 Violet	Fioletowy
@@ -636,7 +647,7 @@ Widgets	Widżety
 Windows	Windows
 Windows Security	Zabezpieczenia Windows
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows zapyta raz, potem Wyspa uruchomi się ponownie
+Windows asks once; Ripple then restarts	Windows zapyta raz, potem Ripple uruchomi się ponownie
 Windows behind don't show through; music colours still do	Okna z tyłu nie prześwitują; kolory muzyki tak
 Windows blue	Niebieski Windows
 Windows can't read that picture	Windows nie może odczytać tego obrazu

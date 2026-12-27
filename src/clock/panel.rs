@@ -1040,6 +1040,10 @@ impl Panel for ClockPanel {
         }
     }
 
+    fn progress(&self) -> Option<f32> {
+        matches!(self.timer.state, State::Running { .. }).then(|| self.timer.fraction(now_ms()))
+    }
+
     fn ringing(&self) -> bool {
         !self.ringing.is_empty()
     }

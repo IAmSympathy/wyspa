@@ -20,8 +20,8 @@ use windows::Foundation::{IReference, TimeSpan, TypedEventHandler};
 use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
-    AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
-    CompositionStretch, CompositionSurfaceBrush, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
+    AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionColorBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
+    CompositionStretch, CompositionSurfaceBrush, Compositor, ContainerVisual, SpriteVisual, Visual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -33,8 +33,32 @@ use crate::events::WM_APP_ANIM_DONE;
 use crate::render::device::RenderDevice;
 use crate::render::hyper::Hyper;
 use crate::render::shoulder::{Edge, Shoulders, body_clip};
+use crate::render::verses::Verses;
 
-/// Spring feel: slightly under-damped, quick.
+/// How a spring goes: its damping ratio and its period without damping (100 ns).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Feel {
+    pub damping: f32,
+    pub period: i64,
+}
+
+impl Feel {
+    /// The speed of Windows' own springs, measured (`live_the_glass_goes_with_the_island`): their "period" is one radian of the
+    /// swing, not a whole one. (rad/s)
+    pub fn omega(self) -> f32 {
+        1e7 / self.period as f32
+    }
+}
+
+/// The island opens like something that flows: it is there after about half a second, hardly past its size. (PixelPerch's 45 ms were
+/// two or three frames of real movement, which looks like a stutter as soon as one is late; seven still looked abrupt.)
+pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
+/// It closes a little sooner, and without going past.
+pub const CLOSES: Feel = Feel { damping: 1.0, period: 1_800_000 };
+/// After this (ms) a closing one is within some 2 % of its size. Windows calls the spring done only more than a second later.
+pub const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
+/// Highlights and the like: slightly under-damped, quick.
+const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;
 const SPRING_PERIOD_100NS: i64 = 450_000; // 45 ms
 
@@ -75,8 +99,19 @@ pub struct IslandVisual {
     bars: ContainerVisual,
     bar_sprites: Vec<SpriteVisual>,
     bars_on: bool,
+    /// They move to the music, not by themselves.
+    bars_hear: bool,
+    /// Holds the bars and the lyrics where the content is.
+    over: ContainerVisual,
+    /// What the island is painted with: its colour flows into the next one.
+    paint: Option<(Coat, CompositionColorBrush, Rgba)>,
+    bar_paint: Option<(CompositionColorBrush, Rgba)>,
+    /// The lyrics between them and the cover.
+    pub verses: Verses,
     hwnd: isize,
     dev_compositor: windows::UI::Composition::Compositor,
+    /// Set while the glass waits (`hold_glass`), with the move it was told meanwhile.
+    held: Option<Option<(crate::render::hyper::Shape, Option<Feel>)>>,
     shoulders: Shoulders,
     /// `at`: where the content's corner is in the window. The content stays
     /// there while the island's offset springs.
@@ -107,6 +142,26 @@ const TINT_OVER_GLASS: f32 = 0.25;
 
 fn color(c: Rgba) -> Color {
     Color { A: c.3, R: c.0, G: c.1, B: c.2 }
+}
+
+/// How the island is painted: a tint over HyperGlass or the bare desktop, a tint over Windows' blur, or one solid colour.
+#[derive(Clone, Copy, PartialEq)]
+enum Coat {
+    Tint,
+    Blur,
+    Solid,
+}
+
+/// How long the island takes from one colour to the next (another song's).
+const COLOUR_MS: i64 = 900;
+
+/// The brush goes over to `to` from the colour it has now.
+fn flow_to(c: &Compositor, brush: &CompositionColorBrush, to: Rgba) -> Result<()> {
+    let ease = c.CreateCubicBezierEasingFunction(Vector2 { x: 0.4, y: 0.0 }, Vector2 { x: 0.3, y: 1.0 })?;
+    let a = c.CreateColorKeyFrameAnimation()?;
+    a.InsertKeyFrameWithEasingFunction(1.0, color(to), &ease)?;
+    a.SetDuration(TimeSpan { duration: COLOUR_MS * 10_000 })?;
+    brush.StartAnimation(&HSTRING::from("Color"), &a)
 }
 
 /// The hover highlight's fade in and out.
@@ -142,24 +197,41 @@ fn at_once3(c: &Compositor, v: Vector3) -> Result<Vector3KeyFrameAnimation> {
     Ok(a)
 }
 
-/// A spring's period, `pace` times the usual.
-fn period(pace: f32) -> TimeSpan {
-    TimeSpan { duration: (SPRING_PERIOD_100NS as f32 * pace) as i64 }
+/// The bars beside the cover, how long their wave takes until it starts anew, and in how many steps it is given.
+pub const BARS: usize = 5;
+const WAVE_MS: i64 = 3_600;
+/// A bar in silence, and how long it takes to where the music wants it: a little longer than until the next look.
+const BAR_LEAST: f32 = 0.2;
+const BAR_MOVE_MS: i64 = 50;
+const WAVE_STEPS: usize = 48;
+
+/// How high bar `i` is at `t` (0 to 1) of the wave: one that runs from the left to the right, and a slower swell over it. Both go round
+/// a whole number of times, so the end meets the beginning.
+fn bar_height(i: usize, t: f32) -> f32 {
+    let turn = std::f32::consts::TAU;
+    let wave = 0.5 + 0.5 * (turn * (4.0 * t - i as f32 * 0.17)).sin();
+    let swell = 0.75 + 0.25 * (turn * (t + i as f32 * 0.31)).sin();
+    0.25 + 0.75 * wave * swell
 }
 
-fn spring2(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector2) -> Result<windows::UI::Composition::SpringVector2NaturalMotionAnimation> {
+/// A spring's period, `pace` times the usual.
+fn period(feel: Feel, pace: f32) -> TimeSpan {
+    TimeSpan { duration: (feel.period as f32 * pace) as i64 }
+}
+
+fn spring2(c: &windows::UI::Composition::Compositor, feel: Feel, pace: f32, v: Vector2) -> Result<windows::UI::Composition::SpringVector2NaturalMotionAnimation> {
     let a = c.CreateSpringVector2Animation()?;
     a.SetFinalValue(&IReference::from(v))?;
-    a.SetDampingRatio(SPRING_DAMPING)?;
-    a.SetPeriod(period(pace))?;
+    a.SetDampingRatio(feel.damping)?;
+    a.SetPeriod(period(feel, pace))?;
     Ok(a)
 }
 
-fn spring3(c: &windows::UI::Composition::Compositor, pace: f32, v: Vector3) -> Result<windows::UI::Composition::SpringVector3NaturalMotionAnimation> {
+fn spring3(c: &windows::UI::Composition::Compositor, feel: Feel, pace: f32, v: Vector3) -> Result<windows::UI::Composition::SpringVector3NaturalMotionAnimation> {
     let a = c.CreateSpringVector3Animation()?;
     a.SetFinalValue(&IReference::from(v))?;
-    a.SetDampingRatio(SPRING_DAMPING)?;
-    a.SetPeriod(period(pace))?;
+    a.SetDampingRatio(feel.damping)?;
+    a.SetPeriod(period(feel, pace))?;
     Ok(a)
 }
 
@@ -219,7 +291,10 @@ impl IslandVisual {
         kids.InsertAtTop(&content)?;
         let bars = c.CreateContainerVisual()?;
         bars.SetIsVisible(false)?;
-        kids.InsertAtTop(&bars)?;
+        let over = c.CreateContainerVisual()?;
+        kids.InsertAtTop(&over)?;
+        over.Children()?.InsertAtTop(&bars)?;
+        let verses = Verses::new(c, &over)?;
 
         let surface = dev.create_surface(1.0, 1.0)?;
         let brush = c.CreateSurfaceBrushWithSurface(&surface)?;
@@ -238,6 +313,7 @@ impl IslandVisual {
         pin.SetReferenceParameter(&HSTRING::from("anchor"), &anchor)?;
         content.StartAnimation(&HSTRING::from("Offset"), &pin)?;
         hl_layer.StartAnimation(&HSTRING::from("Offset"), &pin)?;
+        over.StartAnimation(&HSTRING::from("Offset"), &pin)?;
 
         Ok(Self {
             _target: target,
@@ -255,8 +331,14 @@ impl IslandVisual {
             bars,
             bar_sprites: Vec::new(),
             bars_on: false,
+            bars_hear: false,
+            paint: None,
+            bar_paint: None,
+            over,
+            verses,
             hwnd: hwnd.0 as isize,
             dev_compositor: c.clone(),
+            held: None,
             shoulders,
             anchor,
             content_from_island: false,
@@ -299,7 +381,24 @@ impl IslandVisual {
 
     /// Uses HyperGlass from now on, where it can be had.
     pub fn use_hyper_glass(&mut self) {
-        self.hyper = Some(Hyper::new(self.hwnd, SPRING_DAMPING, SPRING_PERIOD_100NS as f32 / 10_000_000.0));
+        self.hyper = Some(Hyper::new(self.hwnd));
+    }
+
+    /// The glass waits with its next move until `release_glass`. The compositor starts what it was told only when this thread is done
+    /// with its turn; the glass, on a thread of its own, would be ahead by the time a tab takes to be read and drawn.
+    /// Says whether it waits from here on: who is told so lets it go.
+    pub fn hold_glass(&mut self) -> bool {
+        let mine = self.held.is_none();
+        if mine {
+            self.held = Some(None);
+        }
+        mine
+    }
+
+    pub fn release_glass(&mut self) {
+        if let (Some(Some((to, feel))), Some(h)) = (self.held.take(), &self.hyper) {
+            h.go(to, feel);
+        }
     }
 
     /// HyperGlass came or went: set the theme again after it.
@@ -313,36 +412,45 @@ impl IslandVisual {
             h.dark(crate::window::tray::wants_dark_menu(t));
             h.on(t.backdrop == Backdrop::Glass);
         }
-        match t.backdrop {
-            Backdrop::Glass if self.glass => {
-                let Rgba(r, g, b, a) = t.tint;
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(Rgba(r, g, b, (a as f32 * TINT_OVER_GLASS) as u8)))?.cast()?;
-                self.backdrop.SetBrush(None::<&CompositionBrush>)?;
-                self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&tint, None)?;
-            }
+        let Rgba(r, g, b, a) = t.tint;
+        let (coat, tint) = match t.backdrop {
+            Backdrop::Glass if self.glass => (Coat::Tint, Rgba(r, g, b, (a as f32 * TINT_OVER_GLASS) as u8)),
             // Transparency effects off: Windows would paint the blur as a flat
             // colour, so show the desktop through a denser tint instead.
-            Backdrop::Glass if !super::transparency_enabled() => {
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(super::glass_tint(t.tint, false)))?.cast()?;
+            Backdrop::Glass if !super::transparency_enabled() => (Coat::Tint, super::glass_tint(t.tint, false)),
+            Backdrop::Glass => (Coat::Blur, t.tint),
+            Backdrop::Solid => (Coat::Solid, t.tint),
+        };
+        if let Some((was, paint, shown)) = &mut self.paint
+            && *was == coat
+        {
+            if *shown != tint {
+                *shown = tint;
+                flow_to(c, paint, tint)?;
+            }
+            return Ok(());
+        }
+        let paint = c.CreateColorBrushWithColor(color(tint))?;
+        let brush: CompositionBrush = paint.cast()?;
+        match coat {
+            Coat::Tint => {
                 self.backdrop.SetBrush(None::<&CompositionBrush>)?;
-                self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&tint, None)?;
+                self.tint.SetBrush(&brush)?;
+                self.shoulders.set_brushes(&brush, None)?;
             }
-            Backdrop::Glass => {
+            Coat::Blur => {
                 let back: CompositionBrush = c.CreateHostBackdropBrush()?.cast()?;
-                let tint: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
                 self.backdrop.SetBrush(&back)?;
-                self.tint.SetBrush(&tint)?;
-                self.shoulders.set_brushes(&back, Some(&tint))?;
+                self.tint.SetBrush(&brush)?;
+                self.shoulders.set_brushes(&back, Some(&brush))?;
             }
-            Backdrop::Solid => {
-                let back: CompositionBrush = c.CreateColorBrushWithColor(color(t.tint))?.cast()?;
-                self.backdrop.SetBrush(&back)?;
+            Coat::Solid => {
+                self.backdrop.SetBrush(&brush)?;
                 self.tint.SetBrush(None::<&CompositionBrush>)?;
-                self.shoulders.set_brushes(&back, None)?;
+                self.shoulders.set_brushes(&brush, None)?;
             }
         }
+        self.paint = Some((coat, paint, tint));
         Ok(())
     }
 
@@ -374,10 +482,16 @@ impl IslandVisual {
                 self.anchor.InsertVector3(&HSTRING::from("at"), off3)?;
             }
         }
+        let feel = if size.x * size.y < self.shape_size.x * self.shape_size.y { CLOSES } else { OPENS };
         self.shape_size = size;
         self.shapes += 1;
         if let Some(h) = &self.hyper {
-            h.go([offset.x + geo_off.x, offset.y + geo_off.y, geo_size.x, geo_size.y, radius], animate);
+            let to = [offset.x + geo_off.x, offset.y + geo_off.y, geo_size.x, geo_size.y, radius];
+            let how = animate.then_some(Feel { period: (feel.period as f32 * self.pace) as i64, ..feel });
+            match &mut self.held {
+                Some(held) => *held = Some((to, how)),
+                None => h.go(to, how),
+            }
         }
         let c = &self.dev_compositor;
         if !animate {
@@ -394,11 +508,11 @@ impl IslandVisual {
         }
 
         let batch = c.CreateScopedBatch(CompositionBatchTypes::Animation)?;
-        self.island.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
-        self.island.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off3)?)?;
-        self.geometry.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, geo_size)?)?;
-        self.geometry.StartAnimation(&HSTRING::from("Offset"), &spring2(c, self.pace, geo_off)?)?;
-        self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &spring2(c, self.pace, r)?)?;
+        self.island.StartAnimation(&HSTRING::from("Size"), &spring2(c, feel, self.pace, size)?)?;
+        self.island.StartAnimation(&HSTRING::from("Offset"), &spring3(c, feel, self.pace, off3)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("Size"), &spring2(c, feel, self.pace, geo_size)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("Offset"), &spring2(c, feel, self.pace, geo_off)?)?;
+        self.geometry.StartAnimation(&HSTRING::from("CornerRadius"), &spring2(c, feel, self.pace, r)?)?;
         batch.End()?;
 
         let (hwnd, shape) = (self.hwnd, self.shapes);
@@ -435,8 +549,8 @@ impl IslandVisual {
         let off = Vector3 { x: r.x, y: r.y, z: 0.0 };
         let size = Vector2 { x: r.w, y: r.h };
         if self.hl_on {
-            self.hl.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, off)?)?;
-            self.hl.StartAnimation(&HSTRING::from("Size"), &spring2(c, self.pace, size)?)?;
+            self.hl.StartAnimation(&HSTRING::from("Offset"), &spring3(c, QUICK, self.pace, off)?)?;
+            self.hl.StartAnimation(&HSTRING::from("Size"), &spring2(c, QUICK, self.pace, size)?)?;
         } else {
             self.hl.SetOffset(off)?;
             self.hl.SetSize(size)?;
@@ -455,7 +569,7 @@ impl IslandVisual {
         let c = &self.dev_compositor;
         let to = Vector3 { x: by.x, y: by.y, z: 0.0 };
         let batch = c.CreateScopedBatch(CompositionBatchTypes::Animation)?;
-        self.root.StartAnimation(&HSTRING::from("Offset"), &spring3(c, self.pace, to)?)?;
+        self.root.StartAnimation(&HSTRING::from("Offset"), &spring3(c, QUICK, self.pace, to)?)?;
         self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, opacity, SLIDE_FADE_MS)?)?;
         batch.End()?;
         if notify {
@@ -480,18 +594,63 @@ impl IslandVisual {
         if open {
             self.root.SetOpacity(0.0)?;
             self.root.SetScale(small)?;
-            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, self.pace, Vector3 { x: 1.0, y: 1.0, z: 1.0 })?)?;
+            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, QUICK, self.pace, Vector3 { x: 1.0, y: 1.0, z: 1.0 })?)?;
             self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 1.0, POP_IN_MS)?)
         } else {
-            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, self.pace, small)?)?;
+            self.root.StartAnimation(&HSTRING::from("Scale"), &spring3(c, QUICK, self.pace, small)?)?;
             self.root.StartAnimation(&HSTRING::from("Opacity"), &fade(c, self.pace, 0.0, POP_OUT_MS)?)
         }
     }
 
+    /// The content and what lies over it: they come and go together.
+    fn layers(&self) -> Result<[Visual; 2]> {
+        Ok([self.content.cast()?, self.over.cast()?])
+    }
+
+    /// The bars go to these heights (0..=1).
+    pub fn move_bars(&mut self, levels: [f32; BARS]) -> Result<()> {
+        if !self.bars_on {
+            return Ok(());
+        }
+        self.bars_hear = true;
+        let even = self.dev_compositor.CreateLinearEasingFunction()?;
+        for (b, l) in self.bar_sprites.iter().zip(levels) {
+            let a = self.dev_compositor.CreateScalarKeyFrameAnimation()?;
+            a.InsertKeyFrameWithEasingFunction(1.0, BAR_LEAST + (1.0 - BAR_LEAST) * l.clamp(0.0, 1.0), &even)?;
+            a.SetDuration(TimeSpan { duration: BAR_MOVE_MS * 10_000 })?;
+            b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
+        }
+        Ok(())
+    }
+
+    /// Nothing can be heard: the bars move by themselves again.
+    pub fn wave_bars(&mut self) -> Result<()> {
+        if std::mem::take(&mut self.bars_hear) {
+            self.bar_sprites.iter().enumerate().try_for_each(|(i, b)| self.wave(b, i))?;
+        }
+        Ok(())
+    }
+
+    fn wave(&self, b: &SpriteVisual, i: usize) -> Result<()> {
+        let c = &self.dev_compositor;
+        let a = c.CreateScalarKeyFrameAnimation()?;
+        let even = c.CreateLinearEasingFunction()?;
+        for k in 0..=WAVE_STEPS {
+            let at = k as f32 / WAVE_STEPS as f32;
+            a.InsertKeyFrameWithEasingFunction(at, bar_height(i, at), &even)?;
+        }
+        a.SetDuration(TimeSpan { duration: WAVE_MS * 10_000 })?;
+        a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
+        b.StartAnimation(&HSTRING::from("Scale.Y"), &a)
+    }
+
     /// Sets the content layer's opacity at once (stops any running fade).
     pub fn set_content_opacity(&self, v: f32) -> Result<()> {
-        self.content.StopAnimation(&HSTRING::from("Opacity"))?;
-        self.content.SetOpacity(v)
+        for l in self.layers()? {
+            l.StopAnimation(&HSTRING::from("Opacity"))?;
+            l.SetOpacity(v)?;
+        }
+        Ok(())
     }
 
     /// Fades the content layer to `to` over `duration_ms`, after `delay_ms`.
@@ -500,13 +659,15 @@ impl IslandVisual {
         a.InsertKeyFrame(1.0, to)?;
         a.SetDuration(TimeSpan { duration: duration_ms * 10_000 })?;
         a.SetDelayTime(TimeSpan { duration: delay_ms * 10_000 })?;
-        self.content.StartAnimation(&HSTRING::from("Opacity"), &a)
+        for l in self.layers()? {
+            l.StartAnimation(&HSTRING::from("Opacity"), &a)?;
+        }
+        Ok(())
     }
 
     /// Shows animated equaliser bars at `(x, y)` (physical px, island-relative),
     /// `h` tall, in `color`; `None` hides and stops them.
     pub fn set_bars(&mut self, place: Option<(f32, f32, f32, f32, Rgba)>) -> Result<()> {
-        const DURATIONS_MS: [i64; 4] = [820, 640, 960, 720];
         let Some((x, y, h, scale, col)) = place else {
             if self.bars_on {
                 for b in &self.bar_sprites {
@@ -514,35 +675,48 @@ impl IslandVisual {
                 }
                 self.bars.SetIsVisible(false)?;
                 self.bars_on = false;
+                self.bars_hear = false;
             }
             return Ok(());
         };
         let c = &self.dev_compositor;
-        while self.bar_sprites.len() < DURATIONS_MS.len() {
+        while self.bar_sprites.len() < BARS {
             let b = c.CreateSpriteVisual()?;
             self.bars.Children()?.InsertAtTop(&b)?;
             self.bar_sprites.push(b);
         }
         let (w, gap) = (3.0 * scale, 2.5 * scale);
         self.bars.SetOffset(Vector3 { x, y, z: 0.0 })?;
+        let paint = match &mut self.bar_paint {
+            Some((paint, shown)) => {
+                if *shown != col {
+                    *shown = col;
+                    flow_to(c, paint, col)?;
+                }
+                paint.clone()
+            }
+            None => self.bar_paint.insert((c.CreateColorBrushWithColor(color(col))?, col)).0.clone(),
+        };
         for (i, b) in self.bar_sprites.iter().enumerate() {
-            b.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
+            b.SetBrush(&paint)?;
             b.SetSize(Vector2 { x: w, y: h })?;
             b.SetOffset(Vector3 { x: i as f32 * (w + gap), y: 0.0, z: 0.0 })?;
             b.SetCenterPoint(Vector3 { x: w / 2.0, y: h / 2.0, z: 0.0 })?;
+            let round = c.CreateRoundedRectangleGeometry()?;
+            round.SetSize(Vector2 { x: w, y: h })?;
+            round.SetCornerRadius(Vector2 { x: w / 2.0, y: w / 2.0 })?;
+            b.SetClip(&c.CreateGeometricClipWithGeometry(&round)?)?;
             if !self.bars_on {
-                let a = c.CreateScalarKeyFrameAnimation()?;
-                a.InsertKeyFrame(0.0, 0.3)?;
-                a.InsertKeyFrame(0.5, 1.0)?;
-                a.InsertKeyFrame(1.0, 0.3)?;
-                a.SetDuration(TimeSpan { duration: DURATIONS_MS[i] * 10_000 })?;
-                a.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
-                b.StartAnimation(&HSTRING::from("Scale.Y"), &a)?;
+                self.wave(b, i)?;
             }
         }
         self.bars.SetIsVisible(true)?;
         self.bars_on = true;
         Ok(())
+    }
+
+    pub fn bars_shown(&self) -> bool {
+        self.bars_on
     }
 
     /// Resizes the content drawing surface (physical pixels) and the visual showing it.
@@ -673,7 +847,9 @@ mod tests {
         fn new() -> (Stage, IslandVisual) {
             let _queue = crate::ui_thread().unwrap();
             let dev = RenderDevice::new().unwrap();
-            let at = RectI { left: 40, top: 200, right: 40 + W, bottom: 200 + H };
+            // Where nothing red of another program shows through.
+            let places = (0..8).map(|k| RectI { left: 40, top: 200 + k * 70, right: 40 + W, bottom: 200 + k * 70 + H });
+            let at = places.into_iter().find(|r| red(*r).is_none()).expect("a place without red on the screen");
             let ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_NOREDIRECTIONBITMAP;
             let hwnd =
                 unsafe { CreateWindowExW(ex, w!("Static"), w!("Wyspa test"), WS_POPUP, at.left, at.top, W, H, None, None, None, None).unwrap() };
@@ -699,6 +875,123 @@ mod tests {
     }
 
     const RED: Rgba = Rgba(255, 0, 0, 255);
+
+    /// The glass follows a spring of its own (`hyper.rs`): it has to be where the compositor has the island.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_the_glass_goes_with_the_island() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(RED)).unwrap();
+        for (feel, from, to) in [(OPENS, 60.0, 260.0), (CLOSES, 260.0, 60.0)] {
+            let at = Vector2 { x: 20.0, y: 10.0 };
+            v.set_shape(Vector2 { x: from, y: 40.0 }, at, 0.0, None, 0.0, false).unwrap();
+            wait(300);
+            v.set_shape(Vector2 { x: to, y: 40.0 }, at, 0.0, None, 0.0, true).unwrap();
+            let start = Instant::now();
+            let (mut glass, mut last, mut most) = (crate::render::hyper::Spring { at: from, speed: 0.0, to }, 0.0, 0.0f32);
+            while start.elapsed() < Duration::from_millis(900) {
+                let now = start.elapsed().as_secs_f32();
+                let r = red(stage.at).unwrap();
+                glass.step(now - last, feel.damping, feel.omega());
+                last = now;
+                most = most.max((glass.at - (r.2 - r.0) as f32).abs());
+                wait(12);
+            }
+            println!("{from} to {to}: {most} px apart at most");
+            assert!(most < 22.0, "{from} to {to}: {most} px apart");
+        }
+    }
+
+    /// Another colour comes over a time, from the one seen, also when it changes on the way.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_the_colour_flows_into_the_next() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+        v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2::default(), 0.0, None, 0.0, false).unwrap();
+        wait(300);
+        let green = || {
+            let shot = crate::tools::capture::grab(stage.at).unwrap();
+            shot.px[((H as usize / 2) * W as usize + W as usize / 2) * 4 + 1]
+        };
+        assert_eq!(green(), 0);
+        v.set_theme(&solid(Rgba(0, 200, 0, 255))).unwrap();
+        let start = Instant::now();
+        let mut seen = Vec::new();
+        while start.elapsed() < Duration::from_millis(1_300) {
+            seen.push(green());
+            wait(16);
+        }
+        println!("{seen:?}");
+        assert!(seen.windows(2).all(|w| w[1] >= w[0] && w[1] - w[0] < 60), "no jump: {seen:?}");
+        assert!(seen.iter().filter(|g| (5..195).contains(*g)).count() >= 8, "{seen:?}");
+        assert_eq!(seen.last(), Some(&200));
+        v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+        wait(450);
+        let half = green();
+        v.set_theme(&solid(Rgba(0, 200, 0, 255))).unwrap();
+        wait(30);
+        assert!(half.abs_diff(green()) < 50, "goes on from what is seen");
+    }
+
+    /// The light runs through a line as fast as the song does, also through one longer than its room, and the next line comes up.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_the_light_goes_through_the_line_in_time() {
+        use crate::render::verses::{Pen, Room, SMALL, Verse, style};
+        let (stage, mut v) = Stage::new();
+        let theme = solid(Rgba(0, 0, 0, 255));
+        v.set_theme(&theme).unwrap();
+        v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2::default(), 0.0, None, 0.0, false).unwrap();
+        let cache = crate::ui::painter::TextCache::default();
+        let room = Room { x: 100.0, y: 0.0, w: 200.0, h: 34.0, scale: 1.0, size: SMALL };
+        let lines = ["HHHHHHHHHHHHHHHH", "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH", "HHHH HHHH"];
+        let width = |t: &str| {
+            let mut w = 0.0;
+            crate::ui::painter::draw_on(v.content_surface(), &stage.dev.dwrite, &cache, &theme, 1.0, |p| w = p.text_width(t, &style(SMALL))).unwrap();
+            w
+        };
+        let widths = lines.map(width);
+        let edge = || {
+            let shot = crate::tools::capture::grab(stage.at).unwrap();
+            // The last column of the upper row that is fully lit.
+            (0..W as usize).rev().find(|x| (2..16usize).any(|y| shot.px[(y * W as usize + x) * 4] > 200)).map(|x| x as i32 - 100)
+        };
+        let mut wrong = Vec::new();
+        for i in 0..2 {
+            let verse = Verse { at: i + 1, now: lines[i].into(), next: lines[i + 1].into(), origin: 0, starts_in: 200, sung: 2_000, still: false };
+            v.verses.show(&verse, room, (widths[i], widths[i + 1]), &Pen { dev: &stage.dev, cache: &cache, theme: &theme }).unwrap();
+            let start = Instant::now();
+            let mut seen = Vec::new();
+            while start.elapsed() < Duration::from_millis(2_500) {
+                let t = start.elapsed().as_millis() as i64;
+                seen.push((t, edge()));
+                wait(16);
+            }
+            for (t, e) in &seen {
+                let part = ((*t - 200) as f32 / 2_000.0).clamp(0.0, 1.0);
+                let lit = widths[i] * part;
+                let want = (lit - (lit - 100.0).clamp(0.0, (widths[i] - 200.0).max(0.0))) as i32;
+                // 70 ms of it, and the gap between two letters.
+                let slack = (widths[i] * 0.035) as i32 + 10;
+                if (700..2_150).contains(t) && e.is_none_or(|e| (e - want).abs() > slack) {
+                    wrong.push((i, *t, *e, want));
+                }
+            }
+            println!("line {i}, {} wide, {} looks: {:?}", widths[i], seen.len(), seen.iter().step_by(12).collect::<Vec<_>>());
+        }
+        assert!(wrong.is_empty(), "(line, ms, seen, wanted): {wrong:?}");
+    }
+
+    #[test]
+    fn the_bars_flow_without_a_jump() {
+        for i in 0..BARS {
+            let all: Vec<f32> = (0..=WAVE_STEPS).map(|k| bar_height(i, k as f32 / WAVE_STEPS as f32)).collect();
+            assert!((all[0] - all[WAVE_STEPS]).abs() < 0.001, "it starts anew where it ended");
+            assert!(all.iter().all(|h| (0.2..=1.0).contains(h)));
+            assert!(all.windows(2).all(|w| (w[0] - w[1]).abs() < 0.25), "{all:?}");
+        }
+    }
 
     #[test]
     #[ignore = "shows a window and reads its pixels"]

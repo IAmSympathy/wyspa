@@ -1,6 +1,7 @@
 //! Music: the media session (any app that publishes to Windows' media
 //! controls — browsers, Spotify, media players), its timeline, and the panel.
 
+pub mod ears;
 pub mod empty;
 pub mod lyrics;
 pub mod panel;
@@ -32,4 +33,14 @@ pub enum MusicAction {
     Prev,
     /// Seek to a fraction (0..=1) of the track.
     Seek(f32),
+}
+
+/// Programs that play music, by a part of the id Windows' media controls give them. Only these show themselves on the closed island:
+/// a browser, a game or a film player stays in the Music tab.
+const PLAYERS: [&str; 15] =
+    ["spotify", "applemusic", "itunes", "rustyfiles", "rustify", "zunemusic", "tidal", "deezer", "amazonmusic", "qobuz", "foobar2000", "musicbee", "aimp", "winamp", "ytmdesktop"];
+
+pub fn is_player(app_id: &str) -> bool {
+    let id = app_id.to_ascii_lowercase();
+    PLAYERS.iter().any(|p| id.contains(p))
 }

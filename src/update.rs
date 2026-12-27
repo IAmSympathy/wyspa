@@ -2,9 +2,12 @@
 
 use crate::events::EventSender;
 
-/// Where the island comes from, and who made it.
-pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
-pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
+/// The program's own page; it says whose island this began as.
+pub const PAGE: &str = "https://github.com/DrQwerciaks/wyspa";
+/// Where to support this program's author; no button while there is no such page.
+pub const SUPPORT: Option<&str> = Some("https://buymeacoffee.com/drqwerciak");
+/// The same for the author of PixelPerch, whose island this began as.
+pub const SUPPORT_FIRST: &str = "https://github.com/sponsors/Rover1218";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Offer {

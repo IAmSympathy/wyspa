@@ -79,9 +79,6 @@ const NAV_X: f32 = 8.0;
 const NAV_ICON: f32 = 16.0;
 const NAV_BAR_W: f32 = 3.0;
 const NAV_BAR_H: f32 = 16.0;
-/// The Support link's gap from the sidebar's foot, and its heart's colour.
-const SUPPORT_FOOT: f32 = 16.0;
-const SUPPORT_PINK: Rgba = Rgba(0xE0, 0x4F, 0x8A, 0xFF);
 /// The island preview at the top of Appearance.
 const PREVIEW_H: f32 = 122.0;
 /// Windows' message when the pointer leaves the window.
@@ -111,7 +108,8 @@ enum Hit {
     OpenData,
     OpenConfig,
     Project,
-    Support,
+    /// A page of our own choosing, in the browser.
+    Web(&'static str),
     CheckUpdate,
     InstallUpdate,
     Cal(CalHit),
@@ -254,7 +252,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("Wyspa Settings")),
+            &HSTRING::from(tr("Ripple Island Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -654,7 +652,7 @@ impl Win {
             Hit::OpenData => shell_open(&config::data_dir().to_string_lossy()),
             Hit::OpenConfig => shell_open(&config::config_path().to_string_lossy()),
             Hit::Project => shell_open(crate::update::PAGE),
-            Hit::Support => shell_open(crate::update::SPONSOR),
+            Hit::Web(page) => shell_open(page),
             Hit::CheckUpdate => crate::update::check_now(),
             Hit::InstallUpdate => crate::update::ask_install(),
             Hit::Slider(i, track) => {
@@ -819,7 +817,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Wyspa Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Ripple Island Settings")));
         }
     }
 
@@ -903,26 +901,17 @@ impl View {
         if backdrop {
             p.round_rect(RectF { x: 0.0, y: 0.0, w, h }, 0.0, SOLID);
         }
-        self.draw_sidebar(p, h, hits);
+        self.draw_sidebar(p, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
     }
 
-    fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_sidebar(&self, p: &mut Painter, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
         for (i, page) in self.pages.iter().enumerate() {
             let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
             self.draw_nav(p, r, page, i == self.page);
             hits.push((r, Hit::Nav(i)));
         }
-        if let Some(r) = support_spot(h, self.pages.len()) {
-            self.draw_support(p, r);
-            hits.push((r, Hit::Support));
-        }
-    }
-
-    /// The sidebar's Support link: a heart and its words, lit on hover.
-    fn draw_support(&self, p: &mut Painter, r: RectF) {
-        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPerch"));
     }
 
     /// One page in the sidebar: its icon in its colour and its name, on a
@@ -1110,6 +1099,7 @@ impl View {
             }
             Control::DataFolder => draw_data(p, &self.ptr, r, hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
+            Control::Support => draw_support(p, &self.ptr, r, crate::update::SUPPORT, hits),
             Control::Language => self.draw_languages(p, r, hits),
             Control::Calendars => {
                 let mut cal = Vec::new();
@@ -1248,14 +1238,6 @@ impl View {
 }
 
 /// A tiny island as the logo, the app's name and "Settings".
-/// Where the Support link sits: at the sidebar's foot, when that is
-/// clear of the pages above it; otherwise only the About card has it.
-fn support_spot(h: f32, pages: usize) -> Option<RectF> {
-    let y = h - SUPPORT_FOOT - NAV_H;
-    let below_pages = NAV_TOP + pages as f32 * NAV_STEP;
-    (y >= below_pages).then_some(RectF { x: NAV_X, y, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H })
-}
-
 /// A sidebar line, as Windows' navigation draws it: lit under the pointer;
 /// when chosen, on a lighter layer with a short accent bar at its start.
 fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph: char, name: &str) {
@@ -1283,7 +1265,7 @@ fn draw_brand(p: &mut Painter) {
     p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
     p.circle(41.0, 37.0, 2.0, accent);
     let title = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("Wyspa", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
+    p.text("Ripple Island", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
 }
@@ -1374,6 +1356,8 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
+        Control::Support if w < SUPPORT_BESIDE => 112.0 + SUPPORT_STEP,
+        Control::Support => 112.0,
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1431,6 +1415,26 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     }
 }
 
+/// From this width on both authors fit beside each other; below, the second is this much lower.
+const SUPPORT_BESIDE: f32 = 520.0;
+const SUPPORT_STEP: f32 = 72.0;
+
+/// This program and its author's support page (when there is one), and beside it whose code it is built on, with theirs.
+fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static str>, hits: &mut Vec<(RectF, Hit)>) {
+    let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
+    let beside = r.w >= SUPPORT_BESIDE;
+    let w = if beside { (r.w - 3.0 * INSET) / 2.0 } else { r.w - 2.0 * INSET };
+    let (x, y) = if beside { (r.x + 2.0 * INSET + w, r.y) } else { (r.x + INSET, r.y + SUPPORT_STEP) };
+    p.text(&format!("Ripple Island {} · DrQwerciaks", env!("CARGO_PKG_VERSION")), RectF { x: r.x + INSET, y: r.y + 40.0, w, h: 18.0 }, &st);
+    let own = (tr("Project page"), Hit::Project);
+    match mine {
+        Some(page) => draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(tr("Support me"), Hit::Web(page)), own], hits),
+        None => draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [own], hits),
+    }
+    p.text(&trf("Built on the code of {}", &[&"PixelPerch (MIT)"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
+    draw_buttons(p, ptr, x, y + 68.0, [(trf("Support {}", &[&"Rover1218"]).as_str(), Hit::Web(crate::update::SUPPORT_FIRST))], hits);
+}
+
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
     let (words, label, hit) = update_words(status);
     let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
@@ -1440,7 +1444,7 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
         None => version,
     };
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
-    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project)], hits);
 }
 
 /// What a theme card says: the built-in ones in the current language,
@@ -1526,15 +1530,6 @@ mod tests {
         let mut hits = Vec::new();
         crate::ui::painter::shot::take(name, W as u32, H as u32, |p| v.draw(p, true, &mut hits));
         hits
-    }
-
-    #[test]
-    fn support_sits_at_the_sidebar_foot_only_when_it_fits_under_the_pages() {
-        let n = pages().len();
-        let r = support_spot(H, n).expect("room at the first size");
-        assert!(r.y >= NAV_TOP + n as f32 * NAV_STEP, "under the last page");
-        assert!(r.y + r.h <= H, "inside the window");
-        assert_eq!(support_spot(NAV_TOP + n as f32 * NAV_STEP, n), None, "no room, no link");
     }
 
     #[test]
@@ -1641,6 +1636,18 @@ mod tests {
             drawn(&format!("settings-taskbar-{name}"), &view("Taskbar", Pointer::default()));
         }
         set(Lang::En);
+    }
+
+    #[test]
+    fn the_support_card_has_a_button_for_us_only_when_there_is_a_page() {
+        for (w, mine, count) in [(700.0, None, 2), (700.0, Some("https://example.com"), 3), (400.0, Some("https://example.com"), 3)] {
+            let mut hits = Vec::new();
+            let r = RectF { x: 0.0, y: 0.0, w, h: if w < SUPPORT_BESIDE { 112.0 + SUPPORT_STEP } else { 112.0 } };
+            crate::ui::painter::shot::take(&format!("support-{w}-{count}"), 700, 190, |p| draw_support(p, &Pointer::default(), r, mine, &mut hits));
+            assert_eq!(hits.len(), count);
+            assert!(hits.iter().all(|(b, _)| b.x + b.w <= r.w && b.y + b.h <= r.h));
+            assert_eq!(hits.iter().filter(|(_, h)| matches!(h, Hit::Web(p) if *p == crate::update::SUPPORT_FIRST)).count(), 1);
+        }
     }
 
     #[test]

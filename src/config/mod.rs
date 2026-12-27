@@ -49,6 +49,8 @@ impl<'de> Deserialize<'de> for Rgba {
 pub enum FollowMode {
     #[default]
     Follow,
+    /// Where the pointer is, with a twin on each of the other screens.
+    Every,
     Primary,
     Fixed,
 }
@@ -190,7 +192,7 @@ impl Default for IslandCfg {
             slim_h: 6.0,
             solid: false,
             music_line: false,
-            music_title: false,
+            music_title: true,
             reserve: false,
         }
     }
@@ -321,6 +323,8 @@ pub struct PopupsCfg {
     pub brightness: bool,
     pub bluetooth: bool,
     pub notifications: bool,
+    /// A copy or a download that took a while is done.
+    pub done: bool,
     pub duration_ms: u32,
 }
 
@@ -336,6 +340,7 @@ impl Default for PopupsCfg {
             brightness: true,
             bluetooth: true,
             notifications: true,
+            done: true,
             duration_ms: 1500,
         }
     }

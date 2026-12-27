@@ -1,4 +1,4 @@
-//! Wyspa: an island at the top of the screen, as an add-on of rustyfiles (https://github.com/gelenmedya/rustyfiles).
+//! Ripple (its id, program and folders keep its first name, wyspa): an island at the top of the screen, as an add-on of rustyfiles (https://github.com/gelenmedya/rustyfiles).
 //!
 //! It began as PixelPerch's island (https://github.com/Rover1218/PixelPerch, MIT, see LICENSE and UPSTREAM.md). Its look, the Music and
 //! Files tabs and the tab row are its own; what rustyfiles does for its add-ons (install, update) and what it has itself (the dock) is
@@ -14,9 +14,12 @@
 
 #[macro_use]
 mod i18n;
+mod downloads;
 mod files;
 mod installed;
 mod jobs;
+mod recent;
+mod transfer;
 mod ai;
 mod app;
 mod autostart;
@@ -63,7 +66,7 @@ use std::time::Duration;
 
 use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
-use windows::Win32::System::Threading::{CreateMutexW, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
+use windows::Win32::System::Threading::{CreateMutexW, GetCurrentProcess, OpenProcess, PROCESS_SYNCHRONIZE, TerminateProcess, WaitForSingleObject};
 use windows::Win32::System::WinRT::{CreateDispatcherQueueController, DQTAT_COM_STA, DQTYPE_THREAD_CURRENT, DispatcherQueueOptions};
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
 use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, FindWindowW, GetMessageW, GetWindowThreadProcessId, MSG, PostMessageW, TranslateMessage};
@@ -78,7 +81,7 @@ pub const AFTER_ARG: &str = "--after";
 
 /// What a new user's island is like. Written once; from then on the file is the user's. Left out are the tabs that need a choice
 /// first (screen time counts in the background, AI and wallpapers go online), and the preview: rustyfiles has its own.
-const FIRST_CONFIG: &str = r#"# Wyspa's settings. Empty = all defaults.
+const FIRST_CONFIG: &str = r#"# Ripple's settings. Empty = all defaults.
 theme = "rustyfiles"
 panels = ["music", "files", "shelf", "clipboard", "calendar", "notes", "clock", "widgets", "tools", "notifications", "controls"]
 panels_version = 4
@@ -95,6 +98,8 @@ shape = "floating"
 radius_collapsed = 10.0
 radius_expanded = 14.0
 "#;
+
+const GLASS_FPS: u32 = 10;
 
 static DATA: OnceLock<PathBuf> = OnceLock::new();
 
@@ -238,6 +243,8 @@ fn show(mutex: HANDLE, settings: bool) -> Result<()> {
     // (the manifest says it too; then this fails)
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
     // first the look, so that the island does not start in other colours or words
+    // The closed island is a small thing: behind it the picture need not follow a film at every frame. (Open, under the pointer, it does.)
+    rf_glass::set_behind_fps(GLASS_FPS);
     files::read_look();
     let (cfg, cfg_err) = app::load_startup_config();
     i18n::apply(&cfg.general.language);
@@ -262,6 +269,9 @@ fn show(mutex: HANDLE, settings: bool) -> Result<()> {
     }
     // The process ends next. Ended in the middle of the glass's work on the graphics card, one stayed behind, stuck in the kernel.
     std::thread::sleep(render::hyper::LET_GO);
+    // Without the libraries' own clean-up: with a glass thread still on the card, DirectX has ended the program with an error there
+    // (0x87A, twice on 2026-12-26/27). All there is to keep is written by now.
+    let _ = unsafe { TerminateProcess(GetCurrentProcess(), 0) };
     Ok(())
 }
 

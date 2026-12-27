@@ -229,6 +229,14 @@ pub trait Panel {
     fn ringing(&self) -> bool {
         false
     }
+    /// How far that is, 0 to 1: a line under it.
+    fn progress(&self) -> Option<f32> {
+        None
+    }
+    /// The lyrics that flow over the panel as it was last drawn.
+    fn lyrics(&self) -> Option<crate::render::verses::Lyrics> {
+        None
+    }
     /// Something live to show on the closed island (music playing).
     fn live(&self) -> Option<Live> {
         None
@@ -243,6 +251,14 @@ pub struct Live {
     /// The song and who sings it, for the wider closed island.
     pub title: String,
     pub artist: String,
+    /// The player, as Windows' media controls call it.
+    pub app: String,
+    /// Where it is in its lyrics, when they are on and known.
+    pub verse: Option<crate::render::verses::Verse>,
+    /// How far the song is (0..=1), when its length is known.
+    pub part: Option<f32>,
+    /// When it looks different again (ms).
+    pub next_ms: u32,
 }
 
 #[cfg(test)]

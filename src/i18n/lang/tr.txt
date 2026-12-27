@@ -52,6 +52,7 @@ Commands run with your account's rights	Komutlar hesabınızın yetkileriyle ça
 Couldn't start {}: {}	{} başlatılamadı: {}
 Screen {}	Ekran {}
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
+Built on the code of {}	{} kodu üzerine kuruldu
 Busy	Meşgul
 CPU	CPU
 Calendar	Takvim
@@ -99,12 +100,15 @@ Connected, secured	Bağlı, güvenli
 Convert	Dönüştür
 Convert files	Dosyaları dönüştür
 Converted	Dönüştürüldü
+Copied to {}	{} konumuna kopyalandı
 Copied, and kept in the Tools tab	Kopyalandı ve Araçlar sekmesinde saklandı
+Copies and downloads	Kopyalama ve indirmeler
 Copy	Kopyala
 Copy screenshots	Ekran görüntülerini kopyala
 Copy text, links, pictures or files and they show up here	Metin, bağlantı, resim veya dosya kopyalayın; burada görünürler
 Copy the ICS link, then press Paste link.	ICS bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy the link, then press Paste link.	Bağlantıyı kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
+Copy to {}	{} konumuna kopyala
 Copy “Secret address in iCal format”, then press Paste link.	“iCal biçimindeki gizli adres”i kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Couldn't be opened	Açılamadı
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Kendi duvar kağıdınızın kopyası saklanamadı, bu yüzden hiçbir şey değiştirilmedi
@@ -210,6 +214,7 @@ Install and restart	Yükle ve yeniden başlat
 Install update	Güncellemeyi yükle
 Installed apps	Yüklü uygulamalar
 Into Word it needs Office or LibreOffice	Word'e dönüştürmek için Office veya LibreOffice gerekir
+Into a folder	Bir klasöre
 Into another format	Başka bir biçime
 Island	Ada
 Island in the music's colour	Müziğin renginde ada
@@ -271,6 +276,8 @@ More files	Diğer dosyalar
 Mostly clear	Çoğunlukla açık
 Mouse	Fare
 Move	Taşı
+Move to {}	{} konumuna taşı
+Moved to {}	{} konumuna taşındı
 Multitasking	Çoklu görev
 Music	Müzik
 Muted	Sessiz
@@ -342,12 +349,12 @@ On GitHub, every 10 minutes; they are installed when you say so	GitHub her 10 da
 On the island, 10 minutes before each one starts	Adada, her biri başlamadan 10 dakika önce
 On the left, under “Settings for my calendars”, pick a calendar.	Solda, “Takvimlerimin ayarları” altında bir takvim seçin.
 Only icons on the buttons	Düğmelerde yalnızca simgeler
-Only read: Wyspa never changes your calendar.	Salt okunur: Wyspa takviminizi asla değiştirmez.
+Only read: Ripple never changes your calendar.	Salt okunur: Ripple takviminizi asla değiştirmez.
 Only that screen's	Yalnızca o ekrandakiler
 Open	Aç
 Open Google Calendar's settings with the button below.	Aşağıdaki düğmeyle Google Takvim ayarlarını açın.
 Open Outlook's shared calendar settings with the button below.	Aşağıdaki düğmeyle Outlook paylaşılan takvim ayarlarını açın.
-Open Wyspa when you sign in	Oturum açınca Wyspa açılsın
+Open Ripple when you sign in	Oturum açınca Ripple açılsın
 Open Todoist's integration settings with the button below.	Aşağıdaki düğmeyle Todoist tümleştirme ayarlarını açın.
 Open after hovering	Üzerine gelince açılma süresi
 Open config file	Yapılandırma dosyasını aç
@@ -376,9 +383,9 @@ Terminal	Terminal
 Terminal shell	Terminal kabuğu
 Type a command…	Bir komut yazın…
 What the commands in the Terminal tab run in	Terminal sekmesindeki komutların çalıştığı kabuk
-Wyspa Settings	Wyspa Ayarları
-Wyspa's controls on the island, or Windows' quick settings	Adadaki Wyspa denetimleri veya Windows hızlı ayarları
-Wyspa's own dock	Wyspa'ün kendi dock'u
+Ripple Island Settings	Ripple Island Ayarları
+Ripple's controls on the island, or Windows' quick settings	Adadaki Ripple denetimleri veya Windows hızlı ayarları
+Ripple's own dock	Ripple'ın kendi dock'u
 Popup time	Açılır pencere süresi
 Popups	Açılır pencereler
 Power and battery	Güç ve pil
@@ -408,6 +415,7 @@ Saved as {}	{} olarak kaydedildi
 Saved just now	Az önce kaydedildi
 Saved {} ago	{} önce kaydedildi
 Say Yes when Windows asks	Windows sorduğunda Evet deyin
+Says when one is done; a click opens the folder	Bittiğinde haber verir; tıklayınca klasör açılır
 Screen	Ekran
 Screen time	Ekran süresi
 Screens	Ekranlar
@@ -459,6 +467,9 @@ Sticky keys aren't available	Yapışkan Tuşlar kullanılamıyor
 Stopped; the rest wasn't converted	Durduruldu; kalanlar dönüştürülmedi
 Storage	Depolama
 Sunset	Gün batımı
+Support	Destek
+Support me	Bana destek ol
+Support {}	{} için destek ol
 Synced lyrics	Eşitlenmiş şarkı sözleri
 Tabs	Sekmeler
 Task Manager	Görev Yöneticisi
@@ -573,7 +584,7 @@ Update	Güncelle
 Update ready	Güncelleme hazır
 Updates	Güncellemeler
 Updates come from the Microsoft Store	Güncellemeler Microsoft Store'dan gelir
-Use Wyspa's taskbar	Wyspa görev çubuğunu kullan
+Use Ripple's taskbar	Ripple görev çubuğunu kullan
 VPN	VPN
 Version {}	Sürüm {}
 Violet	Mor
@@ -601,13 +612,14 @@ Wi-Fi is off	Wi-Fi kapalı
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi veya kablolu bağlantı hızını görmek için tıklayın
 Network speed always shown	Ağ hızını her zaman göster
 Down and up beside the icon, every second	İndirme ve yükleme hızları simgenin yanında her saniye güncellenir
+Downloaded	İndirildi
 Sound on the dock	Görev çubuğunda ses
 Its level; a click opens the volume, the wheel over it turns it	Ses düzeyini gösterir; tıklayınca açılır, üzerinde tekerlek çevirince değişir
 Widgets	Pencere öğeleri
 Windows	Windows
 Windows Security	Windows Güvenliği
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows bir kez sorar; ardından Wyspa yeniden başlar
+Windows asks once; Ripple then restarts	Windows bir kez sorar; ardından Ripple yeniden başlar
 Windows behind don't show through; music colours still do	Arkadaki pencereler görünmez; müzik renkleri yine görünür
 Windows blue	Windows mavisi
 Windows can't read that picture	Windows bu resmi okuyamıyor
@@ -705,7 +717,6 @@ Pop up when Windows' banners are off	Windows bildirim bantları kapalıyken de g
 Turn off an app's banners in Windows to see it only here	Bildirimleri yalnızca burada görmek için uygulamanın bildirim bantlarını Windows’ta kapatın
 Search on the dock	Görev çubuğunda arama
 Opens Windows' search	Windows aramasını açar
-Support PixelPerch	PixelPerch'ü destekle
 Start on the dock	Dock'ta Başlat
 Off: the Windows key still opens Start	Kapalı: Windows tuşu Başlat'ı yine açar
 Todo	Yapılacaklar

@@ -37,12 +37,16 @@ pub enum PopupKind {
     Notification { app: String, title: String, body: String, aumid: String },
     /// Something the Tools tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
+    /// A copy or a download is over; a click shows `path`.
+    Done { title: String, detail: String, path: std::path::PathBuf },
 }
 
 const ERROR_MS: u64 = 5000;
 const TIMER_MS: u64 = 8000;
 const REMINDER_MS: u64 = 12_000;
 const LONG_MS: u64 = 3000;
+/// Time to reach it with the pointer.
+const DONE_MS: u64 = 5000;
 
 impl PopupKind {
     /// How long this kind shows; `configured` is `popups.duration_ms`.
@@ -53,6 +57,7 @@ impl PopupKind {
             PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
             PopupKind::Reminder { .. } | PopupKind::Alarm { .. } => REMINDER_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
+            PopupKind::Done { .. } => DONE_MS,
             _ => configured,
         }
     }
@@ -62,7 +67,7 @@ impl PopupKind {
         match self {
             PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) => SizeClass::Level,
             PopupKind::Caps(_) | PopupKind::Num(_) | PopupKind::Scroll(_) | PopupKind::Insert(_) => SizeClass::Level,
-            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => {
+            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
                 SizeClass::Popup
             },
         }
@@ -201,6 +206,7 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
             ('\u{EA8F}', title, detail, None)
         }
         PopupKind::Note { glyph, title, detail } => (*glyph, title.clone(), detail.clone(), None),
+        PopupKind::Done { title, detail, .. } => ('\u{E73E}', title.clone(), detail.clone(), None),
     };
     let muted = matches!(k, PopupKind::Volume { muted: true, .. });
     PopupContent { glyph, title, detail, level, muted }
@@ -220,7 +226,7 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
     match c.level {
         Some(level) => {
             let color = if c.muted { theme.subtext } else { theme.accent };
-            p.progress(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color);
+            p.level(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color, c.muted);
         }
         None => p.text(&c.title, rest, &TextStyle { align: Align::Left, ..word }),
     }

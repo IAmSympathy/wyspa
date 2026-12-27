@@ -42,6 +42,8 @@ pub enum Control {
     DataFolder,
     /// The version, whether there is a newer one, and a button.
     Updates,
+    /// Who made this, and where to support them.
+    Support,
     /// Calendars followed by their link, and how to add one.
     Calendars,
     /// The AI tab's assistants, each shown or hidden; the user's own with × (#27).
@@ -86,6 +88,7 @@ impl Control {
                 | Control::Skipped
                 | Control::DataFolder
                 | Control::Updates
+                | Control::Support
                 | Control::Calendars
                 | Control::Language
                 | Control::AiAssistants
@@ -202,7 +205,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("Startup, updates and where the island shows"),
             colour: Rgba(0x8A, 0x8F, 0x98, 0xFF),
             rows: vec![
-                row(k!("Start with Windows"), k!("Open Wyspa when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
+                row(k!("Start with Windows"), k!("Open Ripple when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
                 row(k!("Look for updates"), k!("On GitHub, every 10 minutes; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
                 row(
                     k!("Show tray icon"),
@@ -215,9 +218,10 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "general",
                         key: "follow",
-                        options: &[("follow", k!("Follow mouse")), ("primary", k!("Main screen"))],
+                        options: &[("follow", k!("Follow mouse")), ("every", k!("Every screen")), ("primary", k!("Main screen"))],
                         get: |c| match c.general.follow {
                             FollowMode::Primary => "primary",
+                            FollowMode::Every => "every",
                             _ => "follow",
                         },
                     },
@@ -320,16 +324,17 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Brightness"), "", toggle("popups", "brightness", |c| c.popups.brightness)),
                 row(k!("Bluetooth devices"), "", toggle("popups", "bluetooth", |c| c.popups.bluetooth)),
                 row(k!("Notifications"), k!("New notifications drop down from the island"), toggle("popups", "notifications", |c| c.popups.notifications)),
+                row(k!("Copies and downloads"), k!("Says when one is done; a click opens the folder"), toggle("popups", "done", |c| c.popups.done)),
             ],
         },
         Page {
             title: k!("Taskbar"),
             glyph: '\u{E75B}',
-            subtitle: k!("Wyspa's own dock"),
+            subtitle: k!("Ripple's own dock"),
             colour: Rgba(0x2F, 0x7F, 0xEA, 0xFF),
             rows: vec![
                 row(
-                    k!("Use Wyspa's taskbar"),
+                    k!("Use Ripple's taskbar"),
                     k!("Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar."),
                     toggle("taskbar", "enabled", |c| c.taskbar.enabled),
                 ),
@@ -441,7 +446,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Keyboard language"), k!("Shown when you have more than one; a click switches"), toggle("taskbar", "language", |c| c.taskbar.language)),
                 row(
                     k!("Battery opens"),
-                    k!("Wyspa's controls on the island, or Windows' quick settings"),
+                    k!("Ripple's controls on the island, or Windows' quick settings"),
                     Control::Choice {
                         table: "taskbar",
                         key: "battery",
@@ -618,7 +623,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },
-        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates)] },
+        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates), row(k!("Support"), "", Control::Support)] },
     ]
 }
 
@@ -736,7 +741,7 @@ mod tests {
         assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..3));
-        assert_eq!(cards_of("Data & about"), [0..1, 1..2]);
+        assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
     }
 
     /// The Tabs page with these switched on: the names in each card of tabs.

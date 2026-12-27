@@ -9,11 +9,16 @@ use std::fs::OpenOptions;
 use std::io::{Read, Seek, SeekFrom};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 const FILE_SHARE_READ: u32 = 1;
 const FILE_SHARE_ALL: u32 = 7;
 /// At most this much of a journal at once: one of a hundred thousand files is read over a few looks.
 const STEP: u64 = 8 << 20;
+/// Of a plan larger than this, not every file is looked for when it is over.
+const LOOKED_FOR: usize = 2000;
+/// One that was over sooner than this needs no word about it.
+const WORTH_SAYING: Duration = Duration::from_millis(1500);
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Journal {
@@ -29,9 +34,22 @@ pub struct Journal {
     total: u64,
     done: u64,
     planned: bool,
+    /// Where each file goes that is not said to be done, while there are not too many.
+    open: HashMap<usize, (u64, PathBuf)>,
+    first_seen: Option<Instant>,
 }
 
 impl Journal {
+    /// The journal is gone: whether that was the end of the work, not a Cancel (which looks the same but for what is missing).
+    fn ended_well(&self) -> bool {
+        let there = |(size, path): &(u64, PathBuf)| std::fs::metadata(path).is_ok_and(|m| m.len() == *size);
+        self.shows() && if self.sizes.len() > LOOKED_FOR { self.done >= self.total } else { self.open.values().all(there) }
+    }
+
+    pub fn files(&self) -> usize {
+        self.sizes.len()
+    }
+
     fn take(&mut self, bytes: &[u8]) {
         self.at += bytes.len() as u64;
         self.rest.extend_from_slice(bytes);
@@ -51,15 +69,20 @@ impl Journal {
                 self.renames = rename == "1";
                 self.dest = PathBuf::from(dest);
             }
-            ["J", _, _, size, ..] => {
+            ["J", _, _, size, ref rest @ ..] => {
                 let size = size.parse().unwrap_or(0);
+                if let Some(to) = rest.get(1).filter(|_| self.sizes.len() < LOOKED_FOR) {
+                    self.open.insert(self.sizes.len(), (size, PathBuf::from(to)));
+                }
                 self.sizes.push(size);
                 self.total += size;
             }
             ["P"] => self.planned = true,
             ["F", index] => {
-                if let Some(size) = index.parse::<usize>().ok().and_then(|i| self.sizes.get_mut(i)) {
+                let Ok(i) = index.parse::<usize>() else { return };
+                if let Some(size) = self.sizes.get_mut(i) {
                     self.done += std::mem::take(size);
+                    self.open.remove(&i);
                 }
             }
             _ => {}
@@ -92,17 +115,23 @@ fn read_on(path: &Path, j: &mut Journal) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Brings `known` in line with the journals in `folder` that are being written.
-pub fn look(folder: &Path, known: &mut HashMap<PathBuf, Journal>) {
+/// Brings `known` in line with the journals in `folder` that are being written; returns those that came to a good end since the last
+/// look, after a while worth a word.
+pub fn look(folder: &Path, known: &mut HashMap<PathBuf, Journal>) -> Vec<Journal> {
     let there: Vec<PathBuf> = std::fs::read_dir(folder)
         .map(|d| d.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jrn")).collect())
         .unwrap_or_default();
     let running: Vec<PathBuf> = there.into_iter().filter(|p| written_now(p)).collect();
-    known.retain(|p, _| running.contains(p));
+    let gone: Vec<PathBuf> = known.keys().filter(|p| !running.contains(p)).cloned().collect();
+    let long = |j: &Journal| j.first_seen.is_some_and(|t| t.elapsed() >= WORTH_SAYING);
+    // (one that still lies there was cut off)
+    let ended = gone.into_iter().filter_map(|p| known.remove(&p).filter(|j| !p.exists() && long(j) && j.ended_well())).collect();
     for p in running {
         let j = known.entry(p.clone()).or_default();
+        j.first_seen.get_or_insert_with(Instant::now);
         let _ = read_on(&p, j);
     }
+    ended
 }
 
 #[cfg(test)]
@@ -133,6 +162,32 @@ mod tests {
         let mut j = Journal::default();
         j.take(&[0xFF, b'\t', 0xFE, b'\n', b'\n', b'B', b'\n']);
         assert!(!j.shows() && j.percent().is_none());
+    }
+
+    #[test]
+    fn a_copy_that_was_stopped_is_not_said_to_be_done() {
+        let dir = std::env::temp_dir().join(format!("wyspa-jobs-end-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, b, path) = (dir.join("a.bin"), dir.join("b.bin"), dir.join("7.jrn"));
+        std::fs::write(&a, [0; 10]).unwrap();
+        let text = format!("0\tB\tc\t0\t0\t{0}\tC:\\x\n0\tJ\tc\t0\t10\tC:\\x\\a\t{1}\n0\tJ\tc\t0\t20\tC:\\x\\b\t{2}\n0\tP\n0\tF\t0\n", dir.display(), a.display(), b.display());
+        let run = |ago: Duration| {
+            std::fs::write(&path, &text).unwrap();
+            let held = OpenOptions::new().write(true).share_mode(FILE_SHARE_READ).open(&path).unwrap();
+            let mut known = HashMap::new();
+            assert!(look(&dir, &mut known).is_empty());
+            known.get_mut(&path).unwrap().first_seen = Instant::now().checked_sub(ago);
+            drop(held);
+            std::fs::remove_file(&path).unwrap();
+            look(&dir, &mut known).len()
+        };
+        assert_eq!(run(WORTH_SAYING), 0, "the second file is not there");
+        std::fs::write(&b, [0; 5]).unwrap();
+        assert_eq!(run(WORTH_SAYING), 0, "half of it is");
+        std::fs::write(&b, [0; 20]).unwrap();
+        assert_eq!(run(WORTH_SAYING), 1);
+        assert_eq!(run(Duration::ZERO), 0, "over at once");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

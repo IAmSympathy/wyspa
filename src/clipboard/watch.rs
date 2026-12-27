@@ -51,6 +51,12 @@ pub fn keep_copy(owner: Option<&str>, picture: bool, skip: &[String]) -> bool {
     !skip.iter().any(|s| s.eq_ignore_ascii_case(owner)) && !(picture && SAVES_ITS_PICTURES.contains(&owner))
 }
 
+/// rustyfiles marks what its user picks from its clipboard history (Win+V) as "not to be recorded", so that nobody has it twice. It
+/// never keeps what a password manager marked, so such a pick is no secret: ours moves up, like after any other copy.
+fn picked_in_rustyfiles(owner: Option<&str>) -> bool {
+    owner == Some("rustyfiles.exe")
+}
+
 /// The program that put what is on the clipboard there (file name,
 /// lowercase), while the clipboard is open.
 fn owner_app() -> Option<String> {
@@ -229,6 +235,7 @@ fn read_open(paused: bool, keep_private: bool, skip: &[String]) -> Option<(Captu
         None
     };
     let app = owner_app();
+    let private = private && !(can_include != Some(0) && picked_in_rustyfiles(app.as_deref()));
     got.filter(|c| keep_copy(app.as_deref(), matches!(c, Captured::Image(_)), skip)).map(|c| (c, private, app))
 }
 
@@ -423,5 +430,11 @@ mod tests {
         assert_eq!(le32(&bmp, 10), 14 + 40, "pixels right after the header (32-bit, no palette)");
         assert!(bmp_from_dib(&[0; 10]).is_none(), "too short");
     }
-}
 
+    #[test]
+    fn a_pick_from_rustyfiles_history_is_no_secret() {
+        assert!(picked_in_rustyfiles(Some("rustyfiles.exe")));
+        assert!(!picked_in_rustyfiles(Some("keepass.exe")));
+        assert!(!picked_in_rustyfiles(None));
+    }
+}

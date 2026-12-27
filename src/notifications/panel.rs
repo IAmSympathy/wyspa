@@ -243,7 +243,7 @@ impl Panel for NotifPanel {
         self.confirm.look();
         match self.access {
             Access::NoIdentity => {
-                self.draw_message(p, RectF { h: area.h - 40.0, ..area }, tr("Notifications need your permission"), tr("Windows asks once; Wyspa then restarts"));
+                self.draw_message(p, RectF { h: area.h - 40.0, ..area }, tr("Notifications need your permission"), tr("Windows asks once; Ripple then restarts"));
                 let accent = p.theme.accent;
                 let st = TextStyle { size: 12.5, weight: 600, color: ink_on(accent), align: Align::Center, ..TextStyle::default() };
                 let label = tr("Set up");

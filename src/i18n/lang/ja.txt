@@ -51,6 +51,7 @@ Commands run with your account's rights	コマンドはあなたのアカウン�
 Couldn't start {}: {}	{} を起動できませんでした: {}
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
+Built on the code of {}	{} のコードを基に作成
 Busy	予定あり
 CPU	CPU
 Calendar	カレンダー
@@ -97,12 +98,15 @@ Connected, secured	接続済み、セキュリティ保護あり
 Convert	変換
 Convert files	ファイルを変換
 Converted	変換しました
+Copied to {}	{} にコピーしました
 Copied, and kept in the Tools tab	コピーしました。ツール タブにも保存されています
+Copies and downloads	コピーとダウンロード
 Copy	コピー
 Copy screenshots	スクリーンショットをコピー
 Copy text, links, pictures or files and they show up here	テキスト、リンク、画像、ファイルをコピーするとここに表示されます
 Copy the ICS link, then press Paste link.	ICS リンクをコピーして、[リンクを貼り付け] を押します。
 Copy the link, then press Paste link.	リンクをコピーして、[リンクを貼り付け] を押します。
+Copy to {}	{} にコピー
 Copy “Secret address in iCal format”, then press Paste link.	「iCal 形式の非公開 URL」をコピーして、[リンクを貼り付け] を押します。
 Couldn't be opened	開けませんでした
 Couldn't keep a copy of your own wallpaper, so nothing was changed	元の壁紙のコピーを保存できなかったため、何も変更していません
@@ -201,6 +205,7 @@ Install and restart	インストールして再起動
 Install update	更新をインストール
 Installed apps	インストールされているアプリ
 Into Word it needs Office or LibreOffice	Word への変換には Office か LibreOffice が必要です
+Into a folder	フォルダーへ
 Into another format	別の形式に
 Island	アイランド
 Island in the music's colour	アイランドを音楽の色に
@@ -256,6 +261,8 @@ More files	その他のファイル
 Mostly clear	おおむね晴れ
 Mouse	マウス
 Move	移動
+Move to {}	{} に移動
+Moved to {}	{} に移動しました
 Multitasking	マルチタスク
 Music	音楽
 Muted	ミュート
@@ -323,12 +330,12 @@ On GitHub, every 10 minutes; they are installed when you say so	GitHub で 10 �
 On the island, 10 minutes before each one starts	各予定の 10 分前にアイランドに表示
 On the left, under “Settings for my calendars”, pick a calendar.	左側の「マイカレンダーの設定」でカレンダーを選びます。
 Only icons on the buttons	ボタンにはアイコンのみ
-Only read: Wyspa never changes your calendar.	読み取りのみ：Wyspa がカレンダーを変更することはありません。
+Only read: Ripple never changes your calendar.	読み取りのみ：Ripple がカレンダーを変更することはありません。
 Only that screen's	その画面のアプリのみ
 Open	開く
 Open Google Calendar's settings with the button below.	下のボタンで Google カレンダーの設定を開きます。
 Open Outlook's shared calendar settings with the button below.	下のボタンで Outlook の共有カレンダーの設定を開きます。
-Open Wyspa when you sign in	サインイン時に Wyspa を開く
+Open Ripple when you sign in	サインイン時に Ripple を開く
 Open Todoist's integration settings with the button below.	下のボタンで Todoist の連携設定を開きます。
 Open after hovering	ホバーしてから開くまで
 Open config file	構成ファイルを開く
@@ -357,9 +364,9 @@ Terminal	ターミナル
 Terminal shell	ターミナルのシェル
 Type a command…	コマンドを入力…
 What the commands in the Terminal tab run in	ターミナルタブのコマンドを実行するシェル
-Wyspa Settings	Wyspa の設定
-Wyspa's controls on the island, or Windows' quick settings	アイランドの Wyspa コントロール、または Windows のクイック設定
-Wyspa's own dock	Wyspa 独自のドック
+Ripple Island Settings	Ripple Island の設定
+Ripple's controls on the island, or Windows' quick settings	アイランドの Ripple コントロール、または Windows のクイック設定
+Ripple's own dock	Ripple 独自のドック
 Popup time	ポップアップの表示時間
 Popups	ポップアップ
 Power and battery	電源とバッテリー
@@ -387,6 +394,7 @@ Saved as {}	{} として保存しました
 Saved just now	たった今保存しました
 Saved {} ago	{}前に保存しました
 Say Yes when Windows asks	Windows から確認されたら [はい] を選んでください
+Says when one is done; a click opens the folder	完了を知らせます。クリックするとフォルダーが開きます
 Screen	画面
 Screen time	スクリーン タイム
 Screens	複数の画面
@@ -436,6 +444,9 @@ Sticky keys aren't available	固定キーは利用できません
 Stopped; the rest wasn't converted	停止しました。残りは変換されていません
 Storage	ストレージ
 Sunset	サンセット
+Support	サポート
+Support me	開発者を支援
+Support {}	{} を支援
 Synced lyrics	同期歌詞
 Tabs	タブ
 Task Manager	タスク マネージャー
@@ -545,7 +556,7 @@ Update	更新
 Update ready	更新の準備ができました
 Updates	更新
 Updates come from the Microsoft Store	更新は Microsoft Store から配信されます
-Use Wyspa's taskbar	Wyspa のタスクバーを使う
+Use Ripple's taskbar	Ripple のタスクバーを使う
 VPN	VPN
 Version {}	バージョン {}
 Violet	バイオレット
@@ -571,7 +582,7 @@ Widgets	ウィジェット
 Windows	Windows
 Windows Security	Windows セキュリティ
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows で一度確認された後、Wyspa が再起動します
+Windows asks once; Ripple then restarts	Windows で一度確認された後、Ripple が再起動します
 Windows behind don't show through; music colours still do	背後のウィンドウは透けません。音楽の色は表示されます
 Windows can't read that picture	Windows でその画像を読み取れません
 Windows couldn't join {}	Windows は {} に接続できませんでした
@@ -664,6 +675,7 @@ Network on the dock	ドックにネットワーク
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi または有線の接続を表示し、クリックで通信速度を表示します
 Network speed always shown	ネットワーク速度を常に表示
 Down and up beside the icon, every second	アイコンの横に下りと上りを毎秒表示
+Downloaded	ダウンロード完了
 Sound on the dock	ドックのサウンド
 Its level; a click opens the volume, the wheel over it turns it	音量を表示。クリックで音量を開き、上でホイールを回すと変わります
 Quick settings	クイック設定
@@ -705,7 +717,6 @@ When several apps have music, the island shows this one	複数のアプリで音
 Which assistants the AI tab shows	AI タブに表示するアシスタント
 Pop up when Windows' banners are off	Windows の通知バナーがオフでもポップアップを表示
 Turn off an app's banners in Windows to see it only here	通知をアイランドだけに表示するには、Windows でそのアプリの通知バナーをオフにします
-Support PixelPerch	PixelPerch を支援
 Start on the dock	ドックにスタート
 Off: the Windows key still opens Start	オフ: Windows キーでスタートは引き続き開きます
 Todo	ToDo

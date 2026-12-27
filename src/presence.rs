@@ -8,9 +8,11 @@ use crate::layout::{RectI, SizeClass};
 pub enum Presence {
     /// Not shown at all (fullscreen app, with `hide_in_fullscreen`).
     Hidden,
-    /// A thin line at the top edge (a maximized window is under the island);
+    /// A thin line at the top edge (a fullscreen window is under the island);
     /// with `always_hide` that line isn't drawn, but still catches the pointer.
     Slim,
+    /// A maximised window is under the island: a thin line, but a small island while music plays.
+    Tucked,
     Normal,
 }
 
@@ -19,8 +21,11 @@ pub fn presence(fullscreen: bool, maximized: bool, cfg: &IslandCfg) -> Presence 
     if fullscreen && cfg.hide_in_fullscreen {
         return Presence::Hidden;
     }
-    if cfg.always_hide || ((fullscreen || maximized) && cfg.dodge == Dodge::Slim) {
+    if cfg.always_hide {
         return Presence::Slim;
+    }
+    if (fullscreen || maximized) && cfg.dodge == Dodge::Slim {
+        return if fullscreen { Presence::Slim } else { Presence::Tucked };
     }
     Presence::Normal
 }
@@ -39,6 +44,8 @@ pub fn rest_size(presence: Presence, live: bool, idle: Idle, music_line: bool, m
         (Presence::Slim, _, _) | (_, false, Idle::Line) => SizeClass::Slim,
         (_, true, _) if music_line => SizeClass::Slim,
         (_, true, _) if music_title => SizeClass::Music,
+        (Presence::Tucked, true, _) => SizeClass::Collapsed,
+        (Presence::Tucked, false, _) => SizeClass::Slim,
         (_, false, Idle::Clock) => SizeClass::Idle,
         _ => SizeClass::Collapsed,
     }
@@ -151,6 +158,14 @@ mod tests {
     }
 
     #[test]
+    fn music_shows_itself_over_a_maximised_window() {
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, false), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Tucked, false, Idle::Clock, false, true), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, true, true), SizeClass::Slim, "unless a line is wanted");
+    }
+
+    #[test]
     fn music_can_keep_the_thin_line() {
         assert_eq!(rest_size(Presence::Normal, true, Idle::Line, true, false), SizeClass::Slim);
         assert_eq!(rest_size(Presence::Normal, true, Idle::Clock, true, false), SizeClass::Slim);
@@ -171,7 +186,8 @@ mod tests {
 
     #[test]
     fn maximized_goes_slim_unless_dodge_off() {
-        assert_eq!(presence(false, true, &cfg(true, Dodge::Slim)), Presence::Slim);
+        assert_eq!(presence(false, true, &cfg(true, Dodge::Slim)), Presence::Tucked);
+        assert_eq!(presence(true, true, &cfg(false, Dodge::Slim)), Presence::Slim, "a game stays free of it");
         assert_eq!(presence(false, true, &cfg(true, Dodge::Off)), Presence::Normal);
         assert_eq!(presence(false, false, &cfg(true, Dodge::Slim)), Presence::Normal);
     }
