@@ -10,22 +10,33 @@ public static class W {
   [DllImport("user32.dll")] public static extern IntPtr LoadCursorW(IntPtr i, IntPtr n);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, IntPtr e);
+  [DllImport("user32.dll")] public static extern IntPtr GetCursor();
+  [DllImport("user32.dll")] public static extern bool AttachThreadInput(int a, int b, bool on);
+  [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, IntPtr p);
+  [DllImport("kernel32.dll")] public static extern int GetCurrentThreadId();
+  [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr h, int m, IntPtr w, IntPtr l);
+  // The runner has no mouse, so Windows shows no cursor: read the one the window set.
+  static IntPtr H;
   public static char At(int x, int y) {
-    SetCursorPos(x, y); System.Threading.Thread.Sleep(12);
-    var c = new CI(); c.size = Marshal.SizeOf(c); GetCursorInfo(ref c);
+    SetCursorPos(x, y); System.Threading.Thread.Sleep(8);
+    SendMessageW(H, 0x20, H, (IntPtr)((0x200 << 16) | 1));
+    var c = new CI(); c.cur = GetCursor();
     if (c.cur == LoadCursorW(IntPtr.Zero, (IntPtr)32512)) return '.';
     if (c.cur == LoadCursorW(IntPtr.Zero, (IntPtr)32649)) return 'H';
     if (c.cur == LoadCursorW(IntPtr.Zero, (IntPtr)32513)) return 'I';
     return '?';
   }
   public static void Map(string name, IntPtr h, int dx, int dy) {
-    R r; GetWindowRect(h, out r);
+    R r; GetWindowRect(h, out r); H = h;
+    var info = new CI(); info.size = Marshal.SizeOf(info); GetCursorInfo(ref info);
+    Console.WriteLine("cursor info: flags " + info.flags + " handle " + info.cur + " attached " + AttachThreadInput(GetCurrentThreadId(), GetWindowThreadProcessId(h, IntPtr.Zero), true));
     Console.WriteLine("== " + name + " " + r.l + "," + r.t + " " + (r.r-r.l) + "x" + (r.b-r.t));
     for (int y = r.t + 3; y < r.b; y += dy) {
       var s = new StringBuilder();
       for (int x = r.l + 3; x < r.r; x += dx) s.Append(At(x, y));
       Console.WriteLine(s);
     }
+    AttachThreadInput(GetCurrentThreadId(), GetWindowThreadProcessId(h, IntPtr.Zero), false);
   }
 }
 "@
