@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
 use super::{MOST, Note, tidied};
-use crate::clipboard::panel::{clear_confirmed, now_unix_ms, relative_time, tick_ms};
+use crate::clipboard::panel::{now_unix_ms, relative_time, tick_ms};
 use crate::config::{Rgba, data_dir};
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
@@ -13,8 +13,9 @@ use crate::kept;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
+use crate::ui::confirm::{ASKING_MS, Confirm, question};
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Painter, TextStyle};
 use crate::ui::textbox::TextBox;
 
 const LIST_W: f32 = 158.0;
@@ -28,7 +29,6 @@ const TEXT: f32 = 13.5;
 const WHEEL_STEP: f32 = 33.0;
 /// What was written is kept this long after at the latest.
 const SAVE_MS: u64 = 1000;
-const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
 
 const GLYPH_NEW: char = '\u{E710}';
 const GLYPH_DELETE: char = '\u{E74D}';
@@ -51,7 +51,7 @@ pub struct NotesPanel {
     /// Written in since it was saved.
     dirty: bool,
     saved_at: u64,
-    delete_armed: Option<u64>,
+    confirm: Confirm<()>,
     scroll: f32,
     /// The list as drawn last, to know what the wheel is over.
     list: RectF,
@@ -80,7 +80,7 @@ impl NotesPanel {
         }
         self.open = i.min(self.notes.len() - 1);
         self.text.set(&self.notes[self.open].text);
-        self.delete_armed = None;
+        self.confirm.forget();
     }
 
     /// Takes what is in the text box over into the open note.
@@ -115,8 +115,7 @@ impl NotesPanel {
     }
 
     fn delete(&mut self) {
-        if !clear_confirmed(self.delete_armed, tick_ms()) {
-            self.delete_armed = Some(tick_ms());
+        if !self.confirm.click(()) {
             return;
         }
         self.notes.remove(self.open);
@@ -128,7 +127,7 @@ impl NotesPanel {
     fn draw_list(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let new = RectF { h: ROW_H, ..r };
-        p.round_rect(new, ROW_H / 2.0, faint(theme.text, 0x1C));
+        p.button(new);
         p.icon(GLYPH_NEW, RectF { x: new.x + 10.0, w: 16.0, ..new }, 11.0, theme.accent);
         let full = self.notes.iter().filter(|n| !n.is_blank()).count() >= MOST;
         p.text(if full { tr("No more fit") } else { tr("New note") }, RectF { x: new.x + 34.0, w: new.w - 40.0, ..new }, &TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() });
@@ -146,7 +145,7 @@ impl NotesPanel {
             }
             let on = i == self.open;
             if on {
-                p.round_rect(row, 9.0, faint(theme.text, 0x1C));
+                p.chosen(row);
             }
             let color = if on { theme.text } else { theme.subtext };
             p.text(n.title(), RectF { x: row.x + 12.0, w: row.w - 20.0, ..row }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
@@ -159,7 +158,10 @@ impl NotesPanel {
 
     fn draw_note(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, RADIUS, faint(theme.text, if self.text.keys.active() { 0x1C } else { 0x12 }));
+        p.card(r, RADIUS);
+        if self.text.keys.active() {
+            p.round_rect(r, RADIUS, faint(theme.text, 0x0A));
+        }
         let foot = RectF { x: r.x + PAD, y: r.y + r.h - FOOT_H - 6.0, w: r.w - 2.0 * PAD, h: FOOT_H };
         let area = RectF { x: r.x + PAD, y: r.y + PAD - 2.0, w: r.w - 2.0 * PAD, h: foot.y - r.y - PAD - 2.0 };
         self.text.draw(p, area, tr("Write something down…"), TEXT);
@@ -168,13 +170,10 @@ impl NotesPanel {
         let now = now_unix_ms();
         let words = if now - n.at_ms < 60_000 { tr("Saved just now").to_string() } else { trf("Saved {} ago", &[&relative_time(now, n.at_ms)]) };
         p.text(if self.dirty { "…" } else { &words }, RectF { w: foot.w - 110.0, ..foot }, &small);
-        let bin = if clear_confirmed(self.delete_armed, tick_ms()) {
-            let b = RectF { x: foot.x + foot.w - 96.0, w: 100.0, ..foot };
-            p.round_rect(b, b.h / 2.0, faint(DANGER, 0x33));
-            p.text(tr("Delete it?"), b, &TextStyle { weight: 600, color: DANGER, align: Align::Center, ..small });
-            b
+        let b = RectF { x: foot.x + foot.w - 20.0, w: 24.0, ..foot };
+        let bin = if self.confirm.asks(&()) {
+            question(p, b, tr("Delete it?"))
         } else {
-            let b = RectF { x: foot.x + foot.w - 20.0, w: 24.0, ..foot };
             p.icon(GLYPH_DELETE, b, 12.0, theme.subtext);
             b
         };
@@ -207,7 +206,7 @@ impl Panel for NotesPanel {
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         self.save(false);
-        self.delete_armed = self.delete_armed.filter(|t| clear_confirmed(Some(*t), tick_ms()));
+        self.confirm.look();
         self.draw_list(p, RectF { w: LIST_W, ..area }, hits);
         self.draw_note(p, RectF { x: area.x + LIST_W + GAP, w: area.w - LIST_W - GAP, ..area }, hits);
     }
@@ -232,7 +231,7 @@ impl Panel for NotesPanel {
 
     /// Only until what was written is kept, or the question is gone.
     fn tick_ms(&self) -> Option<u32> {
-        (self.dirty || self.delete_armed.is_some()).then_some(500)
+        (self.dirty || self.confirm.asking()).then_some(ASKING_MS)
     }
 
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {

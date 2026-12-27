@@ -120,6 +120,8 @@ Data usage	数据使用量
 Date and time	日期和时间
 Default apps	默认应用
 Delete it?	删除？
+Remove?	移除？
+Skip this app?	跳过此应用？
 Disconnect	断开连接
 Display	屏幕
 Drag all	全部拖动

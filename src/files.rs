@@ -24,6 +24,7 @@ use crate::transfer;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::ui::hit::{Action, HitRegion};
+use crate::ui::confirm::DANGER;
 use crate::ui::painter::{self, Align, Painter, TextStyle};
 use crate::widgets::drives::{self, Drive};
 
@@ -44,7 +45,6 @@ const GLYPH_DRIVE: char = '\u{EDA2}';
 const GLYPH_DOWN: char = '\u{E896}';
 const GLYPH_COPY: char = '\u{E8C8}';
 const GLYPH_PAUSED: char = '\u{E769}';
-const FAILED: Rgba = Rgba(0xFF, 0x99, 0xA4, 0xFF);
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct News {
@@ -399,7 +399,7 @@ impl FilesPanel {
     fn draw_op(&self, p: &mut Painter, r: RectF, o: &Op, more: usize) {
         let theme = p.theme.clone();
         p.card(r, RADIUS);
-        let color = if o.failed { FAILED } else { theme.accent };
+        let color = if o.failed { DANGER } else { theme.accent };
         p.icon(if o.paused { GLYPH_PAUSED } else if o.down { GLYPH_DOWN } else { GLYPH_COPY }, RectF { x: r.x + 10.0, w: 16.0, h: r.h - 6.0, ..r }, 14.0, color);
         let state = match o.percent {
             _ if o.failed => String::new(),

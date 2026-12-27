@@ -6,6 +6,7 @@ use crate::config::Rgba;
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
 use super::widgets::{self, Pointer, faint};
+use crate::ui::confirm::DANGER;
 use crate::ui::painter::{Align, Painter, TextStyle};
 
 /// Where the link is found: the name, the settings page, and the steps.
@@ -91,8 +92,9 @@ fn state_of(f: &Feed) -> String {
     }
 }
 
-/// Draws the part below the row's label; `chosen` is the provider shown.
-pub fn draw(p: &mut Painter, ptr: &Pointer, r: RectF, chosen: usize, hits: &mut Vec<(RectF, CalHit)>) {
+/// Draws the part below the row's label; `chosen` is the provider shown,
+/// `asked` the calendar the first click on its × asks about.
+pub fn draw(p: &mut Painter, ptr: &Pointer, r: RectF, chosen: usize, asked: Option<usize>, hits: &mut Vec<(RectF, CalHit)>) {
     let x0 = r.x + widgets::INSET;
     let y = r.y + FIRST;
     let names = PROVIDERS.map(|pr| pr.name);
@@ -117,11 +119,17 @@ pub fn draw(p: &mut Painter, ptr: &Pointer, r: RectF, chosen: usize, hits: &mut 
         p.circle(line.x + 5.0, line.y + FEED_H / 2.0, 4.0, f.colour);
         let name = TextStyle { size: 12.5, weight: 600, color: faint(0xFF), ellipsis: true, ..TextStyle::default() };
         p.text(&f.name, RectF { x: line.x + 18.0, w: line.w * 0.5, ..line }, &name);
+        let state = RectF { x: line.x + line.w * 0.5, w: line.w * 0.5 - 36.0, ..line };
         let soft = TextStyle { size: 12.0, color: faint(0x88), align: Align::Right, ..TextStyle::default() };
-        p.text(&state_of(f), RectF { x: line.x + line.w * 0.5, w: line.w * 0.5 - 36.0, ..line }, &soft);
         let x = RectF { x: line.x + line.w - 28.0, w: 28.0, ..line };
+        if asked == Some(i) {
+            p.text(tr("Remove?"), state, &TextStyle { weight: 600, color: DANGER, ..soft });
+            hits.push((RectF { w: line.x + line.w - state.x, ..state }, CalHit::Remove(i)));
+        } else {
+            p.text(&state_of(f), state, &soft);
+            hits.push((x, CalHit::Remove(i)));
+        }
         widgets::cross(p, ptr, x, 10.0);
-        hits.push((x, CalHit::Remove(i)));
         fy += FEED_H;
     }
 }
@@ -137,7 +145,7 @@ mod tests {
         feeds::pretend(&["Work", "Todoist"], vec![(0, ev(0)), (0, ev(1)), (1, ev(2))]);
         crate::ui::painter::shot::take("settings-calendars", 640, height(2) as u32, |p| {
             let mut hits = Vec::new();
-            draw(p, &Pointer::default(), RectF { x: 0.0, y: 0.0, w: 640.0, h: height(2) }, 0, &mut hits);
+            draw(p, &Pointer::default(), RectF { x: 0.0, y: 0.0, w: 640.0, h: height(2) }, 0, Some(1), &mut hits);
         });
     }
 

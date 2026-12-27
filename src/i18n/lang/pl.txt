@@ -124,6 +124,8 @@ Data usage	Użycie danych
 Date and time	Data i godzina
 Default apps	Aplikacje domyślne
 Delete it?	Usunąć?
+Remove?	Usunąć?
+Skip this app?	Pomijać aplikację?
 Desktop PCs only	Tylko komputery stacjonarne
 Disconnect	Rozłącz
 Display	Ekran

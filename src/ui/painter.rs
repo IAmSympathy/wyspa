@@ -31,6 +31,15 @@ use crate::config::{Rgba, Theme};
 use crate::i18n::Lang;
 use crate::layout::RectF;
 
+/// The corners of buttons, fields and what is chosen; a card's are 8.
+pub const CONTROL_RADIUS: f32 = 6.0;
+
+/// Dark on a light colour, white on a dark one: what reads on `c`.
+pub fn ink_on(c: Rgba) -> Rgba {
+    let lum = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
+    if lum >= 140.0 { Rgba(0x10, 0x10, 0x12, 0xFF) } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
+}
+
 /// Drawings are this many units wide and high.
 const SVG_SIDE: f32 = 24.0;
 
@@ -244,6 +253,59 @@ impl Painter<'_> {
         let t = self.theme.text;
         self.round_rect(r, radius, Rgba(t.0, t.1, t.2, 0x0F));
         self.round_rect_stroke(r, radius, 1.0, Rgba(t.0, t.1, t.2, 0x14));
+    }
+
+    /// What is pressed: rustyfiles' quiet button, with a hairline around it.
+    pub fn button(&mut self, r: RectF) {
+        self.control(r, 0x0F, 0x14);
+    }
+
+    /// The one chosen among several, as the open tab is.
+    pub fn chosen(&mut self, r: RectF) {
+        self.control(r, 0x16, 0x14);
+    }
+
+    /// A box to write in, brighter while it has the keyboard.
+    pub fn field(&mut self, r: RectF, active: bool) {
+        if active { self.control(r, 0x1C, 0x40) } else { self.button(r) }
+    }
+
+    fn control(&mut self, r: RectF, fill: u8, line: u8) {
+        let t = self.theme.text;
+        self.round_rect(r, CONTROL_RADIUS, Rgba(t.0, t.1, t.2, fill));
+        self.round_rect_stroke(r, CONTROL_RADIUS, 1.0, Rgba(t.0, t.1, t.2, line));
+    }
+
+    /// An on/off switch filling `r`.
+    pub fn switch(&mut self, r: RectF, on: bool) {
+        let (accent, text) = (self.theme.accent, self.theme.text);
+        let (half, y) = (r.h / 2.0, r.y + r.h / 2.0);
+        let knob = half - r.h / 5.0 + 1.0;
+        if on {
+            self.round_rect(r, half, accent);
+            self.circle(r.x + r.w - half, y, knob, ink_on(accent));
+        } else {
+            self.round_rect(r, half, Rgba(text.0, text.1, text.2, 0x30));
+            self.circle(r.x + half, y, knob, text);
+        }
+    }
+
+    /// Nothing to show in `r`: a glyph, a title and a line below it, in the middle.
+    /// Only the glyph and the title where `r` is low.
+    pub fn sign(&mut self, r: RectF, glyph: char, color: Rgba, title: &str, detail: &str) {
+        let (text, soft) = (self.theme.text, self.theme.subtext);
+        let mid = r.y + r.h / 2.0;
+        if r.h < 110.0 {
+            // Two of them, one above the other.
+            self.icon(glyph, RectF { y: mid - 32.0, h: 28.0, ..r }, 21.0, color);
+            let st = TextStyle { size: 13.0, weight: 600, color: text, align: Align::Center, ..TextStyle::default() };
+            self.text(title, RectF { x: r.x + 6.0, y: mid + 3.0, w: r.w - 12.0, h: 20.0 }, &st);
+            return;
+        }
+        self.icon(glyph, RectF { y: mid - 45.0, h: 32.0, ..r }, 24.0, color);
+        let st = TextStyle { size: 14.0, weight: 600, color: text, align: Align::Center, ..TextStyle::default() };
+        self.text(title, RectF { y: mid - 7.0, h: 20.0, ..r }, &st);
+        self.text(detail, RectF { y: mid + 14.0, h: 18.0, ..r }, &TextStyle { size: 12.0, weight: 400, color: soft, ..st });
     }
 
     /// A rounded rectangle lit from above: `c` at `alpha` at the top fading
@@ -778,6 +840,13 @@ pub mod shot {
 mod tests {
     use super::*;
     use windows::Win32::Graphics::Direct2D::ID2D1Device;
+
+    #[test]
+    fn ink_reads_on_light_and_dark_colours() {
+        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+    }
 
     const W: u32 = 700;
     const H: u32 = 40;

@@ -74,6 +74,7 @@ pub fn drag_action(base: &Action, f: f32, done: bool) -> Action {
 /// something out of the island.
 pub fn drag_out(a: &Action) -> Option<Action> {
     use crate::clipboard::panel::ClipAction;
+    use crate::clock::panel::ClockAction;
     use crate::shelf::panel::ShelfAction;
     match a {
         Action::OpenFile(path) => Some(Action::DragFile(path.clone())),
@@ -88,6 +89,7 @@ pub fn drag_out(a: &Action) -> Option<Action> {
 fn is_text_field(a: &Action) -> bool {
     use crate::calendar::panel::CalAction;
     use crate::clipboard::panel::ClipAction;
+    use crate::clock::panel::ClockAction;
     use crate::search::panel::SearchAction;
     use crate::taskmgr::panel::TaskAction;
     use crate::todo::panel::TodoAction;
@@ -96,6 +98,7 @@ fn is_text_field(a: &Action) -> bool {
         a,
         Action::Cal(CalAction::Write)
             | Action::Clip(ClipAction::FocusSearch)
+            | Action::Clock(ClockAction::Name | ClockAction::Find)
             | Action::Search(SearchAction::Focus)
             | Action::Task(TaskAction::Find)
             | Action::Todo(TodoAction::Write)

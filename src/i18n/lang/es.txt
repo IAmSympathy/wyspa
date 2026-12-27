@@ -120,6 +120,8 @@ Data usage	Uso de datos
 Date and time	Fecha y hora
 Default apps	Aplicaciones predeterminadas
 Delete it?	¿Eliminar?
+Remove?	¿Quitar?
+Skip this app?	¿Omitir esta app?
 Disconnect	Desconectar
 Display	Pantalla
 Drag all	Arrastrar todo

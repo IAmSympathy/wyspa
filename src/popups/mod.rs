@@ -231,7 +231,7 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind) {
         return draw_small(p, r, &c);
     }
     let theme = p.theme.clone();
-    let accent = if matches!(k, PopupKind::Error(_)) { Rgba(0xFF, 0x6B, 0x6B, 0xFF) } else { theme.accent };
+    let accent = if matches!(k, PopupKind::Error(_)) { crate::ui::confirm::DANGER } else { theme.accent };
     let tile = RectF { x: r.x + 12.0, y: r.y + (r.h - 40.0) / 2.0, w: 40.0, h: 40.0 };
     // A notification shows its app's own picture once it is ready (#24).
     let app = match k {
