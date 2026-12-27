@@ -56,7 +56,7 @@ pub const OPENS: Feel = Feel { damping: 0.86, period: 2_100_000 };
 /// It closes a little sooner, and without going past.
 pub const CLOSES: Feel = Feel { damping: 1.0, period: 1_800_000 };
 /// After this (ms) a closing one is within some 2 % of its size. Windows calls the spring done only more than a second later.
-pub const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
+const CLOSED_MS: u32 = (CLOSES.period / 10_000 * 11 / 2) as u32;
 /// Highlights and the like: slightly under-damped, quick.
 const QUICK: Feel = Feel { damping: SPRING_DAMPING, period: SPRING_PERIOD_100NS };
 const SPRING_DAMPING: f32 = 0.82;
@@ -373,6 +373,11 @@ impl IslandVisual {
             Some(at) => self.anchor.InsertVector3(&HSTRING::from("at"), at),
             None => Ok(()),
         }
+    }
+
+    /// How long a closing takes until it looks done (`CLOSED_MS`), at its pace.
+    pub fn closed_ms(&self) -> u32 {
+        (CLOSED_MS as f32 * self.pace) as u32
     }
 
     pub fn set_pace(&mut self, pace: f32) {
@@ -1099,7 +1104,8 @@ mod tests {
         v.set_shape(Vector2 { x: 60.0, y: 6.0 }, Vector2 { x: 180.0, y: 0.0 }, 0.0, None, 0.0, true).unwrap();
         let start = Instant::now();
         let mut done = Vec::new();
-        while start.elapsed() < Duration::from_millis(1500) {
+        // Windows calls the slower springs done only after more than two seconds.
+        while start.elapsed() < Duration::from_millis(5000) {
             let mut m = MSG::default();
             while unsafe { PeekMessageW(&mut m, None, 0, 0, PM_REMOVE) }.as_bool() {
                 if m.hwnd == stage.hwnd && m.message == WM_APP_ANIM_DONE {
