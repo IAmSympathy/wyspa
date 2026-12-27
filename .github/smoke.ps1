@@ -54,7 +54,7 @@ if ($branch -eq "always-hide-island") {
   $t = [Diagnostics.Stopwatch]::StartNew(); [void][W]::SetCursorPos(5, 700)
   while ((Seen) -and $t.ElapsedMilliseconds -lt 8000) { Start-Sleep -Milliseconds 5 }
   "hidden $($t.ElapsedMilliseconds) ms after the pointer left (350 ms wait included)"
-  Check ($t.ElapsedMilliseconds -gt 700 -and $t.ElapsedMilliseconds -lt 6000) "it finishes closing before it goes"
+  Check ($t.ElapsedMilliseconds -gt 700 -and $t.ElapsedMilliseconds -lt 1900) "it finishes closing before it goes"
   Start-Sleep 1; Hover; Start-Sleep 1; Check (Seen) "opens again"
   Push; Go 5 700; Start-Sleep 4
   Check (-not (Seen)) "pushed up it closes"
