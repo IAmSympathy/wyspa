@@ -1115,6 +1115,33 @@ mod tests {
 
     #[test]
     #[ignore = "shows a window and reads its pixels"]
+    fn live_a_quick_island_opens_and_closes_sooner() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(RED)).unwrap();
+        // The time (ms) until it has gone nine tenths of the way.
+        let mut go = |from: f32, to: f32, pace: f32| {
+            v.set_pace(pace);
+            for (w, animate, ms) in [(from, false, 300), (to, true, 0)] {
+                v.set_shape(Vector2 { x: w, y: 50.0 }, Vector2 { x: 10.0, y: 5.0 }, 0.0, None, 0.0, animate).unwrap();
+                wait(ms);
+            }
+            let start = Instant::now();
+            loop {
+                wait(1);
+                let w = red(stage.at).map_or(0, |r| r.2 - r.0) as f32;
+                if (w - to).abs() <= (from - to).abs() / 10.0 || start.elapsed() > Duration::from_secs(3) {
+                    return start.elapsed().as_millis();
+                }
+            }
+        };
+        let quick = crate::config::IslandCfg { speed: crate::config::BarSpeed::Quick, ..Default::default() }.pace();
+        let seen = [(100.0, 400.0), (400.0, 100.0)].map(|(a, b)| (go(a, b, 1.0), go(a, b, quick)));
+        println!("(usual, quick) opening, closing: {seen:?}");
+        assert!(seen.iter().all(|(usual, quick)| quick * 2 < *usual), "{seen:?}");
+    }
+
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
     fn live_shape_is_where_it_was_put() {
         let (stage, mut v) = Stage::new();
         v.set_theme(&solid(RED)).unwrap();

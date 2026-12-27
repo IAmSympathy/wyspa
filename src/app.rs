@@ -1021,6 +1021,7 @@ impl App {
         let offset = Vector2 { x: (target.left - frame.left) as f32, y: (target.top - frame.top) as f32 };
         // What follows takes a while when a window for the handle is made.
         let held = self.visual.hold_glass();
+        self.visual.set_pace(self.cfg.current.island.pace());
         let put = self.visual.set_shape(tsize, offset, radius, hang, shoulder, animate && !moved);
         if let Err(e) = put {
             if held {
@@ -1294,6 +1295,7 @@ impl App {
         t.put(frame)?;
         let (radius, hang, shoulder) = shape_of(island, size, scale);
         let offset = Vector2 { x: (at.left - frame.left) as f32, y: (at.top - frame.top) as f32 };
+        t.visual.set_pace(island.pace());
         if moved || t.size != Some(size) {
             t.visual.set_shape(Vector2 { x: at.width() as f32, y: at.height() as f32 }, offset, radius, hang, shoulder, !moved && t.size.is_some())?;
         }

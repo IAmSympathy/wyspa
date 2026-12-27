@@ -158,6 +158,8 @@ pub struct IslandCfg {
     /// While music plays, the closed island is wider and shows the song's
     /// title and artist between the cover and the bars (#47).
     pub music_title: bool,
+    /// How fast it opens and closes.
+    pub speed: BarSpeed,
     /// Windows keeps a strip at the top free for the island, so maximised
     /// and snapped windows stop below it (#28).
     pub reserve: bool,
@@ -193,7 +195,19 @@ impl Default for IslandCfg {
             solid: false,
             music_line: false,
             music_title: true,
+            speed: BarSpeed::Normal,
             reserve: false,
+        }
+    }
+}
+
+impl IslandCfg {
+    /// How long it takes to open and close next to the usual. Its springs are
+    /// slower than the dock's, so quick takes more off: about as in 0.1.0.
+    pub fn pace(&self) -> f32 {
+        match self.speed {
+            BarSpeed::Quick => 0.25,
+            s => s.pace(),
         }
     }
 }
@@ -559,7 +573,8 @@ pub enum StartLogo {
     Windows,
 }
 
-/// How fast the dock moves: its springs, fades and growing icons.
+/// How fast the dock moves (its springs, fades and growing icons), or the
+/// island opens and closes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum BarSpeed {
@@ -1072,6 +1087,15 @@ mod tests {
         assert!(parse("[music]
 tint = true
 ").unwrap().music.tint);
+    }
+
+    #[test]
+    fn the_islands_speed_is_its_own() {
+        assert_eq!(IslandCfg::default().pace(), 1.0);
+        let c = parse("[island]\nspeed = \"quick\"").unwrap();
+        assert!(c.island.pace() < BarSpeed::Quick.pace());
+        assert_eq!(c.taskbar.speed, BarSpeed::Normal);
+        assert!(parse("[island]\nspeed = \"calm\"").unwrap().island.pace() > 1.0);
     }
 
     #[test]
