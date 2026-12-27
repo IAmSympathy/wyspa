@@ -121,7 +121,7 @@ impl PanelId {
             PanelId::Shelf => '\u{E7B8}',
             PanelId::TaskMgr => '\u{E9D9}',
             PanelId::Terminal => '\u{E756}',
-            PanelId::ScreenTime => '\u{E823}',
+            PanelId::ScreenTime => '\u{F182}',
             PanelId::Clipboard => '\u{E77F}',
             PanelId::Notifications => '\u{EA8F}',
             PanelId::Controls => '\u{E713}',
@@ -254,6 +254,13 @@ mod tests {
     fn reordering_leaves_tabs_not_shown_in_place() {
         let names = ["music", "controls", "notes"].map(String::from);
         assert_eq!(reordered(&names, &[PanelId::Notes, PanelId::Music]), ["notes", "controls", "music"]);
+    }
+
+    #[test]
+    fn every_tab_has_an_icon_of_its_own() {
+        let order = panel_order(&crate::config::Config::default().panels);
+        let icons: std::collections::HashSet<char> = order.iter().map(|id| id.glyph()).collect();
+        assert_eq!(icons.len(), order.len());
     }
 
     #[test]
