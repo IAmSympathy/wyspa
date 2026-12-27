@@ -392,10 +392,38 @@ impl Default for ClipboardCfg {
     }
 }
 
+/// How the Notifications tab lists what it holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum NotifSort {
+    /// One list, newest first.
+    #[default]
+    Date,
+    /// Under each app's name.
+    App,
+}
+
+impl NotifSort {
+    pub fn name(self) -> &'static str {
+        match self {
+            NotifSort::Date => "date",
+            NotifSort::App => "app",
+        }
+    }
+
+    pub fn other(self) -> Self {
+        match self {
+            NotifSort::Date => NotifSort::App,
+            NotifSort::App => NotifSort::Date,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct NotificationsCfg {
     pub enabled: bool,
+    pub sort: NotifSort,
     pub muted_apps: Vec<String>,
     /// Pops up also for apps whose banners are off in Windows, so they
     /// show only on the island (#24).
@@ -404,7 +432,7 @@ pub struct NotificationsCfg {
 
 impl Default for NotificationsCfg {
     fn default() -> Self {
-        Self { enabled: true, muted_apps: Vec::new(), without_banners: false }
+        Self { enabled: true, sort: NotifSort::Date, muted_apps: Vec::new(), without_banners: false }
     }
 }
 
@@ -941,6 +969,16 @@ impl ConfigHolder {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn notifications_are_by_date_unless_the_config_says_otherwise() {
+        assert_eq!(parse("").unwrap().notifications.sort, NotifSort::Date);
+        for sort in [NotifSort::Date, NotifSort::App] {
+            let text = format!("[notifications]\nsort = \"{}\"\n", sort.name());
+            assert_eq!(parse(&text).unwrap().notifications.sort, sort);
+            assert_ne!(sort.other(), sort);
+        }
+    }
 
     #[test]
     fn taskbar_defaults_off_48_all_monitors_not_imported() {

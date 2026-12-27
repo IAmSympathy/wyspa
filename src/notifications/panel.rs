@@ -1,5 +1,5 @@
-//! The Notifications tab: what Windows' notification centre holds, grouped
-//! by app. Click opens the app, × dismisses (in Windows too).
+//! The Notifications tab: what Windows' notification centre holds, by
+//! date or grouped by app. Click opens the app, × dismisses (in Windows too).
 
 use std::collections::{HashMap, HashSet};
 
@@ -11,7 +11,7 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use super::listener::{Listener, has_package_identity};
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
 use crate::clipboard::panel::relative_time;
-use crate::config::Rgba;
+use crate::config::{NotifSort, Rgba};
 use crate::events::AppEvent;
 use crate::i18n::tr;
 use crate::layout::RectF;
@@ -32,12 +32,19 @@ const GLYPH_BELL: char = '\u{EA8F}';
 const GLYPH_CLOSE: char = '\u{E711}';
 const GLYPH_DOT: char = '\u{E91F}';
 const GLYPH_MUTE: char = '\u{E7ED}';
+const GLYPH_SORT: char = '\u{E8CB}';
+const GLYPH_BY_DATE: char = '\u{E823}';
+const GLYPH_BY_APP: char = '\u{E71D}';
+/// The button that changes the sort: the arrows and the sort in use.
+const SORT_W: f32 = 46.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum NotifAction {
     Open(u32),
     Dismiss(u32),
     DismissAll,
+    /// List them the other way: by date or by app.
+    SwitchSort,
     /// Never pop up this item's app again.
     Mute(u32),
     /// Get the identity Windows asks for.
@@ -66,9 +73,9 @@ pub fn new_popups<'a>(known: &HashSet<u32>, items: &'a [NotifItem], muted: &[Str
     items.iter().filter(|i| !known.contains(&i.id) && !is_muted(&i.app, muted) && banner(i)).collect()
 }
 
-/// Total height of the grouped list.
-pub fn list_height(groups: &[(String, Vec<&NotifItem>)]) -> f32 {
-    groups.iter().map(|(_, v)| GROUP_H + v.len() as f32 * (ITEM_H + GAP)).sum()
+/// Total height of the list, with its headings.
+pub fn list_height(groups: &[(Option<String>, Vec<&NotifItem>)]) -> f32 {
+    groups.iter().map(|(app, v)| if app.is_some() { GROUP_H } else { 0.0 } + v.len() as f32 * (ITEM_H + GAP)).sum()
 }
 
 /// The sending app's picture in a notification's row (DIP).
@@ -83,6 +90,7 @@ pub struct NotifPanel {
     primed: bool,
     unread: bool,
     is_open: bool,
+    sort: NotifSort,
     scroll: f32,
     clear_armed: Option<u64>,
     popups: Vec<PopupKind>,
@@ -101,6 +109,7 @@ impl NotifPanel {
             primed: false,
             unread: false,
             is_open: false,
+            sort: NotifSort::default(),
             scroll: 0.0,
             clear_armed: None,
             popups: Vec::new(),
@@ -164,6 +173,15 @@ impl NotifPanel {
         p.round_rect(b, r.h / 2.0, bg);
         p.text(label, b, &st);
         hits.push(HitRegion { rect: b, action: Action::Notif(NotifAction::DismissAll), drag: false });
+        let s = RectF { x: b.x - 6.0 - SORT_W, w: SORT_W, ..r };
+        p.round_rect(s, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x14));
+        let by = match self.sort {
+            NotifSort::Date => GLYPH_BY_DATE,
+            NotifSort::App => GLYPH_BY_APP,
+        };
+        p.icon(GLYPH_SORT, RectF { x: s.x + 5.0, w: 18.0, ..s }, 11.0, theme.subtext);
+        p.icon(by, RectF { x: s.x + 23.0, w: 18.0, ..s }, 12.0, theme.text);
+        hits.push(HitRegion { rect: s, action: Action::Notif(NotifAction::SwitchSort), drag: false });
     }
 
     fn draw_item(&self, p: &mut Painter, r: RectF, it: &NotifItem, now: i64, hits: &mut Vec<HitRegion>) {
@@ -182,7 +200,13 @@ impl NotifPanel {
         p.text(&it.title, RectF { x, y: r.y + 8.0, w, h: 18.0 }, &title);
         let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
         let line = it.body.lines().next().unwrap_or("");
-        p.text(line, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
+        // By date no heading names the app.
+        let named = match self.sort {
+            NotifSort::Date if line.is_empty() => it.app.clone(),
+            NotifSort::Date => format!("{} · {line}", it.app),
+            NotifSort::App => line.to_string(),
+        };
+        p.text(&named, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
         let age = TextStyle { size: 11.0, color: theme.subtext, align: Align::Right, ..TextStyle::default() };
         p.text(&relative_time(now, it.at_ms), RectF { x: r.x + r.w - 94.0, y: r.y + 8.0, w: 30.0, h: 18.0 }, &age);
         let mute = RectF { x: r.x + r.w - 58.0, y: r.y + 4.0, w: 26.0, h: 26.0 };
@@ -199,8 +223,9 @@ impl Panel for NotifPanel {
         PanelId::Notifications
     }
 
-    fn on_open(&mut self, _ctx: &mut Ctx) {
+    fn on_open(&mut self, ctx: &mut Ctx) {
         self.is_open = true;
+        self.sort = ctx.cfg.notifications.sort;
         self.unread = false;
     }
 
@@ -232,7 +257,7 @@ impl Panel for NotifPanel {
             }
             Access::Waiting | Access::Allowed => {}
         }
-        let groups = self.store.grouped();
+        let groups = self.store.listed(self.sort);
         self.draw_head(p, RectF { h: HEAD_H, ..area }, self.store.items.len(), hits);
         let list = RectF { y: area.y + HEAD_H + 8.0, h: area.h - HEAD_H - 8.0, ..area };
         if groups.is_empty() {
@@ -244,9 +269,11 @@ impl Panel for NotifPanel {
         p.push_clip(list);
         let mut y = list.y - self.scroll;
         for (app, items) in &groups {
-            let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
-            p.text(app, RectF { x: list.x + 4.0, y, w: list.w - 8.0, h: GROUP_H }, &st);
-            y += GROUP_H;
+            if let Some(app) = app {
+                let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
+                p.text(app, RectF { x: list.x + 4.0, y, w: list.w - 8.0, h: GROUP_H }, &st);
+                y += GROUP_H;
+            }
             for it in items {
                 let r = RectF { x: list.x, y, w: list.w, h: ITEM_H };
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
@@ -284,6 +311,14 @@ impl Panel for NotifPanel {
                 let list = muted_with(&ctx.cfg.notifications.muted_apps, &app);
                 if let Err(e) = crate::settings::edit::save_key("notifications", "muted_apps", &crate::settings::edit::toml_array(&list)) {
                     crate::log::debug(&format!("mute failed: {e}"));
+                }
+            }
+            NotifAction::SwitchSort => {
+                self.sort = self.sort.other();
+                self.scroll = 0.0;
+                self.clear_armed = None;
+                if let Err(e) = crate::settings::edit::save_key("notifications", "sort", &crate::settings::edit::toml_string(self.sort.name())) {
+                    crate::log::debug(&format!("notification sort not saved: {e}"));
                 }
             }
             NotifAction::SetUp => {
@@ -388,8 +423,9 @@ mod tests {
     #[test]
     fn list_height_counts_headers_and_rows() {
         let (a, b) = (n(1, "A"), n(2, "A"));
-        let g = vec![("A".to_string(), vec![&a, &b])];
+        let g = vec![(Some("A".to_string()), vec![&a, &b])];
         assert_eq!(list_height(&g), GROUP_H + 2.0 * (ITEM_H + GAP));
+        assert_eq!(list_height(&[(None, vec![&a, &b])]), 2.0 * (ITEM_H + GAP));
     }
 
     #[test]
