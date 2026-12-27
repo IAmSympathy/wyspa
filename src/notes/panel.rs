@@ -266,6 +266,10 @@ impl Panel for NotesPanel {
         self.text.drag(x, y);
     }
 
+    fn over_text(&self, x: f32, y: f32) -> bool {
+        self.text.contains(x, y)
+    }
+
     fn on_hover(&mut self, x: f32, y: f32) {
         self.over_list = self.list.contains(x, y);
     }

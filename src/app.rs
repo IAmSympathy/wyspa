@@ -17,7 +17,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
     SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
     WM_LBUTTONUP,
-    WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_TIMER,
+    WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_SETCURSOR, WM_TIMER,
 };
 use windows::core::{HSTRING, Result, w};
 
@@ -44,7 +44,8 @@ use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
-use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
+use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
+use crate::ui::cursor::{self, Cursor};
 use crate::ui::painter::{Painter, TextCache, TextStyle, draw_on, draw_top};
 use crate::ui::tabs::{TAB_ROW_END, TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
@@ -1236,6 +1237,23 @@ impl App {
         (x as f32 / self.monitor.scale, y as f32 / self.monitor.scale)
     }
 
+    /// The mouse cursor for a client point (physical px).
+    fn cursor_at(&mut self, x: i32, y: i32) -> Cursor {
+        if self.size.is_popup() {
+            return Cursor::over(app_of_popup(self.popups.current(Self::now_ms())).is_some());
+        }
+        if self.size != SizeClass::Expanded {
+            return Cursor::Arrow;
+        }
+        let ((ox, oy), s) = (self.island_origin(), self.monitor.scale);
+        let (x, y) = ((x - ox) as f32 / s, (y - oy) as f32 / s);
+        match hit_test(&self.hits, x, y) {
+            Some(h) => cursor_of(&h.action),
+            None if self.panels[self.active].over_text(x, y) => Cursor::Text,
+            None => Cursor::Arrow,
+        }
+    }
+
     fn drag_to(&mut self, x: f32, done: bool) {
         let Some((r, base)) = &self.dragging else { return };
         let f = ((x - r.x) / r.w).clamp(0.0, 1.0);
@@ -1998,6 +2016,7 @@ impl App {
                 }
                 Some(LRESULT(0))
             }
+            WM_SETCURSOR => cursor::answer(self.hwnd(), lparam, |x, y| self.cursor_at(x, y)),
             WM_MOUSEMOVE if self.touch.is_some() => {
                 // A finger still down keeps the island open.
                 self.collapse_pending = false;
