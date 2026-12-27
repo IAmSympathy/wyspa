@@ -45,7 +45,7 @@ impl Stopwatch {
     pub fn laps(&self, now: u64) -> Vec<(usize, u64, u64)> {
         let open = (!self.laps.is_empty()).then(|| self.elapsed(now));
         let ends: Vec<u64> = self.laps.iter().copied().chain(open).collect();
-        let mut out: Vec<_> = ends.iter().enumerate().map(|(i, &end)| (i + 1, end - if i == 0 { 0 } else { ends[i - 1] }, end)).collect();
+        let mut out: Vec<_> = ends.iter().enumerate().map(|(i, &end)| (i + 1, end.saturating_sub(if i == 0 { 0 } else { ends[i - 1] }), end)).collect();
         out.reverse();
         out
     }

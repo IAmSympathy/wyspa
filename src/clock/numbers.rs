@@ -129,7 +129,7 @@ impl Numbers {
             self.areas.push(col);
             let digits = RectF { y: y + ARROW_H, h: DIGITS_H, ..col };
             if keys && i == self.picked {
-                p.round_rect(digits, 8.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x40));
+                p.round_rect(digits, 6.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x40));
             }
             p.text(&format!("{:02}", c.shown()), digits, &big);
             hits.push(HitRegion { rect: digits, action: Action::Clock(ClockAction::Pick(i)), drag: false });

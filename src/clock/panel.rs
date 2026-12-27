@@ -13,6 +13,7 @@ use super::world::{self, City, Outside};
 use super::{Kept, News, ring};
 use crate::calendar::remind::{self, when_text};
 use crate::calendar::words::DAY_MIN;
+use crate::clipboard::panel::{clear_confirmed, tick_ms};
 use crate::config::{Rgba, TempUnit, data_dir};
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
@@ -34,6 +35,8 @@ const RAIL_W: f32 = 124.0;
 const GAP: f32 = 10.0;
 const RAIL_GAP: f32 = 6.0;
 const RADIUS: f32 = 8.0;
+/// The corners of buttons, fields and the page chosen; a card's are `RADIUS`.
+const CORNER: f32 = 6.0;
 const PAD: f32 = 12.0;
 const HEAD_H: f32 = 30.0;
 const ROW_H: f32 = 44.0;
@@ -49,7 +52,6 @@ const STOPWATCH_MS: u32 = 50;
 /// Lengths to pick for the timer, in minutes.
 const PRESETS: [u32; 5] = [1, 5, 10, 15, 30];
 const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
-const INK: Rgba = Rgba(0x10, 0x10, 0x12, 0xFF);
 
 const GLYPH_ALARM: char = '\u{EA8F}';
 const GLYPH_ADD: char = '\u{E710}';
@@ -160,6 +162,8 @@ pub struct ClockPanel {
     list: RectF,
     pointer: (f32, f32),
     popups: Vec<PopupKind>,
+    /// What was clicked once, to be taken away by a second click soon after.
+    asked_sure: Option<(ClockAction, u64)>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -178,10 +182,44 @@ fn hit(hits: &mut Vec<HitRegion>, rect: RectF, a: ClockAction) {
     hits.push(HitRegion { rect, action: Action::Clock(a), drag: false });
 }
 
+/// Dark on a light colour, white on a dark one: what reads on `c`.
+fn ink_on(c: Rgba) -> Rgba {
+    let lum = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
+    if lum >= 140.0 { Rgba(0x10, 0x10, 0x12, 0xFF) } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
+}
+
+/// `c` filled at `fill`, with a hairline at `line` around it.
+fn control(p: &mut Painter, r: RectF, c: Rgba, fill: u8, line: u8) {
+    p.round_rect(r, CORNER, faint(c, fill));
+    p.round_rect_stroke(r, CORNER, 1.0, faint(c, line));
+}
+
+fn quiet_button(p: &mut Painter, r: RectF) {
+    let c = p.theme.text;
+    control(p, r, c, 0x0F, 0x14);
+}
+
+/// A box to write in, brighter while it is written in.
+fn field_box(p: &mut Painter, r: RectF, active: bool) {
+    let c = p.theme.text;
+    if active { control(p, r, c, 0x1C, 0x40) } else { quiet_button(p, r) }
+}
+
+/// A red button: it takes something away, or asks whether to.
+fn danger_button(p: &mut Painter, r: RectF, word: &str) {
+    control(p, r, DANGER, 0x26, 0x66);
+    p.text(word, RectF { x: r.x + 6.0, w: r.w - 12.0, ..r }, &centred(style(12.0, 600, DANGER)));
+}
+
 /// A button with a word; `strong` in the accent colour.
 fn word_button(p: &mut Painter, r: RectF, word: &str, strong: bool, a: ClockAction, hits: &mut Vec<HitRegion>) {
-    let (back, ink) = if strong { (p.theme.accent, INK) } else { (faint(p.theme.text, 0x1C), p.theme.text) };
-    p.round_rect(r, r.h / 2.0, back);
+    let ink = if strong { ink_on(p.theme.accent) } else { p.theme.text };
+    if strong {
+        let accent = p.theme.accent;
+        p.round_rect(r, CORNER, accent);
+    } else {
+        quiet_button(p, r);
+    }
     p.text(word, RectF { x: r.x + 6.0, w: r.w - 12.0, ..r }, &centred(style(12.0, 600, ink)));
     hit(hits, r, a);
 }
@@ -191,11 +229,11 @@ fn word_width(p: &Painter, word: &str, most: f32) -> f32 {
     (p.text_width(word, &style(12.0, 600, p.theme.text)).ceil() + 28.0).clamp(64.0, most.max(64.0))
 }
 
-/// A round button with an icon.
-fn round_button(p: &mut Painter, (cx, cy): (f32, f32), glyph: char, a: ClockAction, hits: &mut Vec<HitRegion>) {
+/// A button with an icon.
+fn icon_button(p: &mut Painter, (cx, cy): (f32, f32), glyph: char, a: ClockAction, hits: &mut Vec<HitRegion>) {
     let r = RectF { x: cx - 18.0, y: cy - 18.0, w: 36.0, h: 36.0 };
-    let (back, ink) = (faint(p.theme.text, 0x1C), p.theme.text);
-    p.round_rect(r, 18.0, back);
+    let ink = p.theme.text;
+    quiet_button(p, r);
     p.icon(glyph, r, 14.0, ink);
     hit(hits, r, a);
 }
@@ -230,7 +268,13 @@ impl ClockPanel {
         }
     }
 
+    /// Whether the button of `a` shows its question.
+    fn asks(&self, a: &ClockAction) -> bool {
+        self.asked_sure.as_ref().is_some_and(|(of, at)| of == a && clear_confirmed(Some(*at), tick_ms()))
+    }
+
     fn show(&mut self, page: Page) {
+        self.asked_sure = None;
         self.stop_typing();
         self.page = page;
         self.scroll = 0.0;
@@ -409,7 +453,7 @@ impl ClockPanel {
             let b = RectF { y: r.y + i as f32 * (h + RAIL_GAP), h, ..r };
             let chosen = page == self.page;
             if chosen {
-                p.round_rect(b, RADIUS, faint(theme.text, 0x1C));
+                control(p, b, theme.text, 0x16, 0x14);
             }
             p.icon(glyph, RectF { x: b.x + 8.0, w: 20.0, ..b }, 14.0, if chosen { theme.accent } else { theme.subtext });
             p.text(tr(name), RectF { x: b.x + 34.0, w: b.w - 38.0, ..b }, &style(12.0, if chosen { 600 } else { 400 }, if chosen { theme.text } else { theme.subtext }));
@@ -467,7 +511,7 @@ impl ClockPanel {
             hit(hits, seen, ClockAction::Edit(a.id));
             let sw = RectF { x: row.x + row.w - PAD - 36.0, y: row.y + (row.h - 20.0) / 2.0, w: 36.0, h: 20.0 };
             p.round_rect(sw, 10.0, if on { theme.accent } else { faint(theme.text, 0x30) });
-            p.circle(if on { sw.x + 26.0 } else { sw.x + 10.0 }, sw.y + 10.0, 7.0, if on { INK } else { theme.text });
+            p.circle(if on { sw.x + 26.0 } else { sw.x + 10.0 }, sw.y + 10.0, 7.0, if on { ink_on(theme.accent) } else { theme.text });
             hit(hits, RectF { x: sw.x - 8.0, w: sw.w + 8.0 + PAD, ..seen }, ClockAction::Switch(a.id));
         }
         p.pop_clip();
@@ -476,6 +520,7 @@ impl ClockPanel {
     fn draw_draft(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let (keys, naming) = (self.typing == Typing::Numbers && self.field.active(), self.typing == Typing::Name && self.field.active());
+        let sure = self.asks(&ClockAction::Delete);
         let Some(d) = &mut self.draft else { return };
         p.card(r, RADIUS);
         let r = r.inset(PAD);
@@ -483,7 +528,7 @@ impl ClockPanel {
         let mut x = r.x + d.time.width() + 6.0;
         if half_days() {
             let b = RectF { x, y: r.y - 4.0 + (numbers::HEIGHT - 26.0) / 2.0, w: 38.0, h: 26.0 };
-            p.round_rect(b, 8.0, faint(theme.text, 0x1C));
+            quiet_button(p, b);
             p.text(if d.time.total() >= 12 * 60 { "PM" } else { "AM" }, b, &centred(style(12.0, 600, theme.text)));
             hit(hits, b, ClockAction::OtherHalf);
             x += b.w + 6.0;
@@ -499,13 +544,13 @@ impl ClockPanel {
             // The first letter, or both of a name that has two ("Mo").
             let name: String = day_name(w, "ddd").chars().take(2).collect();
             let cell = RectF { x: cx - step / 2.0, y: cy - 13.0, w: step, h: 26.0 };
-            p.text(&name, cell, &centred(style(10.5, 600, if chosen { INK } else { theme.text })));
+            p.text(&name, cell, &centred(style(10.5, 600, if chosen { ink_on(theme.accent) } else { theme.text })));
             hit(hits, cell, ClockAction::Day(w));
         }
         p.text(&days_text(d.days), RectF { x: left, y: r.y + 42.0, w: 7.0 * step, h: 18.0 }, &centred(style(11.5, 400, theme.subtext)));
 
         let f = RectF { y: r.y + 82.0, h: BUTTON_H, ..r };
-        p.round_rect(f, f.h / 2.0, faint(theme.text, if naming { 0x2C } else { 0x1C }));
+        field_box(p, f, naming);
         let inner = RectF { x: f.x + 14.0, w: f.w - 28.0, ..f };
         if naming {
             self.field.draw(p, inner, "", 12.5);
@@ -525,10 +570,14 @@ impl ClockPanel {
             right -= w + 8.0;
         }
         if d.id.is_some() {
-            let word = tr("Delete");
+            let word = if sure { tr("Delete it?") } else { tr("Delete") };
             let b = RectF { x: r.x, y, w: word_width(p, word, third), h: BUTTON_H };
-            p.round_rect(b, b.h / 2.0, faint(DANGER, 0x30));
-            p.text(word, RectF { x: b.x + 6.0, w: b.w - 12.0, ..b }, &centred(style(12.0, 600, DANGER)));
+            if sure {
+                danger_button(p, b, word);
+            } else {
+                quiet_button(p, b);
+                p.text(word, RectF { x: b.x + 6.0, w: b.w - 12.0, ..b }, &centred(style(12.0, 600, DANGER)));
+            }
             hit(hits, b, ClockAction::Delete);
         }
     }
@@ -564,7 +613,7 @@ impl ClockPanel {
         p.text(&day_text(), RectF { x: r.x + time_w + 12.0, y: r.y + 3.0, w: r.w - time_w - field_w - 20.0, h: HEAD_H - 3.0 }, &style(12.0, 400, theme.subtext));
         let f = RectF { x: r.x + r.w - field_w, w: field_w, h: BUTTON_H, ..r };
         let typing = self.typing == Typing::City && self.field.active();
-        p.round_rect(f, f.h / 2.0, faint(theme.text, if typing { 0x2C } else { 0x1C }));
+        field_box(p, f, typing);
         p.icon(GLYPH_ADD, RectF { x: f.x + 10.0, w: 14.0, ..f }, 10.0, theme.accent);
         let inner = RectF { x: f.x + 30.0, w: f.w - 42.0, ..f };
         if typing {
@@ -612,11 +661,22 @@ impl ClockPanel {
             let c = &self.cities[i];
             p.card(row, RADIUS);
             let remove = RectF { x: row.x + row.w - 28.0, w: 24.0, ..row };
-            p.icon(GLYPH_REMOVE, remove, 9.0, theme.subtext);
-            hit(hits, RectF { y: seen.y, h: seen.h, ..remove }, ClockAction::RemoveCity(i));
+            let sure = self.asks(&ClockAction::RemoveCity(i));
+            // The question takes the place of the time.
+            let b = if sure {
+                let word = tr("Delete it?");
+                let w = word_width(p, word, 108.0);
+                let b = RectF { x: row.x + row.w - 8.0 - w, y: row.y + (row.h - BUTTON_H) / 2.0, w, h: BUTTON_H };
+                danger_button(p, b, word);
+                b
+            } else {
+                p.icon(GLYPH_REMOVE, remove, 9.0, theme.subtext);
+                remove
+            };
+            hit(hits, RectF { y: seen.y, h: seen.h, ..b }, ClockAction::RemoveCity(i));
             let time = RectF { x: remove.x - 86.0, w: 84.0, ..row };
             let there = world::time_in(&c.zone, now);
-            if let Some((t, _)) = there {
+            if let Some((t, _)) = there.filter(|_| !sure) {
                 p.text(&time_of(world::minute_of_day(t)), time, &TextStyle { align: Align::Right, ..style(15.5, 600, theme.text) });
             }
             let temp = RectF { x: time.x - 46.0, w: 46.0, ..row };
@@ -647,13 +707,13 @@ impl ClockPanel {
         let (cx, cy) = (left.x + left.w / 2.0, r.y + 112.0);
         let run = if self.stopwatch.runs() { GLYPH_PAUSE } else { GLYPH_PLAY };
         if self.stopwatch.is_blank() {
-            round_button(p, (cx, cy), run, ClockAction::StartOrStop, hits);
+            icon_button(p, (cx, cy), run, ClockAction::StartOrStop, hits);
             return;
         }
         let word = if self.stopwatch.runs() { tr("Lap") } else { tr("Reset") };
         let w = word_width(p, word, left.w - 46.0);
         let x = cx - (36.0 + 10.0 + w) / 2.0;
-        round_button(p, (x + 18.0, cy), run, ClockAction::StartOrStop, hits);
+        icon_button(p, (x + 18.0, cy), run, ClockAction::StartOrStop, hits);
         word_button(p, RectF { x: x + 46.0, y: cy - 18.0, w, h: 36.0 }, word, false, ClockAction::LapOrReset, hits);
         if laps.is_empty() {
             return;
@@ -696,12 +756,12 @@ impl ClockPanel {
             for m in PRESETS {
                 let word = trf("{} min", &[&m]);
                 let b = RectF { x, y, w: pw, h: BUTTON_H };
-                p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1C));
+                quiet_button(p, b);
                 p.text(&word, b, &centred(style(11.5, 600, theme.text)));
                 hit(hits, b, ClockAction::Length(m));
                 x += pw + gap;
             }
-            round_button(p, (r.x + r.w - 22.0, y + BUTTON_H / 2.0), GLYPH_PLAY, ClockAction::StartTimer, hits);
+            icon_button(p, (r.x + r.w - 22.0, y + BUTTON_H / 2.0), GLYPH_PLAY, ClockAction::StartTimer, hits);
             return;
         };
         let (cx, cy) = (r.x + r.w / 2.0 - 50.0, r.y + r.h / 2.0);
@@ -714,8 +774,8 @@ impl ClockPanel {
         p.text(&left_text(left), face, &TextStyle { mono: true, ..centred(style(if left > 3_600_000 { 19.0 } else { 25.0 }, 600, theme.text)) });
         let running = matches!(self.timer.state, State::Running { .. });
         let bx = cx + RING / 2.0 + 46.0;
-        round_button(p, (bx, cy - 24.0), if running { GLYPH_PAUSE } else { GLYPH_PLAY }, ClockAction::PauseOrGoOn, hits);
-        round_button(p, (bx, cy + 24.0), GLYPH_REMOVE, ClockAction::StopTimer, hits);
+        icon_button(p, (bx, cy - 24.0), if running { GLYPH_PAUSE } else { GLYPH_PLAY }, ClockAction::PauseOrGoOn, hits);
+        icon_button(p, (bx, cy + 24.0), GLYPH_REMOVE, ClockAction::StopTimer, hits);
     }
 
     // --- what is done
@@ -737,6 +797,13 @@ impl ClockPanel {
 
     /// The parts that need no window; false for the others.
     fn act(&mut self, a: &ClockAction, now: i64) -> bool {
+        // Nothing is taken away by a single click.
+        let sure = self.asks(a);
+        self.asked_sure = None;
+        if matches!(a, ClockAction::Delete | ClockAction::RemoveCity(_)) && !sure {
+            self.asked_sure = Some((a.clone(), tick_ms()));
+            return true;
+        }
         match a {
             ClockAction::Show(page) => self.show(*page),
             ClockAction::New => self.edit(None, now),
@@ -821,6 +888,7 @@ impl Panel for ClockPanel {
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.stop_typing();
         self.forget_search();
+        self.asked_sure = None;
         self.scroll = 0.0;
     }
 
@@ -1044,6 +1112,29 @@ mod tests {
     }
 
     #[test]
+    fn nothing_is_taken_away_by_a_single_click() {
+        let mut c = ClockPanel { cities: vec![city("Paris", "FR", "Europe/Paris"), city("Tokyo", "JP", "Asia/Tokyo")], ..ClockPanel::default() };
+        c.act(&ClockAction::RemoveCity(0), NOW);
+        assert!(c.cities.len() == 2 && c.asks(&ClockAction::RemoveCity(0)) && !c.asks(&ClockAction::RemoveCity(1)));
+        c.act(&ClockAction::RemoveCity(1), NOW);
+        assert_eq!(c.cities.len(), 2, "another one is asked about by itself");
+        c.act(&ClockAction::RemoveCity(1), NOW);
+        assert_eq!(c.cities.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Paris"]);
+        c.act(&ClockAction::RemoveCity(0), NOW);
+        c.asked_sure.as_mut().unwrap().1 = tick_ms().saturating_sub(60_000);
+        assert!(!c.asks(&ClockAction::RemoveCity(0)), "too late");
+
+        c.alarms.set(None, 7 * 60, 0, "", NOW);
+        c.act(&ClockAction::Edit(c.alarms.list[0].id), NOW);
+        c.act(&ClockAction::Delete, NOW);
+        c.act(&ClockAction::Day(0), NOW);
+        c.act(&ClockAction::Delete, NOW);
+        assert_eq!(c.alarms.list.len(), 1, "anything else takes the question back");
+        c.act(&ClockAction::Delete, NOW);
+        assert!(c.alarms.list.is_empty() && c.draft.is_none());
+    }
+
+    #[test]
     fn an_empty_timer_does_not_start() {
         let mut c = ClockPanel { length: Numbers::length(0), ..ClockPanel::default() };
         c.act(&ClockAction::StartTimer, NOW);
@@ -1069,6 +1160,8 @@ mod tests {
         shot("tab-clock", &mut c);
         c.edit(Some(c.alarms.list[0].id), now);
         shot("tab-clock-edit", &mut c);
+        c.act(&ClockAction::Delete, now);
+        shot("tab-clock-edit-sure", &mut c);
         c.draft = None;
         c.page = Page::World;
         c.cities = vec![city("Paris", "FR", "Europe/Paris"), city("New York", "US", "America/New_York"), city("Tokyo", "JP", "Asia/Tokyo")];
@@ -1076,6 +1169,8 @@ mod tests {
         let outside = |temp, sky, is_day| Outside { temp, sky, is_day };
         c.outside = c.cities.iter().cloned().zip([outside(7.0, Sky::Rain, false), outside(-3.0, Sky::Snow, true), outside(11.0, Sky::Clear, true)]).collect();
         shot("tab-clock-world", &mut c);
+        c.act(&ClockAction::RemoveCity(1), now);
+        shot("tab-clock-world-sure", &mut c);
         c.page = Page::Stopwatch;
         let t = now_ms().saturating_sub(100_000);
         c.stopwatch.start_or_stop(t);
