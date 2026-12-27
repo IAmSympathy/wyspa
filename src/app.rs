@@ -6,6 +6,7 @@
 //! `hover_delay_ms`. The open island takes mouse input normally.
 
 use std::sync::mpsc::Receiver;
+use std::time::Instant;
 
 use windows::Foundation::Numerics::Vector2;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, WPARAM};
@@ -23,7 +24,7 @@ use windows::core::{HSTRING, Result, w};
 use crate::i18n::{tr, trf};
 use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_GLASS, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
 };
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
@@ -38,13 +39,14 @@ use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
+use crate::render::frames::FrameClock;
 use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
-use crate::ui::painter::{Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, step_tab};
+use crate::ui::painter::{Painter, TextCache, TextStyle, draw_on, draw_top};
+use crate::ui::tabs::{TAB_ROW_END, TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Status};
 use crate::window::tray::{Tray, TrayCommand};
@@ -120,6 +122,8 @@ const WHEEL_NOTCH: i32 = 120;
 const FADE_OUT_MS: i64 = 90;
 const FADE_IN_MS: i64 = 160;
 const FADE_IN_DELAY_MS: i64 = 90;
+/// How far to the side a tab's panel comes in from (DIP).
+const PAGE_SLIDE: f32 = 28.0;
 
 pub struct App {
     pub cfg: ConfigHolder,
@@ -168,6 +172,8 @@ pub struct App {
     /// The wheel over the tabs (or sideways) going from tab to tab.
     tab_wheel: TabWheel,
     tab_slide: TabSlide,
+    /// Runs while the row of tabs moves.
+    frames: Option<FrameClock>,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -202,6 +208,11 @@ pub struct App {
     taskbar_created: u32,
     /// Single-instance mutex; released early on Restart.
     mutex: HANDLE,
+}
+
+/// The row of tabs, with the settings button, and the update button when there is one; returns the panel's area.
+fn draw_row(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, hits: &mut Vec<HitRegion>) -> RectF {
+    draw_tabs(p, full, order, active, open, matches!(update::status(), Status::Ready(_)), hits)
 }
 
 /// Corner radius (px), whether the top is flush with the screen edge, and
@@ -404,6 +415,7 @@ impl App {
             press: None,
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
+            frames: None,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -892,7 +904,7 @@ impl App {
         let full = RectF { x: sh, y: 0.0, w: cw - 2.0 * sh, h: ch };
         let size = self.size;
         let active = self.active;
-        let marker = self.tab_slide.frame(Self::now_ms());
+        let open = self.tab_slide.frame(Instant::now());
         let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         let popup_kind = self.popups.current(Self::now_ms()).cloned();
         let live = self.panels.iter().find_map(|p| p.live());
@@ -904,7 +916,7 @@ impl App {
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
-                    let area = draw_tabs(p, full, &order, order[active], marker, matches!(update::status(), Status::Ready(_)), &mut hits);
+                    let area = draw_row(p, full, &order, order[active], open, &mut hits);
                     panels[active].draw(p, area, &mut hits);
                 }
                 SizeClass::Slim => {
@@ -953,14 +965,44 @@ impl App {
         self.update_tick();
     }
 
-    /// Use the panel rate again as soon as the tab marker settles.
+    /// The next frame of the moving row of tabs; the panel below is left alone.
+    fn on_frame(&mut self) {
+        let Some(clock) = &self.frames else { return };
+        clock.taken();
+        if self.size != SizeClass::Expanded {
+            self.frames = None;
+            return;
+        }
+        let open = self.tab_slide.frame(Instant::now());
+        if open.is_none() {
+            self.frames = None;
+        }
+        let island = &self.cfg.current.island;
+        let (w, h) = island_size_dip(island, self.size);
+        let sh = crate::layout::shoulder_dip(island, self.size);
+        let full = RectF { x: sh, y: 0.0, w: w - 2.0 * sh, h };
+        let s = self.monitor.scale;
+        let top = ((w * s).ceil() as i32, self.row_px() as i32);
+        let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
+        let active = order[self.active];
+        let theme = self.cfg.current.active_theme();
+        // The places to click are those of the last `redraw`: where the tabs are going.
+        let res = draw_top(self.visual.content_surface(), top, &self.dev.dwrite, &self.text, theme, s, |p| {
+            draw_row(p, full, &order, active, open, &mut Vec::new());
+        });
+        if let Err(e) = res {
+            log::debug(&format!("tab frame failed: {e}"));
+        }
+    }
+
+    /// The height of the row of tabs on the open island (whole pixels).
+    fn row_px(&self) -> f32 {
+        (TAB_ROW_END * self.monitor.scale).ceil()
+    }
+
+    /// The open panel is redrawn as often as it asks for.
     fn update_tick(&self) {
-        let want = if self.size == SizeClass::Expanded {
-            let panel = self.panels[self.active].tick_ms();
-            if self.tab_slide.running() { Some(panel.unwrap_or(16).min(16)) } else { panel }
-        } else {
-            None
-        };
+        let want = if self.size == SizeClass::Expanded { self.panels[self.active].tick_ms() } else { None };
         unsafe {
             if let Some(ms) = want {
                 SetTimer(Some(self.hwnd()), TIMER_TICK, ms, None);
@@ -1115,12 +1157,24 @@ impl App {
             return;
         }
         self.with_active(|p, ctx| p.on_close(ctx));
-        if !matches!(self.tab_drag, Some((_, _, true))) {
-            self.tab_slide.start(self.active, idx, Self::now_ms());
-        }
-        self.active = idx;
+        let old = std::mem::replace(&mut self.active, idx);
         self.with_active(|p, ctx| p.on_open(ctx));
+        // After `on_open`, which may take a while: nothing moves until the new panel can be drawn.
+        if self.size == SizeClass::Expanded {
+            if !matches!(self.tab_drag, Some((_, _, true))) {
+                self.tab_slide.start(old, idx, self.panels.len(), Instant::now());
+            }
+            let by = (PAGE_SLIDE * self.monitor.scale).round();
+            if let Err(e) = self.visual.turn_page(&self.dev, self.row_px(), if idx > old { by } else { -by }) {
+                log::debug(&format!("page turn failed: {e}"));
+            }
+        }
         self.redraw();
+        let now = Instant::now();
+        self.tab_slide.begin(now);
+        if self.tab_slide.frame(now).is_some() && self.frames.is_none() {
+            self.frames = Some(FrameClock::start(self.hwnd()));
+        }
     }
 
     /// Moves the pressed tab to the place under the pointer.
@@ -1741,6 +1795,10 @@ impl App {
             WM_APP_GLASS => {
                 self.visual.set_glass(wparam.0 != 0);
                 self.set_island_theme();
+                Some(LRESULT(0))
+            }
+            WM_APP_FRAME => {
+                self.on_frame();
                 Some(LRESULT(0))
             }
             WM_APP_ANIM_DONE => {

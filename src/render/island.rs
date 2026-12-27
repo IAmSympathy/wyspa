@@ -8,6 +8,7 @@
 //!     ├── hl_layer (ContainerVisual, pinned to the window like content)
 //!     │   └── hl   (SpriteVisual: rounded hover highlight; taskbar)
 //!     └── content  (SpriteVisual: D2D drawing surface)
+//!         └── back, front, row (once a page was turned: see `Pages`)
 //! └── shoulders (two corner pieces for the hanging notch; see shoulder.rs)
 //! ```
 //!
@@ -20,7 +21,7 @@ use windows::UI::Color;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{
     AnimationIterationBehavior, CompositionBatchTypes, CompositionBrush, CompositionDrawingSurface, CompositionPropertySet, CompositionRoundedRectangleGeometry,
-    CompositionStretch, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
+    CompositionStretch, CompositionSurfaceBrush, Compositor, ContainerVisual, SpriteVisual, Vector2KeyFrameAnimation, Vector3KeyFrameAnimation,
 };
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
@@ -37,6 +38,24 @@ use crate::render::shoulder::{Edge, Shoulders, body_clip};
 const SPRING_DAMPING: f32 = 0.82;
 const SPRING_PERIOD_100NS: i64 = 450_000; // 45 ms
 
+/// The content in parts, so that the lower one can be turned like a page: the
+/// new one slides in while the one before slides out. The compositor moves
+/// them, so they stay smooth however long a panel takes to open.
+struct Pages {
+    /// Shows `IslandVisual::surface` below the row; `back` the page before.
+    front: SpriteVisual,
+    back: SpriteVisual,
+    /// The top of `IslandVisual::surface`, which stays where it is.
+    row: SpriteVisual,
+    /// The page before is on this one; the next page is drawn on it.
+    spare: CompositionDrawingSurface,
+}
+
+/// A page's way in, and the fades of the old and the new one.
+const PAGE_SLIDE_MS: i64 = 280;
+const PAGE_OUT_MS: i64 = 110;
+const PAGE_IN_MS: i64 = 200;
+
 pub struct IslandVisual {
     _target: DesktopWindowTarget,
     root: ContainerVisual,
@@ -50,6 +69,7 @@ pub struct IslandVisual {
     hl_geo: CompositionRoundedRectangleGeometry,
     hl_on: bool,
     surface: CompositionDrawingSurface,
+    pages: Option<Pages>,
     /// Equaliser bars shown on the closed island while music plays; animated
     /// by the compositor so the app does no per-frame work.
     bars: ContainerVisual,
@@ -229,6 +249,7 @@ impl IslandVisual {
             hl_geo,
             hl_on: false,
             surface,
+            pages: None,
             bars,
             bar_sprites: Vec::new(),
             bars_on: false,
@@ -515,12 +536,74 @@ impl IslandVisual {
     /// Resizes the content drawing surface (physical pixels) and the visual showing it.
     pub fn resize_content(&mut self, dev: &RenderDevice, w: f32, h: f32) -> Result<()> {
         self.surface = dev.create_surface(w, h)?;
-        let brush = self.dev_compositor.CreateSurfaceBrushWithSurface(&self.surface)?;
+        if self.pages.take().is_some() {
+            self.content.Children()?.RemoveAll()?;
+        }
+        self.content.SetBrush(&self.brush_of(&self.surface)?)?;
+        self.content.SetSize(Vector2 { x: w, y: h })
+    }
+
+    fn brush_of(&self, surface: &CompositionDrawingSurface) -> Result<CompositionSurfaceBrush> {
+        let brush = self.dev_compositor.CreateSurfaceBrushWithSurface(surface)?;
         brush.SetStretch(CompositionStretch::None)?;
         brush.SetHorizontalAlignmentRatio(0.0)?;
         brush.SetVerticalAlignmentRatio(0.0)?;
-        self.content.SetBrush(&brush)?;
-        self.content.SetSize(Vector2 { x: w, y: h })
+        Ok(brush)
+    }
+
+    /// Splits the content `row` px from its top.
+    fn split(&self, dev: &RenderDevice, row: f32) -> Result<Pages> {
+        let c = &self.dev_compositor;
+        let size = self.content.Size()?;
+        let part = |from: f32, to: f32| -> Result<SpriteVisual> {
+            let v = c.CreateSpriteVisual()?;
+            v.SetSize(size)?;
+            v.SetClip(&c.CreateInsetClipWithInsets(0.0, from, 0.0, size.y - to)?)?;
+            Ok(v)
+        };
+        let pages = Pages { front: part(row, size.y)?, back: part(row, size.y)?, row: part(0.0, row)?, spare: dev.create_surface(size.x, size.y)? };
+        pages.front.SetBrush(&self.brush_of(&self.surface)?)?;
+        pages.back.SetBrush(&self.brush_of(&pages.spare)?)?;
+        let kids = self.content.Children()?;
+        for v in [&pages.back, &pages.front, &pages.row] {
+            kids.InsertAtTop(v)?;
+        }
+        self.content.SetBrush(None::<&CompositionBrush>)?;
+        Ok(pages)
+    }
+
+    /// Turns to a new page below the first `row` px of the content: it comes
+    /// in from `by` px to the side while the one before leaves the other way.
+    /// The whole content must be drawn right after, before the next message:
+    /// `content_surface` is another one now.
+    pub fn turn_page(&mut self, dev: &RenderDevice, row: f32, by: f32) -> Result<()> {
+        let mut pages = match self.pages.take() {
+            Some(p) => p,
+            None => self.split(dev, row)?,
+        };
+        std::mem::swap(&mut pages.front, &mut pages.back);
+        std::mem::swap(&mut self.surface, &mut pages.spare);
+        let pages = self.pages.insert(pages);
+        let c = &self.dev_compositor;
+        pages.row.SetBrush(&pages.front.Brush()?)?;
+
+        let ease = c.CreateCubicBezierEasingFunction(Vector2 { x: 0.1, y: 0.9 }, Vector2 { x: 0.2, y: 1.0 })?;
+        let slide = |from: Option<f32>, to: f32| -> Result<Vector3KeyFrameAnimation> {
+            let a = c.CreateVector3KeyFrameAnimation()?;
+            if let Some(x) = from {
+                a.InsertKeyFrame(0.0, Vector3 { x, y: 0.0, z: 0.0 })?;
+            }
+            a.InsertKeyFrameWithEasingFunction(1.0, Vector3 { x: to, y: 0.0, z: 0.0 }, &ease)?;
+            a.SetDuration(TimeSpan { duration: PAGE_SLIDE_MS * 10_000 })?;
+            Ok(a)
+        };
+        // Without a first frame, a page that was still coming in turns back from where it is.
+        pages.back.StartAnimation(&HSTRING::from("Offset"), &slide(None, -by)?)?;
+        pages.back.StartAnimation(&HSTRING::from("Opacity"), &fade(c, 1.0, 0.0, PAGE_OUT_MS)?)?;
+        let appear = fade(c, 1.0, 1.0, PAGE_IN_MS)?;
+        appear.InsertKeyFrame(0.0, 0.0)?;
+        pages.front.StartAnimation(&HSTRING::from("Offset"), &slide(Some(by), 0.0)?)?;
+        pages.front.StartAnimation(&HSTRING::from("Opacity"), &appear)
     }
 
     pub fn content_surface(&self) -> &CompositionDrawingSurface {

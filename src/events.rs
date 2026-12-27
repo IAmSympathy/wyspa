@@ -42,6 +42,8 @@ pub const WM_APP_NET: u32 = WM_APP + 14;
 
 /// HyperGlass came behind the notch (1 in wParam) or went (0).
 pub const WM_APP_GLASS: u32 = WM_APP + 15;
+/// The screen refreshed while something moves (`render::frames`).
+pub const WM_APP_FRAME: u32 = WM_APP + 16;
 
 #[derive(Debug)]
 pub enum AppEvent {

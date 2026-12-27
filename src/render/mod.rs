@@ -1,4 +1,5 @@
 pub mod device;
+pub mod frames;
 pub mod hyper;
 pub mod image;
 pub mod island;
