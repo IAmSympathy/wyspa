@@ -8,10 +8,10 @@ use std::collections::HashMap;
 
 use windows::Foundation::Numerics::{Matrix3x2, Vector2};
 use windows::UI::Composition::CompositionDrawingSurface;
-use windows::Win32::Foundation::POINT;
+use windows::Win32::Foundation::{POINT, RECT};
 use windows::Win32::Graphics::Direct2D::Common::{D2D_RECT_F, D2D_SIZE_F, D2D1_COLOR_F};
 use windows::Win32::Graphics::Direct2D::{
-    D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
+    D2D1_ANTIALIAS_MODE_ALIASED, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
     D2D1_CAP_STYLE_ROUND, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, D2D1_ELLIPSE, D2D1_LINE_JOIN_ROUND, D2D1_ROUNDED_RECT,
     D2D1_STROKE_STYLE_PROPERTIES, ID2D1Bitmap1, ID2D1DeviceContext, ID2D1DeviceContext5, ID2D1SvgDocument, ID2D1LinearGradientBrush, ID2D1PathGeometry, ID2D1RenderTarget, ID2D1SolidColorBrush,
     D2D1_EXTEND_MODE_CLAMP, D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES,
@@ -127,15 +127,51 @@ pub fn draw_on<F: FnOnce(&mut Painter)>(
     scale: f32,
     f: F,
 ) -> Result<()> {
+    draw_part(surface, None, dwrite, cache, theme, scale, f)
+}
+
+/// Like `draw_on`, but only the `top` (width and height, px) of the surface is
+/// cleared and drawn; the rest of it stays as it is.
+pub fn draw_top<F: FnOnce(&mut Painter)>(
+    surface: &CompositionDrawingSurface,
+    top: (i32, i32),
+    dwrite: &IDWriteFactory,
+    cache: &TextCache,
+    theme: &Theme,
+    scale: f32,
+    f: F,
+) -> Result<()> {
+    let part = RECT { left: 0, top: 0, right: top.0, bottom: top.1 };
+    draw_part(surface, Some(part), dwrite, cache, theme, scale, f)
+}
+
+fn draw_part<F: FnOnce(&mut Painter)>(
+    surface: &CompositionDrawingSurface,
+    part: Option<RECT>,
+    dwrite: &IDWriteFactory,
+    cache: &TextCache,
+    theme: &Theme,
+    scale: f32,
+    f: F,
+) -> Result<()> {
     unsafe {
         let interop: ICompositionDrawingSurfaceInterop = surface.cast()?;
         let mut offset = POINT::default();
-        let ctx: ID2D1DeviceContext = interop.BeginDraw(None, &mut offset)?;
+        let ctx: ID2D1DeviceContext = interop.BeginDraw(part.as_ref().map(|r| r as *const RECT), &mut offset)?;
+        if let Some(r) = part {
+            // Whole pixels, so the edge is sharp and what is beyond it untouched.
+            place(&ctx, 1.0, offset);
+            let r = D2D_RECT_F { left: 0.0, top: 0.0, right: (r.right - r.left) as f32, bottom: (r.bottom - r.top) as f32 };
+            ctx.PushAxisAlignedClip(&r, D2D1_ANTIALIAS_MODE_ALIASED);
+        }
         place(&ctx, scale, offset);
         ctx.Clear(Some(&D2D1_COLOR_F::default()));
         let brush = ctx.CreateSolidColorBrush(&d2d_color(theme.text), None)?;
         let mut p = Painter { ctx, theme, dwrite, cache, brush };
         f(&mut p);
+        if part.is_some() {
+            p.ctx.PopAxisAlignedClip();
+        }
         interop.EndDraw()
     }
 }

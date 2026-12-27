@@ -48,6 +48,8 @@ pub const WM_APP_LEVELS: u32 = WM_APP + 16;
 pub const WM_APP_PULL: u32 = WM_APP + 17;
 /// The glass under a twin on another screen came or went.
 pub const WM_APP_TWINS: u32 = WM_APP + 18;
+/// The screen refreshed while something moves (`render::frames`).
+pub const WM_APP_FRAME: u32 = WM_APP + 19;
 
 #[derive(Debug)]
 pub enum AppEvent {
