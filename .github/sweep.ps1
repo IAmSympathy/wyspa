@@ -35,15 +35,16 @@ foreach ($tab in "notes","search","widgets","todo","controls") {
   $env:WYSPA_DATA = "$PWD\d-$tab"; mkdir $env:WYSPA_DATA | Out-Null
   "panels = [""$tab"", ""music""]`npanels_version = 3`n" | Set-Content "$env:WYSPA_DATA\config.toml"
   Start-Process $exe; Start-Sleep 5
-  $h = [W]::FindWindowW("WyspaIsland", $null)
+  $h = [W]::FindWindowW("WyspaIsland", [NullString]::Value)
   $r = New-Object W+R; [void][W]::GetWindowRect($h, [ref]$r)
+  "alive: $([bool](Get-Process wyspa -ErrorAction SilentlyContinue)) window: $h"
   "closed: $($r.l),$($r.t) $($r.r - $r.l)x$($r.b - $r.t)"
   $cx = [int](($r.l + $r.r) / 2)
   for ($k = 0; $k -lt 15; $k++) { [void][W]::SetCursorPos($cx + $k % 2, $r.t + 4); Start-Sleep -Milliseconds 100 }
   [W]::Map($tab, $h, 7, 12)
   if ($tab -eq "notes") {
     & $exe --settings; Start-Sleep 4
-    [W]::Map("settings", [W]::FindWindowW("WyspaIslandSettings", $null), 9, 16)
+    [W]::Map("settings", [W]::FindWindowW("WyspaIslandSettings", [NullString]::Value), 9, 16)
   }
   & $exe --quit; Start-Sleep 4
   Get-Process wyspa -ErrorAction SilentlyContinue | Stop-Process -Force
