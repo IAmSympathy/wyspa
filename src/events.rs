@@ -67,6 +67,8 @@ pub enum AppEvent {
     Weather { place: String, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
     /// The wait for this run of the timer is over.
     TimerEnded(u64),
+    /// For the Clock tab.
+    Clock(crate::clock::News),
     /// A reminder's time has come.
     ReminderDue,
     /// The followed calendars were fetched again.

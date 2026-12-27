@@ -142,7 +142,7 @@ Folder with 10,000 items or more	Dossier contenant 10 000 éléments ou plus
 Folder with {} items	Dossier contenant {} éléments
 Follow mouse	Suivre la souris
 Fonts	Polices
-For the weather in the Widgets tab	Pour la météo de l'onglet Widgets
+For the weather in the Widgets and Clock tabs	Pour la météo des onglets Widgets et Horloge
 Force end	Forcer l'arrêt
 Forest	Forêt
 Found 1 event in {} ✓	1 événement trouvé dans {} ✓
@@ -468,6 +468,36 @@ This needs Microsoft Office or LibreOffice	Microsoft Office ou LibreOffice est n
 Thunderstorm	Orage
 Time's up	Temps écoulé
 Timer	Minuteur
+Alarm	Alarme
+World clock	Fuseaux
+Stopwatch	Chronomètre
+Next alarm: {}	Prochaine alarme : {}
+No alarms yet	Aucune alarme
+All alarms are off	Toutes les alarmes sont désactivées
+Add alarm	Ajouter une alarme
+Snoozed until {}	En rappel jusqu'à {}
+Once	Une fois
+Every day	Tous les jours
+Weekdays	Du lundi au vendredi
+Weekends	Le week-end
+Alarm name	Nom de l'alarme
+Save	Enregistrer
+Delete	Supprimer
+Snooze {} min	Rappel dans {} min
+Stop	Arrêter
+Missed alarm	Alarme manquée
+Add a city	Ajouter une ville
+{} h ahead	{} h d'avance
+{} h behind	{} h de retard
+Same time as here	Même heure qu'ici
+Looking for it…	Recherche…
+Press Enter to look for it	Appuyez sur Entrée pour rechercher
+The time and temperature in other cities show here	L'heure et la température d'autres villes s'affichent ici
+Lap	Tour
+Reset	Réinitialiser
+Hours	Heures
+Minutes	Minutes
+Seconds	Secondes
 To drag out again anywhere	Pour les faire glisser à nouveau n'importe où
 To {}  ·  {}%	Vers {}  ·  {} %
 Today	Aujourd'hui

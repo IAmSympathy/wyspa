@@ -18,6 +18,7 @@ pub enum PanelId {
     Calendar,
     Todo,
     Notes,
+    Clock,
     Widgets,
     Wallpapers,
     Search,
@@ -39,6 +40,7 @@ impl PanelId {
             PanelId::Calendar => "calendar",
             PanelId::Todo => "todo",
             PanelId::Notes => "notes",
+            PanelId::Clock => "clock",
             PanelId::Widgets => "widgets",
             PanelId::Wallpapers => "wallpapers",
             PanelId::Search => "search",
@@ -60,6 +62,7 @@ impl PanelId {
             "calendar" => Some(PanelId::Calendar),
             "todo" => Some(PanelId::Todo),
             "notes" => Some(PanelId::Notes),
+            "clock" => Some(PanelId::Clock),
             "widgets" => Some(PanelId::Widgets),
             "wallpapers" => Some(PanelId::Wallpapers),
             "search" => Some(PanelId::Search),
@@ -83,6 +86,7 @@ impl PanelId {
             PanelId::Calendar => k!("Calendar"),
             PanelId::Todo => k!("Todo"),
             PanelId::Notes => k!("Notes"),
+            PanelId::Clock => k!("Clock"),
             PanelId::Widgets => k!("Widgets"),
             PanelId::Wallpapers => k!("Wallpapers"),
             PanelId::Search => k!("Search"),
@@ -105,6 +109,7 @@ impl PanelId {
             PanelId::Calendar => '\u{E787}',
             PanelId::Todo => '\u{E73A}',
             PanelId::Notes => '\u{E70B}',
+            PanelId::Clock => '\u{E917}',
             PanelId::Widgets => '\u{ECA5}',
             PanelId::Wallpapers => '\u{E91B}',
             PanelId::Search => '\u{E721}',
@@ -209,6 +214,10 @@ pub trait Panel {
     /// A countdown to show on the closed island while nothing plays.
     fn countdown(&self) -> Option<String> {
         None
+    }
+    /// An alarm or a timer of the panel rings until it is stopped there.
+    fn ringing(&self) -> bool {
+        false
     }
     /// Something live to show on the closed island (music playing).
     fn live(&self) -> Option<Live> {

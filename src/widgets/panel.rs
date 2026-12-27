@@ -7,7 +7,7 @@ use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::UI::WindowsAndMessaging::MB_ICONINFORMATION;
 
 use super::sky::{self, Sky};
-use super::timer::{self, State, Timer, left_text, now_ms};
+use super::timer::{self, MINUTE_MS, State, Timer, left_text, now_ms};
 use super::weather::{self, DAYS, DayAhead, Report, Trouble, degrees, degrees_unit};
 use crate::config::{Rgba, TempUnit, Theme};
 use crate::events::AppEvent;
@@ -82,7 +82,7 @@ fn button(p: &mut Painter, r: RectF, a: WidgetAction, hits: &mut Vec<HitRegion>)
 }
 
 /// Points round a circle from the top, clockwise, for `part` (0..=1) of it.
-fn arc(cx: f32, cy: f32, r: f32, part: f32) -> Vec<Vector2> {
+pub fn arc(cx: f32, cy: f32, r: f32, part: f32) -> Vec<Vector2> {
     const STEPS: f32 = 96.0;
     let n = (STEPS * part.clamp(0.0, 1.0)).ceil().max(1.0) as usize;
     (0..=n)
@@ -94,7 +94,7 @@ fn arc(cx: f32, cy: f32, r: f32, part: f32) -> Vec<Vector2> {
 }
 
 /// Whether to ask for the weather again on opening the tab.
-fn stale(asked: Option<u64>, failed: bool, now: u64) -> bool {
+pub fn stale(asked: Option<u64>, failed: bool, now: u64) -> bool {
     let keep = if failed { RETRY_MS } else { FRESH_MS };
     asked.is_none_or(|t| now.saturating_sub(t) >= keep)
 }
@@ -295,12 +295,12 @@ impl Panel for WidgetsPanel {
                 }
             }
             WidgetAction::Start(m) => {
-                self.timer = self.timer.start(*m, now_ms());
-                timer::wait(self.timer, ctx.tx.clone());
+                self.timer = self.timer.start(u64::from(*m) * MINUTE_MS, now_ms());
+                timer::wait(self.timer, ctx.tx.clone(), AppEvent::TimerEnded(self.timer.run));
             }
             WidgetAction::PauseOrGoOn => {
                 self.timer = self.timer.pause_or_go_on(now_ms());
-                timer::wait(self.timer, ctx.tx.clone());
+                timer::wait(self.timer, ctx.tx.clone(), AppEvent::TimerEnded(self.timer.run));
             }
             WidgetAction::Stop => self.timer = self.timer.stop(),
         }
@@ -323,7 +323,7 @@ impl Panel for WidgetsPanel {
             AppEvent::TimerEnded(run) => {
                 let Some(t) = self.timer.ended(*run) else { return false };
                 self.timer = t;
-                self.popups.push(PopupKind::Timer { minutes: t.minutes });
+                self.popups.push(PopupKind::Timer { minutes: (t.total / MINUTE_MS) as u32 });
                 unsafe {
                     let _ = MessageBeep(MB_ICONINFORMATION);
                 }

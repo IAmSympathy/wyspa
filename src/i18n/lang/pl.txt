@@ -153,7 +153,7 @@ Folder with {} items	Folder, elementów: {}
 Folders	Foldery
 Follow mouse	Podążaj za myszą
 Fonts	Czcionki
-For the weather in the Widgets tab	Do pogody w zakładce Widżety
+For the weather in the Widgets and Clock tabs	Do pogody w zakładkach Widżety i Zegar
 Force end	Wymuś zamknięcie
 Forest	Las
 Found 1 event in {} ✓	Znaleziono 1 wydarzenie w {} ✓
@@ -522,6 +522,36 @@ This needs Microsoft Office or LibreOffice	Do tego potrzebny jest Microsoft Offi
 Thunderstorm	Burza
 Time's up	Koniec czasu
 Timer	Minutnik
+Alarm	Budzik
+World clock	Zegar światowy
+Stopwatch	Stoper
+Next alarm: {}	Następny budzik: {}
+No alarms yet	Brak budzików
+All alarms are off	Wszystkie budziki są wyłączone
+Add alarm	Dodaj budzik
+Snoozed until {}	Drzemka do {}
+Once	Raz
+Every day	Codziennie
+Weekdays	Od poniedziałku do piątku
+Weekends	W weekendy
+Alarm name	Nazwa budzika
+Save	Zapisz
+Delete	Usuń
+Snooze {} min	Drzemka {} min
+Stop	Zatrzymaj
+Missed alarm	Pominięty budzik
+Add a city	Dodaj miasto
+{} h ahead	{} godz. do przodu
+{} h behind	{} godz. do tyłu
+Same time as here	Ta sama godzina co tutaj
+Looking for it…	Szukam…
+Press Enter to look for it	Naciśnij Enter, aby wyszukać
+The time and temperature in other cities show here	Tu pojawią się godzina i temperatura w innych miastach
+Lap	Okrążenie
+Reset	Wyzeruj
+Hours	Godziny
+Minutes	Minuty
+Seconds	Sekundy
 To drag out again anywhere	Aby wyciągnąć gdziekolwiek
 To {}  ·  {}%	Na {}  ·  {}%
 Today	Dziś

@@ -292,6 +292,7 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Notes => Box::new(crate::notes::panel::NotesPanel::new()),
         PanelId::Shelf => Box::new(crate::shelf::panel::ShelfPanel::new()),
         PanelId::ScreenTime => Box::new(crate::screentime::panel::TimePanel::new()),
+        PanelId::Clock => Box::new(crate::clock::panel::ClockPanel::new(tx)),
         PanelId::Widgets => Box::new(crate::widgets::panel::WidgetsPanel::new()),
         PanelId::Wallpapers => Box::new(crate::wallpaper::panel::WallPanel::new()),
         PanelId::Search => Box::new(crate::search::panel::SearchPanel::new()),
@@ -303,10 +304,11 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
     }
 }
 
-/// The tab the island opens on: a notification's own while one shows.
+/// The tab the island opens on: a notification's or an alarm's own while one shows.
 fn tab_on_open(popup: Option<&PopupKind>, ids: &[PanelId], active: usize) -> usize {
     match popup {
         Some(PopupKind::Notification { .. }) => ids.iter().position(|i| *i == PanelId::Notifications).unwrap_or(active),
+        Some(PopupKind::Alarm { .. }) => ids.iter().position(|i| *i == PanelId::Clock).unwrap_or(active),
         _ => active,
     }
 }
@@ -681,8 +683,12 @@ impl App {
 
     /// The island can be seen again, closed: what has waited for that.
     fn show_waiting(&mut self) {
+        // An alarm stopped in the open island has nothing more to say.
+        let ringing = self.panels.iter().any(|p| p.ringing());
         for k in std::mem::take(&mut self.waiting) {
-            self.push_popup(k);
+            if ringing || !matches!(k, PopupKind::Alarm { rings: true, .. }) {
+                self.push_popup(k);
+            }
         }
     }
 
@@ -1298,6 +1304,7 @@ impl App {
             | AppEvent::Lyrics { .. }
             | AppEvent::Weather { .. }
             | AppEvent::TimerEnded(_)
+            | AppEvent::Clock(_)
             | AppEvent::ReminderDue
             | AppEvent::CalendarsChanged
             | AppEvent::EventSoon { .. }
@@ -2288,6 +2295,8 @@ mod tests {
         let ids = [PanelId::Music, PanelId::Notifications];
         assert_eq!(tab_on_open(Some(&notice("a.b")), &ids, 0), 1);
         assert_eq!(tab_on_open(Some(&PopupKind::Error("x".into())), &ids, 0), 0, "other popups keep the tab");
+        let alarm = PopupKind::Alarm { title: "Work".into(), detail: "7:00".into(), rings: true };
+        assert_eq!(tab_on_open(Some(&alarm), &[PanelId::Music, PanelId::Clock], 0), 1, "where it is stopped");
         assert_eq!(tab_on_open(None, &ids, 0), 0);
         assert_eq!(tab_on_open(Some(&notice("a.b")), &[PanelId::Music], 0), 0, "no tab to show it in");
     }

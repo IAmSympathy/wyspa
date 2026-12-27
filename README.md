@@ -10,6 +10,7 @@ thin line over maximised windows) and opens when you hover it.
 - **Looks like rustyfiles.** Its colours, accent, font, text size, language and HyperGlass, followed while it runs.
 - **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays.
 - **Files**: the drives, your pinned folders (they open in rustyfiles) and how far a running copy is, also on the closed island.
+- **Clock**: alarms, the time and temperature in other cities, a stopwatch and a timer. Wyspa has to run for an alarm to ring.
 - **Shelf, clipboard history, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
 - Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, screen time.
 
@@ -28,8 +29,8 @@ Windows only if you turn that on.
 Settings and data are in `%APPDATA%\Wyspa`. The clipboard history is kept there, on this PC; copies a password manager marks as private
 are encrypted for your Windows account.
 
-It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets tab (the place you type,
-to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
+It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets and Clock
+tabs (the places you type, to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
 Picsum). Search and AI only open pages in your browser.
 
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies.

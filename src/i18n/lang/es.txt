@@ -142,7 +142,7 @@ Folder with 10,000 items or more	Carpeta con 10.000 elementos o más
 Folder with {} items	Carpeta con {} elementos
 Follow mouse	Seguir al mouse
 Fonts	Fuentes
-For the weather in the Widgets tab	Para el tiempo en la pestaña Widgets
+For the weather in the Widgets and Clock tabs	Para el tiempo en las pestañas Widgets y Reloj
 Force end	Forzar cierre
 Forest	Bosque
 Found 1 event in {} ✓	1 evento encontrado en {} ✓
@@ -468,6 +468,36 @@ This needs Microsoft Office or LibreOffice	Esto requiere Microsoft Office o Libr
 Thunderstorm	Tormenta
 Time's up	Se acabó el tiempo
 Timer	Temporizador
+Alarm	Alarma
+World clock	Reloj mundial
+Stopwatch	Cronómetro
+Next alarm: {}	Próxima alarma: {}
+No alarms yet	Aún no hay alarmas
+All alarms are off	Todas las alarmas están desactivadas
+Add alarm	Añadir alarma
+Snoozed until {}	Pospuesta hasta las {}
+Once	Una vez
+Every day	Todos los días
+Weekdays	De lunes a viernes
+Weekends	Fines de semana
+Alarm name	Nombre de la alarma
+Save	Guardar
+Delete	Eliminar
+Snooze {} min	Posponer {} min
+Stop	Detener
+Missed alarm	Alarma perdida
+Add a city	Añadir una ciudad
+{} h ahead	{} h más
+{} h behind	{} h menos
+Same time as here	Misma hora que aquí
+Looking for it…	Buscando…
+Press Enter to look for it	Pulsa Entrar para buscar
+The time and temperature in other cities show here	Aquí se ven la hora y la temperatura de otras ciudades
+Lap	Vuelta
+Reset	Restablecer
+Hours	Horas
+Minutes	Minutos
+Seconds	Segundos
 To drag out again anywhere	Para arrastrar de nuevo a cualquier sitio
 To {}  ·  {}%	A {}  ·  {}%
 Today	Hoy

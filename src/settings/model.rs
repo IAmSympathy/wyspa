@@ -469,7 +469,7 @@ pub fn pages() -> Vec<Page> {
                     row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
                     row(
                         k!("Temperature"),
-                        k!("For the weather in the Widgets tab"),
+                        k!("For the weather in the Widgets and Clock tabs"),
                         Control::Choice {
                             table: "widgets",
                             key: "units",
