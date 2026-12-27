@@ -1,0 +1,43 @@
+# Temporary: tests the feature branches with 0.2.0 merged in, before they are updated. Not for a pull request.
+name: Test with 0.2.0
+on:
+  push:
+    branches: ["claude/project-thread-sm640k"]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.b.name }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        b:
+          - { name: "0.2.0", sha: a91deb1fedbb0ca6ae5ac46f15c8b2deb05ebf64 }
+          - { name: "always-hide-island", sha: d3496b40e657c3a115bdac369f96ec68a68a850a }
+          - { name: "clock-tab", sha: 871b5a09319e00acc57f7a8b73c647ab59eab00a }
+          - { name: "hover-cursor", sha: 5ddb58d91512306c3b8e039e697564cc5eb4a0d5 }
+          - { name: "notch-settings-button", sha: 62464a86df4032da0bdb66d78974f2ff36fa176c }
+          - { name: "notification-sound", sha: a39d82f61a86dae9570bdf7ad902ade61d26f612 }
+          - { name: "notifications-sort", sha: dcc0a87457958d68399690888082eb867f019595 }
+          - { name: "claude/project-thread-bjorag", sha: eb0a496d9d37be06e842a5a6455543550cf3e64c }
+          - { name: "claude/project-thread-bku2xi", sha: dcdbbdde06fcab59b1eb64a92009e9e98f223942 }
+          - { name: "claude/project-thread-cbdtfi", sha: 65f3647eeb4e51b909be04ebd6bc240de0f487b8 }
+          - { name: "claude/project-thread-jsw2ne", sha: f811e7d56b22fa50dab476178fd749a19fded0b0 }
+          - { name: "claude/project-thread-rfxxr3", sha: 8f24f61bf000c380bab0c2e5f63af7ac66132af1 }
+          - { name: "terminal-tab", sha: dbdbc08232a0c7ef10205165d04c3fa43535ec44 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.b.sha }}
+      - uses: actions/checkout@v4
+        with:
+          path: ci
+          sparse-checkout: .github
+      - run: cargo test --locked --no-fail-fast
+      - if: always()
+        run: cargo build --locked
+      - if: always()
+        shell: pwsh
+        run: ./ci/.github/smoke.ps1 "${{ matrix.b.name }}"
