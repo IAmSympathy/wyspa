@@ -200,6 +200,11 @@ pub trait Panel {
         false
     }
     fn on_press_move(&mut self, _x: f32, _y: f32) {}
+    /// Whether a point of the island is in text to write or select (what
+    /// `on_press` takes): the mouse shows the text cursor there.
+    fn over_text(&self, _x: f32, _y: f32) -> bool {
+        false
+    }
     /// Where the pointer is (before a wheel turn).
     fn on_hover(&mut self, _x: f32, _y: f32) {}
     /// In use though the pointer is elsewhere: the island stays open.

@@ -62,7 +62,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{TME_HOVER, TME_LEAVE, TRACKMOU
 
 use windows::Win32::UI::WindowsAndMessaging::{
     DEVICE_NOTIFY_WINDOW_HANDLE, HSHELL_GETMINRECT, HWND_BROADCAST, KillTimer, PBT_POWERSETTINGCHANGE, PostMessageW, RegisterWindowMessageW, SPI_SETWORKAREA, SetTimer, WM_CLOSE, WM_SETTINGCHANGE, WM_LBUTTONUP, WM_MBUTTONUP,
-    WM_CAPTURECHANGED, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_POWERBROADCAST, WM_RBUTTONUP, WM_TIMER,
+    WM_CAPTURECHANGED, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_POWERBROADCAST, WM_RBUTTONUP, WM_SETCURSOR, WM_TIMER,
 };
 
 use windows::core::w;
@@ -76,6 +76,7 @@ use crate::log;
 use crate::monitors::{self, MonitorInfo};
 use crate::notifications::store::NotifItem;
 use crate::render::device::RenderDevice;
+use crate::ui::cursor::{self, Cursor};
 use crate::ui::painter::TextCache;
 use bar::{Bar, BarHit, BarScene, Mic, Net, Sound};
 use geometry::Side;
@@ -1236,6 +1237,12 @@ impl Host {
             WM_MOUSEMOVE if self.bars[i].hiding.place() != Place::Out => self.on_edge_touch(i),
             // Clicks on the edge aren't clicks on the tucked dock's buttons.
             WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_MBUTTONUP | WM_RBUTTONUP if self.bars[i].hiding.place() != Place::Out => {}
+            WM_SETCURSOR => {
+                let bar = &self.bars[i];
+                // A tucked dock's buttons aren't under its edge.
+                let out = bar.hiding.place() == Place::Out;
+                return cursor::answer(hwnd, lp, |x, y| Cursor::over(out && bar.hit(x, y).is_some()));
+            }
             WM_LBUTTONDOWN => {
                 let (x, y) = point(lp);
                 self.quick_was_open = matches!(self.bars[i].hit(x, y), Some(BarHit::Battery | BarHit::Quick | BarHit::Sound)) && quick::is_open();

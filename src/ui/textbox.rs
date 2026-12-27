@@ -142,9 +142,14 @@ impl TextBox {
         Some(from_utf16(self.text(), m.textPosition + if after.as_bool() { m.length } else { 0 }))
     }
 
+    /// Whether a point of the island is in here.
+    pub fn contains(&self, x: f32, y: f32) -> bool {
+        self.area.contains(x, y)
+    }
+
     /// The button went down at a point of the island; whether it was in here.
     pub fn press(&mut self, x: f32, y: f32) -> bool {
-        if !self.area.contains(x, y) {
+        if !self.contains(x, y) {
             return false;
         }
         self.point(x, y, held(VK_SHIFT) && self.keys.has_keyboard());

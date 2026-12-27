@@ -2,6 +2,7 @@
 
 use crate::layout::RectF;
 use crate::panels::PanelId;
+use crate::ui::cursor::Cursor;
 
 /// Something the user can do by clicking. Panel tasks add their own variants.
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +84,30 @@ pub fn drag_out(a: &Action) -> Option<Action> {
     }
 }
 
+/// Whether clicking `a` puts the keyboard in a text field.
+fn is_text_field(a: &Action) -> bool {
+    use crate::calendar::panel::CalAction;
+    use crate::clipboard::panel::ClipAction;
+    use crate::search::panel::SearchAction;
+    use crate::taskmgr::panel::TaskAction;
+    use crate::todo::panel::TodoAction;
+    use crate::widgets::panel::WidgetAction;
+    matches!(
+        a,
+        Action::Cal(CalAction::Write)
+            | Action::Clip(ClipAction::FocusSearch)
+            | Action::Search(SearchAction::Focus)
+            | Action::Task(TaskAction::Find)
+            | Action::Todo(TodoAction::Write)
+            | Action::Widget(WidgetAction::TypePlace)
+    )
+}
+
+/// The mouse cursor over what `a` does.
+pub fn cursor_of(a: &Action) -> Cursor {
+    if is_text_field(a) { Cursor::Text } else { Cursor::Hand }
+}
+
 /// The region under a point; the last drawn (topmost) wins.
 pub fn hit_test(regions: &[HitRegion], x: f32, y: f32) -> Option<&HitRegion> {
     regions.iter().rev().find(|r| r.rect.contains(x, y))
@@ -110,6 +135,19 @@ mod tests {
         assert_eq!(hit_test(&regions, 7.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Clipboard));
         assert_eq!(hit_test(&regions, 2.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Music));
         assert!(hit_test(&regions, 50.0, 5.0).is_none());
+    }
+
+    #[test]
+    fn buttons_get_the_hand_and_text_fields_the_text_cursor() {
+        use crate::search::panel::SearchAction;
+        use crate::widgets::panel::WidgetAction;
+        assert_eq!(cursor_of(&Action::SelectTab(PanelId::Music)), Cursor::Hand);
+        assert_eq!(cursor_of(&Action::VolumeBar), Cursor::Hand);
+        assert_eq!(cursor_of(&Action::Search(SearchAction::Focus)), Cursor::Text);
+        assert_eq!(cursor_of(&Action::Search(SearchAction::ForgetAll)), Cursor::Hand);
+        // The pencil beside the town, and the field it opens.
+        assert_eq!(cursor_of(&Action::Widget(WidgetAction::EditPlace)), Cursor::Hand);
+        assert_eq!(cursor_of(&Action::Widget(WidgetAction::TypePlace)), Cursor::Text);
     }
 
     #[test]
