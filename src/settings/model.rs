@@ -557,6 +557,7 @@ pub fn pages() -> Vec<Page> {
                     k!("Turn off an app's banners in Windows to see it only here"),
                     toggle("notifications", "without_banners", |c| c.notifications.without_banners),
                 ),
+                row(k!("Play a sound"), k!("Windows' own sound, also with Do not disturb on"), toggle("notifications", "sound", |c| c.notifications.sound)),
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },

@@ -677,3 +677,5 @@ Todo	कार्य सूची
 Folders	फ़ोल्डर
 Copying to {}	{} में कॉपी हो रहा है
 Moving to {}	{} में ले जाया जा रहा है
+Play a sound	ध्वनि चलाएँ
+Windows' own sound, also with Do not disturb on	Windows की अपनी ध्वनि, “परेशान न करें” चालू होने पर भी

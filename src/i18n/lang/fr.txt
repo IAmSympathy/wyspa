@@ -677,3 +677,5 @@ Todo	Tâches
 Folders	Dossiers
 Copying to {}	Copie vers {}
 Moving to {}	Déplacement vers {}
+Play a sound	Jouer un son
+Windows' own sound, also with Do not disturb on	Le son de Windows, même lorsque « Ne pas déranger » est activé

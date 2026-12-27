@@ -677,3 +677,5 @@ Todo	Việc cần làm
 Folders	Thư mục
 Copying to {}	Đang sao chép tới {}
 Moving to {}	Đang chuyển tới {}
+Play a sound	Phát âm thanh
+Windows' own sound, also with Do not disturb on	Âm thanh của Windows, kể cả khi bật Không làm phiền

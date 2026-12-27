@@ -671,3 +671,5 @@ under 1 min	poniżej 1 min
 {}m	{} min
 Copying to {}	Kopiuję do: {}
 Moving to {}	Przenoszę do: {}
+Play a sound	Odtwarzaj dźwięk
+Windows' own sound, also with Do not disturb on	Dźwięk systemu Windows, także przy włączonym trybie „Nie przeszkadzać”

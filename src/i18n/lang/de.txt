@@ -677,3 +677,5 @@ Todo	Aufgaben
 Folders	Ordner
 Copying to {}	Kopieren nach {}
 Moving to {}	Verschieben nach {}
+Play a sound	Ton abspielen
+Windows' own sound, also with Do not disturb on	Der Windows-Ton, auch wenn „Nicht stören“ aktiviert ist
