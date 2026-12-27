@@ -17,7 +17,8 @@ It speaks English, Polish and eleven more languages.
 
 ## Using it
 
-Hover the top edge of the screen. Right-click the island for Settings and Quit; starting it again opens Settings too. It starts with
+Hover the top edge of the screen. The gear at the right of its tabs opens Settings; right-click the island for Settings
+and Quit; starting it again opens Settings too. It starts with
 Windows only if you turn that on.
 
 `wyspa.exe --settings` opens Settings, `--quit` ends it, `--uninstall` ends it and takes its start entry back.
