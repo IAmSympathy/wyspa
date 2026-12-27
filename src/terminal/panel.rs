@@ -8,7 +8,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_DOWN, VK_NEXT,
 use super::Shell;
 use super::screen::Screen;
 use super::session::{Session, home};
-use crate::clipboard::panel::tick_ms;
+use crate::clipboard::panel::{clear_confirmed, tick_ms};
 use crate::config::Rgba;
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
@@ -23,6 +23,8 @@ use crate::ui::textbox::TextBox;
 const TOP_H: f32 = 24.0;
 const GAP: f32 = 8.0;
 const RADIUS: f32 = 8.0;
+/// The corners of what is chosen or asked, as the chosen tab's.
+const SMALL_RADIUS: f32 = 6.0;
 const PAD: f32 = 10.0;
 const TEXT: f32 = 12.0;
 /// The line to write in: its room above and below, and the most of a long
@@ -40,11 +42,13 @@ const CTRL_C: char = '\u{3}';
 
 const GLYPH_STOP: char = '\u{E71A}';
 const GLYPH_CLEAR: char = '\u{E74D}';
+const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TermAction {
     Pick(Shell),
     Stop,
+    /// The screen; only the second click does it.
     Clear,
 }
 
@@ -121,6 +125,8 @@ pub struct TerminalPanel {
     recalled: Option<usize>,
     /// The mouse went down in the output, not where one writes.
     in_output: bool,
+    /// When the bin was clicked first.
+    clear_armed: Option<u64>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -138,6 +144,7 @@ impl TerminalPanel {
             sent: Vec::new(),
             recalled: None,
             in_output: false,
+            clear_armed: None,
         }
     }
 
@@ -193,6 +200,21 @@ impl TerminalPanel {
         self.input.set(&text);
     }
 
+    fn asks_to_clear(&self) -> bool {
+        clear_confirmed(self.clear_armed, tick_ms())
+    }
+
+    /// The bin: asks first.
+    fn clear(&mut self) {
+        if !self.asks_to_clear() {
+            self.clear_armed = Some(tick_ms());
+            return;
+        }
+        self.clear_armed = None;
+        self.side().screen.clear();
+        self.stale = true;
+    }
+
     fn stop(&mut self, tx: &EventSender) {
         let shell = self.shell;
         self.side().stop(shell, tx);
@@ -208,7 +230,8 @@ impl TerminalPanel {
             let st = TextStyle { size: 12.0, weight: 600, color: if on { theme.text } else { theme.subtext }, align: Align::Center, ..TextStyle::default() };
             let chip = RectF { x, w: p.text_width(s.name(), &st).ceil() + 22.0, ..r };
             if on {
-                p.round_rect(chip, r.h / 2.0, faint(theme.text, 0x1C));
+                p.round_rect(chip, SMALL_RADIUS, faint(theme.text, 0x16));
+                p.round_rect_stroke(chip, SMALL_RADIUS, 1.0, faint(theme.text, 0x14));
             }
             p.text(s.name(), chip, &st);
             hits.push(HitRegion { rect: chip, action: Action::Term(TermAction::Pick(s)), drag: false });
@@ -217,7 +240,18 @@ impl TerminalPanel {
         let busy = self.side().busy();
         let mut right = r.x + r.w;
         for (glyph, action, shows) in [(GLYPH_CLEAR, TermAction::Clear, !self.output.text().is_empty()), (GLYPH_STOP, TermAction::Stop, busy)] {
-            if shows {
+            if shows && action == TermAction::Clear && self.asks_to_clear() {
+                let st = TextStyle { size: 11.5, weight: 600, color: DANGER, align: Align::Center, ..TextStyle::default() };
+                let word = tr("Clear?");
+                let w = p.text_width(word, &st).ceil() + 20.0;
+                right -= w;
+                let b = RectF { x: right, w, ..r };
+                p.round_rect(b, SMALL_RADIUS, faint(DANGER, 0x26));
+                p.round_rect_stroke(b, SMALL_RADIUS, 1.0, faint(DANGER, 0x66));
+                p.text(word, b, &st);
+                hits.push(HitRegion { rect: b, action: Action::Term(action), drag: false });
+                right -= 4.0;
+            } else if shows {
                 right -= r.h;
                 let b = RectF { x: right, w: r.h, ..r };
                 p.icon(glyph, b, 12.0, if action == TermAction::Stop { theme.accent } else { theme.subtext });
@@ -244,9 +278,11 @@ impl Panel for TerminalPanel {
     /// What runs goes on.
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.input.keys.release();
+        self.clear_armed = None;
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.clear_armed = self.clear_armed.filter(|t| clear_confirmed(Some(*t), tick_ms()));
         let changed = self.side().look();
         if std::mem::take(&mut self.stale) || changed {
             let shown = self.side().screen.shown();
@@ -256,7 +292,10 @@ impl Panel for TerminalPanel {
 
         let theme = p.theme.clone();
         let card = RectF { y: area.y + TOP_H + GAP, h: area.h - TOP_H - GAP, ..area };
-        p.round_rect(card, RADIUS, faint(theme.text, if self.input.keys.active() { 0x1C } else { 0x12 }));
+        p.card(card, RADIUS);
+        if self.input.keys.active() {
+            p.round_rect(card, RADIUS, faint(theme.text, 0x0A));
+        }
         let w = card.w - 2.0 * PAD - INPUT_X;
         let one = p.lines("x", w, &TextStyle { size: TEXT, mono: true, ..TextStyle::default() }).map_or(TEXT * 1.2, |l| crate::ui::textbox::height_of(&l));
         let input_h = self.input.measure(p, w, TEXT).clamp(one, one * INPUT_LINES);
@@ -272,6 +311,9 @@ impl Panel for TerminalPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Term(a) = a else { return false };
+        if *a != TermAction::Clear {
+            self.clear_armed = None;
+        }
         match a {
             TermAction::Pick(s) => {
                 if *s != self.shell {
@@ -285,10 +327,7 @@ impl Panel for TerminalPanel {
                 self.input.keys.focus(ctx.hwnd);
             }
             TermAction::Stop => self.stop(ctx.tx),
-            TermAction::Clear => {
-                self.side().screen.clear();
-                self.stale = true;
-            }
+            TermAction::Clear => self.clear(),
         }
         true
     }
@@ -307,13 +346,14 @@ impl Panel for TerminalPanel {
     }
 
     fn tick_ms(&self) -> Option<u32> {
-        self.sides[self.shell as usize].busy().then_some(LOOK_MS)
+        (self.clear_armed.is_some() || self.sides[self.shell as usize].busy()).then_some(LOOK_MS)
     }
 
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.input.keys.active() {
             return false;
         }
+        self.clear_armed = None;
         match c {
             '\u{1b}' => self.input.keys.release(),
             '\r' | '\n' => self.enter(ctx.tx),
@@ -345,6 +385,7 @@ impl Panel for TerminalPanel {
         if !self.in_output && !self.input.press(x, y) {
             return false;
         }
+        self.clear_armed = None;
         self.input.keys.focus(ctx.hwnd);
         true
     }
@@ -396,6 +437,23 @@ mod tests {
     }
 
     #[test]
+    fn the_bin_asks_before_it_clears() {
+        let mut t = TerminalPanel::new();
+        t.side().screen.write("words\r\n");
+        t.clear();
+        assert_eq!(t.side().screen.shown(), "words");
+        assert_eq!(t.tick_ms(), Some(LOOK_MS), "the question goes away by itself");
+        t.clear();
+        assert_eq!(t.side().screen.shown(), "");
+        assert_eq!(t.tick_ms(), None);
+        // Asked long ago: it asks again.
+        t.side().screen.write("words");
+        t.clear_armed = Some(tick_ms().saturating_sub(60_000));
+        t.clear();
+        assert_eq!(t.side().screen.shown(), "words");
+    }
+
+    #[test]
     #[ignore = "a picture for the README"]
     fn picture_terminal() {
         let mut t = TerminalPanel::new();
@@ -406,5 +464,7 @@ mod tests {
         s.command("C:\\Users\\Mira\\Projects\\garden", "cargo test");
         s.write("running 12 tests\r\ntest result: ok. 12 passed; 0 failed\r\n");
         crate::ui::painter::shot::tab(PanelId::Terminal, |p, area, hits| t.draw(p, area, hits));
+        t.clear();
+        crate::ui::painter::shot::tab_as("tab-terminal-clear", PanelId::Terminal, |p, area, hits| t.draw(p, area, hits));
     }
 }
