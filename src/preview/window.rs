@@ -9,9 +9,10 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::Graphics::Dwm::{DWMWA_USE_HOSTBACKDROPBRUSH, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect, GetWindowLongPtrW, HWND_TOPMOST, IDC_ARROW, LoadCursorW, MA_NOACTIVATE,
-    PostMessageW, RegisterClassExW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEWHEEL,
+    PostMessageW, RegisterClassExW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowLongPtrW, SetWindowPos, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEWHEEL, WM_SETCURSOR,
     WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
 use windows::core::{BOOL, PCWSTR, Result, w};
@@ -26,6 +27,7 @@ use crate::monitors::{self, MonitorInfo};
 use crate::render::device::RenderDevice;
 use crate::render::image::upload_pbgra;
 use crate::render::island::IslandVisual;
+use crate::ui::cursor::{self, Cursor};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 
 const CLASS: PCWSTR = w!("WyspaIslandPreview");
@@ -94,6 +96,22 @@ fn buttons(w: f32) -> [RectF; 2] {
     [RectF { x: close.x - BUTTON, ..close }, close]
 }
 
+/// What the button under a client point (physical px) asks for.
+fn button_at(hwnd: HWND, x: i32, y: i32) -> Option<Signal> {
+    let mut r = Default::default();
+    let scale = unsafe {
+        let _ = GetClientRect(hwnd, &mut r);
+        GetDpiForWindow(hwnd).max(96) as f32 / 96.0
+    };
+    let (x, y) = (x as f32 / scale, y as f32 / scale);
+    let [open, close] = buttons(r.right as f32 / scale);
+    if close.contains(x, y) {
+        Some(Signal::Close)
+    } else {
+        open.contains(x, y).then_some(Signal::Open)
+    }
+}
+
 fn register_class() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe {
@@ -120,18 +138,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
         match msg {
             WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
             WM_LBUTTONUP => {
-                let mut r = Default::default();
-                let _ = GetClientRect(hwnd, &mut r);
-                let scale = windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd).max(96) as f32 / 96.0;
-                let (x, y) = ((lp.0 & 0xFFFF) as i16 as f32 / scale, ((lp.0 >> 16) & 0xFFFF) as i16 as f32 / scale);
-                let [open, close] = buttons(r.right as f32 / scale);
-                if close.contains(x, y) {
-                    say(Signal::Close, 0);
-                } else if open.contains(x, y) {
-                    say(Signal::Open, 0);
+                if let Some(s) = button_at(hwnd, (lp.0 & 0xFFFF) as i16 as i32, ((lp.0 >> 16) & 0xFFFF) as i16 as i32) {
+                    say(s, 0);
                 }
                 LRESULT(0)
             }
+            WM_SETCURSOR => cursor::answer(hwnd, lp, |x, y| Cursor::over(button_at(hwnd, x, y).is_some())).unwrap_or_else(|| DefWindowProcW(hwnd, msg, wp, lp)),
             WM_MOUSEWHEEL => {
                 say(Signal::Wheel, ((wp.0 >> 16) & 0xFFFF) as i16 as isize);
                 LRESULT(0)

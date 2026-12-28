@@ -33,6 +33,10 @@ const CTRL_BACKSPACE: char = '\u{7f}';
 pub struct TextBox {
     text: Text,
     pub keys: Keyboard,
+    /// In a font whose characters are all as wide.
+    mono: bool,
+    /// Only to select and copy from: no caret, nothing typed.
+    read_only: bool,
     /// As drawn last: where, and the lines.
     area: RectF,
     lines: Option<IDWriteTextLayout>,
@@ -52,7 +56,23 @@ fn into_view(scroll: f32, top: f32, bottom: f32, h: f32) -> f32 {
     scroll.max(bottom - h).min(top).max(0.0)
 }
 
+/// How high all of `lines` are.
+pub fn height_of(lines: &IDWriteTextLayout) -> f32 {
+    let mut m = Default::default();
+    unsafe { lines.GetMetrics(&mut m) }.map_or(0.0, |_| m.height)
+}
+
 impl TextBox {
+    /// For code and commands.
+    pub fn mono() -> TextBox {
+        TextBox { mono: true, ..TextBox::default() }
+    }
+
+    /// For what a program wrote.
+    pub fn output() -> TextBox {
+        TextBox { read_only: true, ..TextBox::mono() }
+    }
+
     pub fn text(&self) -> &str {
         self.text.as_str()
     }
@@ -63,6 +83,42 @@ impl TextBox {
         self.lines = None;
         self.scroll = 0.0;
         self.moved();
+    }
+
+    /// The text has gone on: what is on show stays, or the end when that was.
+    pub fn follow_text(&mut self, text: &str) {
+        if self.text() == text {
+            return;
+        }
+        let (scroll, end) = (self.scroll, self.at_end());
+        self.set(text);
+        if !end {
+            self.scroll = scroll;
+            self.follow = false;
+        }
+    }
+
+    /// Shows the end from the next drawing on.
+    pub fn to_end(&mut self) {
+        self.scroll = f32::MAX;
+        self.follow = false;
+    }
+
+    fn at_end(&self) -> bool {
+        self.scroll + self.area.h + 1.0 >= self.height().unwrap_or(0.0)
+    }
+
+    pub fn has_selection(&self) -> bool {
+        !self.text.selection().is_empty()
+    }
+
+    fn style(&self, p: &Painter, size: f32) -> TextStyle {
+        TextStyle { size, color: p.theme.text, mono: self.mono, ..TextStyle::default() }
+    }
+
+    /// How high the text is in lines `w` wide.
+    pub fn measure(&self, p: &Painter, w: f32, size: f32) -> f32 {
+        p.lines(self.text(), w, &self.style(p, size)).map_or(0.0, |l| height_of(&l))
     }
 
     fn moved(&mut self) {
@@ -86,9 +142,14 @@ impl TextBox {
         Some(from_utf16(self.text(), m.textPosition + if after.as_bool() { m.length } else { 0 }))
     }
 
+    /// Whether a point of the island is in here.
+    pub fn contains(&self, x: f32, y: f32) -> bool {
+        self.area.contains(x, y)
+    }
+
     /// The button went down at a point of the island; whether it was in here.
     pub fn press(&mut self, x: f32, y: f32) -> bool {
-        if !self.area.contains(x, y) {
+        if !self.contains(x, y) {
             return false;
         }
         self.point(x, y, held(VK_SHIFT) && self.keys.has_keyboard());
@@ -122,9 +183,7 @@ impl TextBox {
     }
 
     fn height(&self) -> Option<f32> {
-        let mut m = Default::default();
-        unsafe { self.lines.as_ref()?.GetMetrics(&mut m).ok()? };
-        Some(m.height)
+        self.lines.as_ref().map(height_of)
     }
 
     /// The start or the end of the line the caret is in, as it is drawn.
@@ -161,6 +220,9 @@ impl TextBox {
 
     /// A typed character, or Ctrl and a letter.
     pub fn on_char(&mut self, c: char, hwnd: HWND) {
+        if self.read_only && !matches!(c, CTRL_A | CTRL_C) {
+            return;
+        }
         match c {
             '\r' | '\n' => self.text.type_char('\n'),
             '\u{8}' => self.text.backspace(false),
@@ -203,7 +265,7 @@ impl TextBox {
 
     pub fn draw(&mut self, p: &mut Painter, r: RectF, hint: &str, size: f32) {
         let theme = p.theme.clone();
-        let st = TextStyle { size, color: theme.text, ..TextStyle::default() };
+        let st = self.style(p, size);
         self.area = r;
         self.lines = p.lines(self.text(), r.w, &st);
         let Some(lines) = self.lines.clone() else { return };
@@ -214,7 +276,7 @@ impl TextBox {
         self.scroll = self.scroll.min(self.height().unwrap_or(0.0) - r.h).max(0.0);
         p.push_clip(r);
         let origin = (r.x, r.y - self.scroll);
-        if self.keys.active() {
+        if self.keys.active() || self.read_only {
             for s in self.selected_lines(&lines, origin) {
                 p.round_rect(s, 2.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x55));
             }
@@ -324,5 +386,27 @@ mod tests {
     fn long_texts_scroll_to_where_one_writes() {
         let b = with(&"line\n".repeat(40));
         assert!(b.scroll > 400.0);
+    }
+
+    #[test]
+    fn text_that_goes_on_moves_only_who_looks_at_its_end() {
+        let mut b = TextBox::output();
+        b.set(&"line\n".repeat(40));
+        drawn(&mut b);
+        let end = b.scroll;
+        b.follow_text(&"line\n".repeat(50));
+        drawn(&mut b);
+        assert!(b.scroll > end, "at the end: it follows");
+        b.on_wheel(1200);
+        drawn(&mut b);
+        let up = b.scroll;
+        b.follow_text(&"line\n".repeat(60));
+        drawn(&mut b);
+        assert_eq!(b.scroll, up);
+        b.on_char('x', HWND::default());
+        assert!(!b.text().contains('x'), "only to read");
+        b.to_end();
+        drawn(&mut b);
+        assert!(b.scroll > up);
     }
 }

@@ -28,6 +28,8 @@ Alt+Space	Alt+Space
 Always	Her zaman
 Animation speed	Animasyon hızı
 Anime	Anime
+Another website: copy its link, then press Paste link.	Başka bir site: bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
+Answer what is running…	Çalışan programa yanıt verin…
 App	Uygulama
 Appearance	Görünüm
 Apps listed in the Task Manager tab	Görev Yöneticisi sekmesinde listelenen uygulamalar
@@ -47,8 +49,12 @@ Bluetooth is off	Bluetooth kapalı
 Bottom	Alt
 Brightness	Parlaklık
 Built-in screen	Dahili ekran
+Commands run with your account's rights	Komutlar hesabınızın yetkileriyle çalışır
+Couldn't start {}: {}	{} başlatılamadı: {}
+Ideas and testing: {}	Fikirler ve test: {}
 Screen {}	Ekran {}
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
+Built on the code of {}	{} kodu üzerine kuruldu
 Busy	Meşgul
 CPU	CPU
 Calendar	Takvim
@@ -57,6 +63,12 @@ Camera	Kamera
 Can't be read	Okunamıyor
 Cancel	İptal
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Yalnızca metin alanında
+Only music	Yalnızca müzik
+Only music, or films and videos from any app too	Yalnızca müzik ya da her uygulamadan film ve videolar da
 Cast	Yayınla
 Changing…	Değiştiriliyor…
 Check for updates	Güncellemeleri denetle
@@ -92,12 +104,15 @@ Connected, secured	Bağlı, güvenli
 Convert	Dönüştür
 Convert files	Dosyaları dönüştür
 Converted	Dönüştürüldü
+Copied to {}	{} konumuna kopyalandı
 Copied, and kept in the Tools tab	Kopyalandı ve Araçlar sekmesinde saklandı
+Copies and downloads	Kopyalama ve indirmeler
 Copy	Kopyala
 Copy screenshots	Ekran görüntülerini kopyala
 Copy text, links, pictures or files and they show up here	Metin, bağlantı, resim veya dosya kopyalayın; burada görünürler
 Copy the ICS link, then press Paste link.	ICS bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy the link, then press Paste link.	Bağlantıyı kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
+Copy to {}	{} konumuna kopyala
 Copy “Secret address in iCal format”, then press Paste link.	“iCal biçimindeki gizli adres”i kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Couldn't be opened	Açılamadı
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Kendi duvar kağıdınızın kopyası saklanamadı, bu yüzden hiçbir şey değiştirilmedi
@@ -115,24 +130,32 @@ Data usage	Veri kullanımı
 Date and time	Tarih ve saat
 Default apps	Varsayılan uygulamalar
 Delete it?	Silinsin mi?
+Remove?	Kaldırılsın mı?
+Skip this app?	Uygulama atlansın mı?
+Smooth	Akıcı
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
+Disabled	Devre dışı
 Disconnect	Bağlantıyı kes
 Display	Ekran
 Drag all	Tümünü sürükle
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Alan seçin veya pencereye tıklayın  ·  Enter tüm ekranı yakalar  ·  Esc
+Drag them into the order you want on the island	Adadaki sıralarını değiştirmek için sürükleyin
 Drives	Sürücüler
 Drizzle	Çisenti
 Drop files here	Dosyaları buraya bırakın
 Drop pictures, videos or documents here	Resim, video veya belgeleri buraya bırakın
 Duplicate	Çoğalt
 Empty pill	Boş kapsül
+Enabled	Etkin
 End	Sonlandır
 End task	Görevi sonlandır
 Energy saver	Enerji tasarrufu
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter açar  ·  Ctrl+Enter klasörü gösterir  ·  Esc kapatır
 Events from the calendars you use	Kullandığınız takvimlerdeki etkinlikler
 Every screen	Her ekran
+Everything	Her şey
 Extend	Genişlet
+Fast	Hızlı
 Fetched from LRCLIB using only the song title and artist	Yalnızca şarkı adı ve sanatçı kullanılarak LRCLIB'den alındı
 File shelf	Dosya rafı
 Files	Dosyalar
@@ -148,7 +171,7 @@ Folder with 10,000 items or more	10.000 veya daha fazla öğe içeren klasör
 Folder with {} items	{} öğe içeren klasör
 Follow mouse	Fareyi izle
 Fonts	Yazı tipleri
-For the weather in the Widgets tab	Pencere öğeleri sekmesindeki hava durumu için
+For the weather in the Widgets and Clock tabs	Pencere öğeleri ve Saat sekmelerindeki hava durumu için
 Force end	Zorla sonlandır
 Forest	Orman
 Found 1 event in {} ✓	{} içinde 1 etkinlik bulundu ✓
@@ -175,6 +198,8 @@ Hanging joins the top edge like a laptop notch	Sarkan: dizüstü bilgisayar çen
 Heavy rain	Şiddetli yağmur
 Hidden (password). Click to copy it again.	Gizli (parola). Yeniden kopyalamak için tıklayın.
 Hidden on screen and encrypted for your Windows account	Ekranda gizlenir ve Windows hesabınız için şifrelenir
+Always hide the island	Adayı her zaman gizle
+Nothing shows until the pointer rests at the top edge, or a popup comes	İşaretçi üst kenarda durana veya bir açılır bildirim gelene kadar hiçbir şey görünmez
 Hide in fullscreen	Tam ekranda gizle
 Hide the dock	Dock'u gizle
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Açıkken Windows görev çubuğunu gizler. Geri getirmek için dock’a sağ tıklayıp “Windows görev çubuğunu göster”i seçin.
@@ -196,6 +221,7 @@ Install and restart	Yükle ve yeniden başlat
 Install update	Güncellemeyi yükle
 Installed apps	Yüklü uygulamalar
 Into Word it needs Office or LibreOffice	Word'e dönüştürmek için Office veya LibreOffice gerekir
+Into a folder	Bir klasöre
 Into another format	Başka bir biçime
 Island	Ada
 Island in the music's colour	Müziğin renginde ada
@@ -257,8 +283,12 @@ More files	Diğer dosyalar
 Mostly clear	Çoğunlukla açık
 Mouse	Fare
 Move	Taşı
+Move to {}	{} konumuna taşı
+Moved to {}	{} konumuna taşındı
 Multitasking	Çoklu görev
 Music	Müzik
+Music on the closed island	Kapalı adada müzik
+Music websites	Müzik siteleri
 Muted	Sessiz
 Muted apps	Sessize alınan uygulamalar
 NET	AĞ
@@ -328,12 +358,12 @@ On GitHub, every 10 minutes; they are installed when you say so	GitHub her 10 da
 On the island, 10 minutes before each one starts	Adada, her biri başlamadan 10 dakika önce
 On the left, under “Settings for my calendars”, pick a calendar.	Solda, “Takvimlerimin ayarları” altında bir takvim seçin.
 Only icons on the buttons	Düğmelerde yalnızca simgeler
-Only read: Wyspa never changes your calendar.	Salt okunur: Wyspa takviminizi asla değiştirmez.
+Only read: Ripple never changes your calendar.	Salt okunur: Ripple takviminizi asla değiştirmez.
 Only that screen's	Yalnızca o ekrandakiler
 Open	Aç
 Open Google Calendar's settings with the button below.	Aşağıdaki düğmeyle Google Takvim ayarlarını açın.
 Open Outlook's shared calendar settings with the button below.	Aşağıdaki düğmeyle Outlook paylaşılan takvim ayarlarını açın.
-Open Wyspa when you sign in	Oturum açınca Wyspa açılsın
+Open Ripple when you sign in	Oturum açınca Ripple açılsın
 Open Todoist's integration settings with the button below.	Aşağıdaki düğmeyle Todoist tümleştirme ayarlarını açın.
 Open after hovering	Üzerine gelince açılma süresi
 Open config file	Yapılandırma dosyasını aç
@@ -357,12 +387,18 @@ Photos	Fotoğraflar
 Pick an area or a window, from any app	Herhangi bir uygulamadan bir alan veya pencere seçin
 Pin to taskbar	Görev çubuğuna sabitle
 Pinned items are always kept	Sabitlenen öğeler her zaman saklanır
-Wyspa Settings	Wyspa Ayarları
-Wyspa's controls on the island, or Windows' quick settings	Adadaki Wyspa denetimleri veya Windows hızlı ayarları
-Wyspa's own dock	Wyspa'ün kendi dock'u
+Stopped	Durduruldu
+Terminal	Terminal
+Terminal shell	Terminal kabuğu
+Type a command…	Bir komut yazın…
+What the commands in the Terminal tab run in	Terminal sekmesindeki komutların çalıştığı kabuk
+Ripple Island Settings	Ripple Island Ayarları
+Ripple's controls on the island, or Windows' quick settings	Adadaki Ripple denetimleri veya Windows hızlı ayarları
+Ripple's own dock	Ripple'ın kendi dock'u
 Popup time	Açılır pencere süresi
 Popups	Açılır pencereler
 Power and battery	Güç ve pil
+Preset	Hazır ayar
 Press Enter to save	Kaydetmek için Enter'a basın
 Preview files with Space	Space ile dosya önizleme
 Printers and scanners	Yazıcılar ve tarayıcılar
@@ -389,6 +425,7 @@ Saved as {}	{} olarak kaydedildi
 Saved just now	Az önce kaydedildi
 Saved {} ago	{} önce kaydedildi
 Say Yes when Windows asks	Windows sorduğunda Evet deyin
+Says when one is done; a click opens the folder	Bittiğinde haber verir; tıklayınca klasör açılır
 Screen	Ekran
 Screen time	Ekran süresi
 Screens	Ekranlar
@@ -402,6 +439,7 @@ Search the web for “{}”	Web'de ara: “{}”
 Second screen only	Yalnızca ikinci ekran
 Secured	Güvenli
 Set up	Ayarla
+Sets the three below at once	Aşağıdaki üçünü birden ayarlar
 Setting up	Ayarlanıyor
 Settings	Ayarlar
 Settings and clipboard history live here	Ayarlar ve pano geçmişi burada durur
@@ -440,6 +478,9 @@ Sticky keys aren't available	Yapışkan Tuşlar kullanılamıyor
 Stopped; the rest wasn't converted	Durduruldu; kalanlar dönüştürülmedi
 Storage	Depolama
 Sunset	Gün batımı
+Support	Destek
+Support me	Bana destek ol
+Support {}	{} için destek ol
 Synced lyrics	Eşitlenmiş şarkı sözleri
 Tabs	Sekmeler
 Task Manager	Görev Yöneticisi
@@ -470,6 +511,7 @@ Wider while music plays, with the title and artist beside the cover	Müzik çala
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
 The last ones show here	Son ekran görüntüleri burada görünür
 The link didn't answer: check the internet connection, or copy it again.	Bağlantı yanıt vermedi: internet bağlantısını denetleyin veya yeniden kopyalayın.
+The list is full: take one off first.	Liste dolu: önce birini kaldırın.
 The notch already shows the time when nothing is playing	Hiçbir şey çalmıyorken çentik zaten saati gösterir
 The picture service didn't answer	Resim hizmeti yanıt vermedi
 The shelf is full	Raf dolu
@@ -493,6 +535,36 @@ This needs Microsoft Office or LibreOffice	Bunun için Microsoft Office veya Lib
 Thunderstorm	Gök gürültülü fırtına
 Time's up	Süre doldu
 Timer	Zamanlayıcı
+Alarm	Alarm
+World clock	Dünya saati
+Stopwatch	Kronometre
+Next alarm: {}	Sonraki alarm: {}
+No alarms yet	Henüz alarm yok
+All alarms are off	Tüm alarmlar kapalı
+Add alarm	Alarm ekle
+Snoozed until {}	{} saatine kadar ertelendi
+Once	Bir kez
+Every day	Her gün
+Weekdays	Hafta içi
+Weekends	Hafta sonu
+Alarm name	Alarm adı
+Save	Kaydet
+Delete	Sil
+Snooze {} min	{} dk ertele
+Stop	Durdur
+Missed alarm	Kaçırılan alarm
+Add a city	Şehir ekle
+{} h ahead	{} saat ileride
+{} h behind	{} saat geride
+Same time as here	Buradakiyle aynı saat
+Looking for it…	Aranıyor…
+Press Enter to look for it	Aramak için Enter'a basın
+The time and temperature in other cities show here	Diğer şehirlerin saati ve sıcaklığı burada görünür
+Lap	Tur
+Reset	Sıfırla
+Hours	Saat
+Minutes	Dakika
+Seconds	Saniye
 To drag out again anywhere	İstediğiniz yere yeniden sürüklemek için
 To {}  ·  {}%	{} biçimine  ·  %{}
 Today	Bugün
@@ -524,7 +596,7 @@ Update	Güncelle
 Update ready	Güncelleme hazır
 Updates	Güncellemeler
 Updates come from the Microsoft Store	Güncellemeler Microsoft Store'dan gelir
-Use Wyspa's taskbar	Wyspa görev çubuğunu kullan
+Use Ripple's taskbar	Ripple görev çubuğunu kullan
 VPN	VPN
 Version {}	Sürüm {}
 Violet	Mor
@@ -552,13 +624,14 @@ Wi-Fi is off	Wi-Fi kapalı
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi veya kablolu bağlantı hızını görmek için tıklayın
 Network speed always shown	Ağ hızını her zaman göster
 Down and up beside the icon, every second	İndirme ve yükleme hızları simgenin yanında her saniye güncellenir
+Downloaded	İndirildi
 Sound on the dock	Görev çubuğunda ses
 Its level; a click opens the volume, the wheel over it turns it	Ses düzeyini gösterir; tıklayınca açılır, üzerinde tekerlek çevirince değişir
 Widgets	Pencere öğeleri
 Windows	Windows
 Windows Security	Windows Güvenliği
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows bir kez sorar; ardından Wyspa yeniden başlar
+Windows asks once; Ripple then restarts	Windows bir kez sorar; ardından Ripple yeniden başlar
 Windows behind don't show through; music colours still do	Arkadaki pencereler görünmez; müzik renkleri yine görünür
 Windows blue	Windows mavisi
 Windows can't read that picture	Windows bu resmi okuyamıyor
@@ -583,6 +656,7 @@ Wired	Kablolu
 With Auto-hide off: maximised windows fill the screen	Otomatik gizleme kapalıyken: ekranı kaplayan pencereler tüm ekranı doldurur
 With Auto-hide on	Otomatik gizleme açıkken
 With more than one screen	Birden fazla ekranla
+With only music, these show from a browser; click to turn one off or on	Yalnızca müzikte tarayıcıdan bunlar görünür; değiştirmek için tıklayın
 Without it, the strip lights up only under the pointer	Bu kapalıyken şerit yalnızca işaretçinin altında yanar
 Working on it…	Üzerinde çalışılıyor…
 Write something down…	Bir şeyler yazın…
@@ -641,6 +715,7 @@ Automatic	Otomatik
 Click one to show or hide it in the AI tab	Asistanı Yapay zekâ sekmesinde göstermek veya gizlemek için üzerine tıklayın
 Click to add	Eklemek için tıklayın
 It is in the AI tab already.	Zaten yapay zekâ sekmesinde.
+It is on the list already.	Zaten listede.
 Looking for apps on this PC…	Bu bilgisayardaki uygulamalar aranıyor…
 No AI apps found on this PC.	Bu bilgisayarda yapay zekâ uygulaması bulunamadı.
 Nothing to do	Yapılacak bir şey yok
@@ -648,6 +723,7 @@ Or copy a website's link or a program's path, then press Paste link.	Bir site ba
 Player to follow	İzlenecek oynatıcı
 The AI tab is full: hide one to add another.	Yapay zekâ sekmesi dolu. Yeni asistan eklemek için mevcut asistanlardan birini gizleyin.
 The clipboard has no link or program path.	Panoda bağlantı veya program yolu yok.
+The clipboard has no website link.	Panoda bir web sitesi bağlantısı yok.
 The one playing	Çalan
 Website	Web sitesi
 When several apps have music, the island shows this one	Birden çok uygulamada müzik varken ada bunu gösterir
@@ -656,7 +732,6 @@ Pop up when Windows' banners are off	Windows bildirim bantları kapalıyken de g
 Turn off an app's banners in Windows to see it only here	Bildirimleri yalnızca burada görmek için uygulamanın bildirim bantlarını Windows’ta kapatın
 Search on the dock	Görev çubuğunda arama
 Opens Windows' search	Windows aramasını açar
-Support PixelPerch	PixelPerch'ü destekle
 Start on the dock	Dock'ta Başlat
 Off: the Windows key still opens Start	Kapalı: Windows tuşu Başlat'ı yine açar
 Todo	Yapılacaklar
@@ -664,3 +739,5 @@ Todo	Yapılacaklar
 Folders	Klasörler
 Copying to {}	Kopyalanıyor: {}
 Moving to {}	Taşınıyor: {}
+Play a sound	Ses çal
+Windows' own sound, also with Do not disturb on	Rahatsız etmeyin açıkken de Windows’un kendi sesi

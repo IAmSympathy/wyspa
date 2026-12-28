@@ -115,6 +115,28 @@ pub(super) enum Pace {
     Full,
     /// Windows are seen but none is in front.
     Slow,
+    /// Ripple's own: as `Slow`, and for `STILL_AFTER` nothing under any of them has changed.
+    Still,
+}
+
+/// Ripple's own: how long nothing under a monitor's glass has to change until its frames are taken at `STILL_FPS` only. Every frame
+/// taken is a copy of the whole monitor, and a clock or a film elsewhere on it makes frames the glass then has no use for.
+pub(super) const STILL_AFTER: Duration = Duration::from_secs(3);
+pub(super) const STILL_FPS: f64 = 2.0;
+
+/// `pace` for a monitor under whose glass something last changed `untouched` ago.
+pub(super) fn settled(pace: Pace, untouched: Duration) -> Pace {
+    if pace == Pace::Slow && untouched >= STILL_AFTER { Pace::Still } else { pace }
+}
+
+/// The frames a second a pace is held to at most (`fps`: what `Slow` is), `None` for `Full`.
+pub(super) fn fps_of(pace: Pace, fps: f64) -> Option<f64> {
+    let slow = fps > 0.0 && fps.is_finite();
+    match pace {
+        Pace::Full => None,
+        Pace::Slow => slow.then_some(fps),
+        Pace::Still => slow.then_some(fps.min(STILL_FPS)),
+    }
 }
 
 /// The pace a monitor needs: `Full` as soon as one window of it is in front. (A monitor with no seen glass has no session to pace.)
@@ -126,16 +148,25 @@ pub(super) fn pace<I: IntoIterator<Item = Care>>(cares: I) -> Pace {
 /// `Slow` the longer of that and `1 / BEHIND_FPS` (never shorter than the normal rate: a display or a battery that already asks for
 /// less keeps it). `fps` overrides [`BEHIND_FPS`] (`RUSTYFILES_GLASS_BG_FPS`); `0` means no difference from `Full`.
 pub(super) fn interval_ticks(normal: i64, pace: Pace, fps: f64) -> i64 {
-    match pace {
-        Pace::Full => normal,
-        Pace::Slow if fps > 0.0 && fps.is_finite() => normal.max((1e7 / fps) as i64),
-        Pace::Slow => normal,
-    }
+    fps_of(pace, fps).map_or(normal, |f| normal.max((1e7 / f) as i64))
+}
+
+/// Wyspa's own: another rate than [`BEHIND_FPS`] for this program (0: none). Before the first glass window.
+static ASKED_FPS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn set_behind_fps(fps: u32) {
+    ASKED_FPS.store(fps, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// `RUSTYFILES_GLASS_BG_FPS` read once: a number of frames a second for windows that are seen but not in front (`0`: the rate rules
 /// are off, see [`rules_on`]; for comparing on a live desktop without a new build).
+///
+/// (Wyspa: [`set_behind_fps`] comes before it.)
 pub(super) fn behind_fps() -> f64 {
+    let asked = ASKED_FPS.load(std::sync::atomic::Ordering::Relaxed);
+    if asked > 0 {
+        return f64::from(asked);
+    }
     static FPS: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
     *FPS.get_or_init(|| std::env::var("RUSTYFILES_GLASS_BG_FPS").ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(BEHIND_FPS))
 }
@@ -194,6 +225,16 @@ mod tests {
         let later = Facts { since: Some(HOLD), ..facts() };
         assert_eq!(care(&later), Care::Behind);
         assert_eq!(care(&Facts { freeze: true, ..later }), Care::Frozen);
+    }
+
+    #[test]
+    fn glass_over_a_picture_that_stands_still_takes_few_frames() {
+        assert_eq!(settled(Pace::Slow, STILL_AFTER - Duration::from_millis(1)), Pace::Slow);
+        assert_eq!(settled(Pace::Slow, STILL_AFTER), Pace::Still);
+        assert_eq!(settled(Pace::Full, STILL_AFTER * 9), Pace::Full, "in front it follows at once");
+        assert_eq!(interval_ticks(166_666, Pace::Still, 10.0), 5_000_000, "500 ms");
+        assert_eq!(interval_ticks(166_666, Pace::Still, 1.0), 10_000_000, "never faster than Slow");
+        assert_eq!(interval_ticks(166_666, Pace::Still, 0.0), 166_666);
     }
 
     #[test]

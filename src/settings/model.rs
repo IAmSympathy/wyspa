@@ -3,16 +3,17 @@
 
 use std::ops::Range;
 
-use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
+use crate::config::{MusicShow, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
-use crate::panels::PanelId;
+use crate::panels::{PanelId, panel_order};
 use crate::window::hotkeys::Hotkey;
 
 /// What to say about a tab besides its name.
 fn panel_words(id: PanelId) -> &'static str {
     match id {
         PanelId::ScreenTime => k!("Off: nothing is counted. It never leaves your PC."),
+        PanelId::Terminal => k!("Commands run with your account's rights"),
         _ => "",
     }
 }
@@ -26,6 +27,8 @@ fn chosen_key(options: &'static [(&'static str, &'static str)], key: Hotkey) -> 
 }
 
 pub enum Control {
+    /// How the island opens and closes, as presets: each sets the delays and the speed below it (`TEMPOS`).
+    Tempo,
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
@@ -41,6 +44,8 @@ pub enum Control {
     DataFolder,
     /// The version, whether there is a newer one, and a button.
     Updates,
+    /// Who made this, and where to support them.
+    Support,
     /// Calendars followed by their link, and how to add one.
     Calendars,
     /// The AI tab's assistants, each shown or hidden; the user's own with × (#27).
@@ -49,8 +54,36 @@ pub enum Control {
     AiAdd,
     /// The music player the island follows.
     Player,
+    /// The websites whose sound counts as music, and Paste link.
+    Sites,
     /// The languages as chips (`general.language`).
     Language,
+}
+
+/// A preset: its name, and how long the pointer rests, how long the island stays after it left (ms), and the animation's speed.
+pub type Tempo = (&'static str, u32, u32, &'static str);
+
+/// Fast still rests a moment: a pointer on its way to a browser's tabs must not open the island.
+pub const TEMPOS: [Tempo; 2] = [(k!("Smooth"), 250, 350, "normal"), (k!("Fast"), 50, 100, "quick")];
+
+pub fn speed_name(s: BarSpeed) -> &'static str {
+    match s {
+        BarSpeed::Calm => "calm",
+        BarSpeed::Normal => "normal",
+        BarSpeed::Quick => "quick",
+    }
+}
+
+/// The preset the settings are at; none when they were set by hand.
+pub fn tempo_of(c: &Config) -> Option<usize> {
+    let i = &c.island;
+    TEMPOS.iter().position(|&(_, hover, leave, speed)| (hover, leave, speed) == (i.hover_delay_ms, i.collapse_delay_ms, speed_name(i.speed)))
+}
+
+/// What a preset writes to `[island]`.
+pub fn tempo_keys(i: usize) -> [(&'static str, String); 3] {
+    let (_, hover, leave, speed) = TEMPOS[i];
+    [("hover_delay_ms", hover.to_string()), ("collapse_delay_ms", leave.to_string()), ("speed", super::edit::toml_string(speed))]
 }
 
 pub struct Row {
@@ -59,6 +92,8 @@ pub struct Row {
     pub control: Control,
     /// Starts a new card, apart from the rows above.
     pub apart: bool,
+    /// Words over the card this row starts: a title, and a line beside it.
+    pub heading: Option<(&'static str, &'static str)>,
 }
 
 impl Row {
@@ -83,11 +118,13 @@ impl Control {
                 | Control::Skipped
                 | Control::DataFolder
                 | Control::Updates
+                | Control::Support
                 | Control::Calendars
                 | Control::Language
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::Player
+                | Control::Sites
         )
     }
 }
@@ -103,11 +140,57 @@ pub struct Page {
 }
 
 fn row(label: &'static str, desc: &'static str, control: Control) -> Row {
-    Row { label, desc, control, apart: false }
+    Row { label, desc, control, apart: false, heading: None }
+}
+
+/// Puts the page's tabs in two lists: those in `panels`, in that order (the
+/// island's), then the others in their usual one. Other rows stay where they are.
+pub fn arrange_tabs(rows: &mut [Row], panels: &[String]) {
+    let on = panel_order(panels);
+    let place = |r: &Row| match r.control {
+        Control::Panel(name) => {
+            let usual = PANELS.iter().position(|p| *p == name).unwrap_or(PANELS.len());
+            let id = PanelId::from_config_name(name);
+            Some(on.iter().position(|o| Some(*o) == id).unwrap_or(on.len() + usual))
+        }
+        _ => None,
+    };
+    let Some(first) = rows.iter().position(|r| place(r).is_some()) else { return };
+    let len = rows[first..].iter().take_while(|r| place(r).is_some()).count();
+    let tabs = &mut rows[first..first + len];
+    tabs.sort_by_key(|r| place(r));
+    let shown = tabs.iter().filter(|r| place(r).is_some_and(|p| p < on.len())).count();
+    for (i, r) in tabs.iter_mut().enumerate() {
+        r.apart = i == shown;
+        r.heading = match i {
+            _ if i == shown => Some((k!("Disabled"), "")),
+            0 => Some((k!("Enabled"), k!("Drag them into the order you want on the island"))),
+            _ => None,
+        };
+    }
+}
+
+/// Where the row at `from` belongs among rows this tall once its top has been
+/// dragged to `top`: past each row whose middle its edge has crossed.
+pub fn dragged_to(heights: &[f32], from: usize, top: f32) -> usize {
+    let Some(h) = heights.get(from) else { return from };
+    let mut y: f32 = heights[..from].iter().sum();
+    let mut at = from;
+    while at + 1 < heights.len() && top + h > y + h + heights[at + 1] / 2.0 {
+        at += 1;
+        y += heights[at];
+    }
+    // Only when it went no further down: the rows above it are then the ones listed.
+    while at > 0 && at <= from && top < y - heights[at - 1] / 2.0 {
+        at -= 1;
+        y -= heights[at];
+    }
+    at
 }
 
 /// Which rows share a card: a block control has one to itself, the tabs
-/// switched on and off share one, and a row marked apart starts a new one.
+/// that are on share one, those that are off another, and a row marked apart
+/// starts a new one.
 pub fn cards(rows: &[Row]) -> Vec<Range<usize>> {
     let mut out: Vec<Range<usize>> = Vec::new();
     for (i, r) in rows.iter().enumerate() {
@@ -153,7 +236,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("Startup, updates and where the island shows"),
             colour: Rgba(0x8A, 0x8F, 0x98, 0xFF),
             rows: vec![
-                row(k!("Start with Windows"), k!("Open Wyspa when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
+                row(k!("Start with Windows"), k!("Open Ripple when you sign in"), toggle("general", "start_with_windows", |c| c.general.start_with_windows)),
                 row(k!("Look for updates"), k!("On GitHub, every 10 minutes; they are installed when you say so"), toggle("general", "updates", |c| c.general.updates)),
                 row(
                     k!("Show tray icon"),
@@ -166,13 +249,19 @@ pub fn pages() -> Vec<Page> {
                     Control::Choice {
                         table: "general",
                         key: "follow",
-                        options: &[("follow", k!("Follow mouse")), ("primary", k!("Main screen"))],
+                        options: &[("follow", k!("Follow mouse")), ("every", k!("Every screen")), ("primary", k!("Main screen"))],
                         get: |c| match c.general.follow {
                             FollowMode::Primary => "primary",
+                            FollowMode::Every => "every",
                             _ => "follow",
                         },
                     },
                 ).apart(),
+                row(
+                    k!("Always hide the island"),
+                    k!("Nothing shows until the pointer rests at the top edge, or a popup comes"),
+                    toggle("island", "always_hide", |c| c.island.always_hide),
+                ),
                 row(k!("Hide in fullscreen"), k!("Games and videos get the whole screen"), toggle("island", "hide_in_fullscreen", |c| c.island.hide_in_fullscreen)),
                 row(
                     k!("Over maximised windows"),
@@ -246,8 +335,19 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("How quickly the island opens and closes"),
             colour: Rgba(0xF5, 0x82, 0x2A, 0xFF),
             rows: vec![
+                row(k!("Preset"), k!("Sets the three below at once"), Control::Tempo),
                 row(k!("Open after hovering"), k!("How long the pointer rests before it opens"), slider("island", "hover_delay_ms", 0.0, 1000.0, 50.0, " ms", |c| c.island.hover_delay_ms as f32)),
                 row(k!("Close after leaving"), "", slider("island", "collapse_delay_ms", 100.0, 1500.0, 50.0, " ms", |c| c.island.collapse_delay_ms as f32)),
+                row(
+                    k!("Animation speed"),
+                    "",
+                    Control::Choice {
+                        table: "island",
+                        key: "speed",
+                        options: &[("calm", k!("Calm")), ("normal", k!("Normal")), ("quick", k!("Quick"))],
+                        get: |c| speed_name(c.island.speed),
+                    },
+                ),
                 row(k!("Popup time"), k!("How long volume, caps lock… popups stay"), slider("popups", "duration_ms", 800.0, 5000.0, 100.0, " ms", |c| c.popups.duration_ms as f32)),
             ],
         },
@@ -260,19 +360,23 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Volume"), "", toggle("popups", "volume", |c| c.popups.volume)),
                 row(k!("Microphone mute"), "", toggle("popups", "mic", |c| c.popups.mic)),
                 row(k!("Caps Lock"), "", toggle("popups", "caps_lock", |c| c.popups.caps_lock)),
+                row(k!("Num Lock"), "", toggle("popups", "num_lock", |c| c.popups.num_lock)),
+                row(k!("Scroll Lock"), "", toggle("popups", "scroll_lock", |c| c.popups.scroll_lock)),
+                row(k!("Insert"), k!("Only in a text field"), toggle("popups", "insert", |c| c.popups.insert)),
                 row(k!("Brightness"), "", toggle("popups", "brightness", |c| c.popups.brightness)),
                 row(k!("Bluetooth devices"), "", toggle("popups", "bluetooth", |c| c.popups.bluetooth)),
                 row(k!("Notifications"), k!("New notifications drop down from the island"), toggle("popups", "notifications", |c| c.popups.notifications)),
+                row(k!("Copies and downloads"), k!("Says when one is done; a click opens the folder"), toggle("popups", "done", |c| c.popups.done)),
             ],
         },
         Page {
             title: k!("Taskbar"),
             glyph: '\u{E75B}',
-            subtitle: k!("Wyspa's own dock"),
+            subtitle: k!("Ripple's own dock"),
             colour: Rgba(0x2F, 0x7F, 0xEA, 0xFF),
             rows: vec![
                 row(
-                    k!("Use Wyspa's taskbar"),
+                    k!("Use Ripple's taskbar"),
                     k!("Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar."),
                     toggle("taskbar", "enabled", |c| c.taskbar.enabled),
                 ),
@@ -384,7 +488,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Keyboard language"), k!("Shown when you have more than one; a click switches"), toggle("taskbar", "language", |c| c.taskbar.language)),
                 row(
                     k!("Battery opens"),
-                    k!("Wyspa's controls on the island, or Windows' quick settings"),
+                    k!("Ripple's controls on the island, or Windows' quick settings"),
                     Control::Choice {
                         table: "taskbar",
                         key: "battery",
@@ -464,7 +568,7 @@ pub fn pages() -> Vec<Page> {
                     row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
                     row(
                         k!("Temperature"),
-                        k!("For the weather in the Widgets tab"),
+                        k!("For the weather in the Widgets and Clock tabs"),
                         Control::Choice {
                             table: "widgets",
                             key: "units",
@@ -481,6 +585,16 @@ pub fn pages() -> Vec<Page> {
                             key: "sort",
                             options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
                             get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
+                        },
+                    ),
+                    row(
+                        k!("Terminal shell"),
+                        k!("What the commands in the Terminal tab run in"),
+                        Control::Choice {
+                            table: "terminal",
+                            key: "shell",
+                            options: &[("powershell", "PowerShell"), ("cmd", "cmd")],
+                            get: |c| c.terminal.shell.config_name(),
                         },
                     ),
                 ])
@@ -508,7 +622,21 @@ pub fn pages() -> Vec<Page> {
                     toggle("music", "lyrics", |c| c.music.lyrics),
                 ),
                 row(k!("Island in the music's colour"), k!("While something plays"), toggle("music", "tint", |c| c.music.tint)),
+                row(
+                    k!("Music on the closed island"),
+                    k!("Only music, or films and videos from any app too"),
+                    Control::Choice {
+                        table: "music",
+                        key: "show",
+                        options: &[("music", k!("Only music")), ("all", k!("Everything"))],
+                        get: |c| match c.music.show {
+                            MusicShow::Music => "music",
+                            MusicShow::All => "all",
+                        },
+                    },
+                ),
                 row(k!("Only icons on the buttons"), k!("Under the record: the apps' icons, without their names"), toggle("music", "icons_only", |c| c.music.icons_only)),
+                row(k!("Music websites"), k!("With only music, these show from a browser; click to turn one off or on"), Control::Sites),
                 row(k!("Player to follow"), k!("When several apps have music, the island shows this one"), Control::Player),
             ],
         },
@@ -547,17 +675,23 @@ pub fn pages() -> Vec<Page> {
                     k!("Turn off an app's banners in Windows to see it only here"),
                     toggle("notifications", "without_banners", |c| c.notifications.without_banners),
                 ),
+                row(k!("Play a sound"), k!("Windows' own sound, also with Do not disturb on"), toggle("notifications", "sound", |c| c.notifications.sound)),
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },
-        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates)] },
+        Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates), row(k!("Support"), "", Control::Support)] },
     ]
 }
 
 /// The `panels` list after switching `name` on or off; switched-on tabs go
 /// back to their usual place relative to the others.
 pub fn toggle_panel(current: &[String], name: &str, on: bool) -> Vec<String> {
-    if on { with_panel(current, name) } else { current.iter().filter(|p| p.as_str() != name).cloned().collect() }
+    if on { with_panel(current, name) } else { current.iter().filter(|p| !p.eq_ignore_ascii_case(name)).cloned().collect() }
+}
+
+/// Whether the tab `name` is in the `panels` list.
+pub fn panel_on(panels: &[String], name: &str) -> bool {
+    panels.iter().any(|p| p.eq_ignore_ascii_case(name))
 }
 
 /// The slider value under `frac` (0..=1 along the track), snapped to `step`.
@@ -613,6 +747,17 @@ mod tests {
     }
 
     #[test]
+    fn a_preset_sets_all_three_and_shows_until_one_is_changed() {
+        assert_eq!(tempo_of(&Config::default()), Some(0), "smooth at first");
+        for i in 0..TEMPOS.len() {
+            let text = tempo_keys(i).iter().fold(String::new(), |t, (k, v)| set_value(&t, "island", k, v));
+            assert_eq!(tempo_of(&crate::config::parse(&text).unwrap()), Some(i), "{text}");
+            let own = set_value(&text, "island", "hover_delay_ms", "600");
+            assert_eq!(tempo_of(&crate::config::parse(&own).unwrap()), None, "set by hand");
+        }
+    }
+
+    #[test]
     fn taskbar_page_edits_the_taskbar_section() {
         let page = pages().into_iter().find(|p| p.title == "Taskbar").expect("Taskbar page");
         let keys: Vec<&str> = page
@@ -658,14 +803,53 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..8, 8..11, 11..12]);
+        assert_eq!(cards_of("General"), [0..3, 3..9, 9..12, 12..13]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
         let behaviour = cards_of("Behaviour");
-        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..3));
-        assert_eq!(cards_of("Data & about"), [0..1, 1..2]);
-        let tabs = cards_of("Tabs");
-        assert_eq!(tabs[0], 0..PANELS.len(), "tabs on and off share the first card");
+        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
+        assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
+    }
+
+    /// The Tabs page with these switched on: the names in each card of tabs.
+    fn tabs_with(panels: &[&str]) -> Vec<Vec<&'static str>> {
+        let mut rows = pages().into_iter().find(|p| p.title == "Tabs").expect("page").rows;
+        let before = rows.len();
+        arrange_tabs(&mut rows, &panels.iter().map(|p| p.to_string()).collect::<Vec<_>>());
+        assert_eq!(rows.len(), before);
+        assert!(rows[PANELS.len()..].iter().all(|r| !matches!(r.control, Control::Panel(_)) && r.heading.is_none()), "the other rows stay under the tabs");
+        let name = |r: &Row| if let Control::Panel(n) = r.control { Some(n) } else { None };
+        let lists: Vec<Vec<_>> = cards(&rows).into_iter().map(|c| rows[c].iter().filter_map(name).collect()).filter(|l: &Vec<_>| !l.is_empty()).collect();
+        for r in cards(&rows).into_iter().filter(|c| name(&rows[c.start]).is_some()) {
+            assert!(rows[r.start].heading.is_some() && rows[r.start + 1..r.end].iter().all(|r| r.heading.is_none()), "one heading over each list");
+        }
+        lists
+    }
+
+    #[test]
+    fn tabs_on_are_listed_first_in_the_islands_order() {
+        let lists = tabs_with(&["notes", "nonsense", "Music", "files", "music"]);
+        assert_eq!(lists.len(), 2);
+        assert_eq!(lists[0], ["notes", "music", "files"]);
+        let off: Vec<&str> = PANELS.into_iter().filter(|p| !lists[0].contains(p)).collect();
+        assert_eq!(lists[1], off, "the others in their usual order");
+        assert_eq!(tabs_with(&PANELS), [PANELS.to_vec()], "no empty list when all are on");
+        assert_eq!(tabs_with(&[]), [PANELS.to_vec()]);
+    }
+
+    #[test]
+    fn a_dragged_row_takes_the_place_its_edge_reaches() {
+        let h = [50.0, 50.0, 64.0, 50.0];
+        assert_eq!(dragged_to(&h, 1, 50.0), 1, "not moved");
+        assert_eq!(dragged_to(&h, 1, 80.0), 1, "not yet over the middle of the next");
+        assert_eq!(dragged_to(&h, 1, 83.0), 2);
+        assert_eq!(dragged_to(&h, 1, 900.0), 3);
+        assert_eq!(dragged_to(&h, 1, 24.0), 0);
+        assert_eq!(dragged_to(&h, 3, -900.0), 0);
+        // Once there it stays, whichever way it came: no flicker between two places.
+        let after = [50.0, 64.0, 50.0, 50.0];
+        assert_eq!(dragged_to(&after, 2, 83.0), 2);
+        assert_eq!(dragged_to(&[], 0, 10.0), 0);
     }
 
     #[test]

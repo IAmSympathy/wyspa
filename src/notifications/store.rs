@@ -1,6 +1,8 @@
-//! The notifications Windows currently holds, grouped by app.
+//! The notifications Windows currently holds, by date or grouped by app.
 
 use std::collections::HashSet;
+
+use crate::config::NotifSort;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct NotifItem {
@@ -41,12 +43,26 @@ impl NotifStore {
         self.items.drain(..).map(|i| i.id).collect()
     }
 
-    /// Items per app, newest first; apps ordered by their newest item.
-    pub fn grouped(&self) -> Vec<(String, Vec<&NotifItem>)> {
+    /// What the tab lists: each part's heading, if it has one, and its items.
+    pub fn listed(&self, sort: NotifSort) -> Vec<(Option<String>, Vec<&NotifItem>)> {
+        match sort {
+            _ if self.items.is_empty() => Vec::new(),
+            NotifSort::Date => vec![(None, self.by_date())],
+            NotifSort::App => self.grouped().into_iter().map(|(app, v)| (Some(app), v)).collect(),
+        }
+    }
+
+    /// Every item, newest first.
+    fn by_date(&self) -> Vec<&NotifItem> {
         let mut sorted: Vec<&NotifItem> = self.items.iter().collect();
         sorted.sort_by(|a, b| b.at_ms.cmp(&a.at_ms).then(b.id.cmp(&a.id)));
+        sorted
+    }
+
+    /// Items per app, newest first; apps ordered by their newest item.
+    fn grouped(&self) -> Vec<(String, Vec<&NotifItem>)> {
         let mut out: Vec<(String, Vec<&NotifItem>)> = Vec::new();
-        for i in sorted {
+        for i in self.by_date() {
             match out.iter_mut().find(|(app, _)| *app == i.app) {
                 Some((_, v)) => v.push(i),
                 None => out.push((i.app.clone(), vec![i])),
@@ -100,6 +116,21 @@ mod tests {
         let g = s.grouped();
         assert_eq!(g.iter().map(|(a, _)| a.as_str()).collect::<Vec<_>>(), ["Chat", "Mail"]);
         assert_eq!(g[1].1.iter().map(|i| i.id).collect::<Vec<_>>(), [3, 1]);
+    }
+
+    #[test]
+    fn by_date_mixes_the_apps_under_no_heading() {
+        let mut s = NotifStore::default();
+        assert!(s.listed(NotifSort::Date).is_empty());
+        for x in [n(1, "Mail", 10), n(2, "Chat", 30), n(3, "Mail", 40), n(4, "Chat", 30)] {
+            s.upsert(x);
+        }
+        let l = s.listed(NotifSort::Date);
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].0, None);
+        assert_eq!(l[0].1.iter().map(|i| i.id).collect::<Vec<_>>(), [3, 4, 2, 1]);
+        let apps: Vec<_> = s.listed(NotifSort::App).into_iter().map(|(app, _)| app).collect();
+        assert_eq!(apps, [Some("Mail".to_string()), Some("Chat".to_string())]);
     }
 
     #[test]

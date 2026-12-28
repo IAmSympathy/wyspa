@@ -1,5 +1,5 @@
 #pragma code_page(65001)
-1 ICON "wyspa.ico"
+1 ICON "ripple.ico"
 1 24 "app.manifest"
 
 1 VERSIONINFO
@@ -12,8 +12,8 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Wyspa"
-      VALUE "ProductName", "Wyspa"
+      VALUE "FileDescription", "Ripple Island"
+      VALUE "ProductName", "Ripple Island"
       VALUE "InternalName", "wyspa"
       VALUE "OriginalFilename", "wyspa.exe"
       VALUE "FileVersion", VERSION_TEXT

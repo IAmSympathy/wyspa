@@ -179,10 +179,7 @@ impl WallPanel {
         let (sw, sh) = SWITCH;
         let on = self.daily == Some(self.section);
         let track = RectF { x: r.x + r.w - sw, y: r.y + (r.h - sh) / 2.0, w: sw, h: sh };
-        let off = Rgba(theme.text.0, theme.text.1, theme.text.2, 0x40);
-        p.round_rect(track, sh / 2.0, if on { theme.accent } else { off });
-        let knob = if on { track.x + sw - sh / 2.0 } else { track.x + sh / 2.0 };
-        p.circle(knob, track.y + sh / 2.0, sh / 2.0 - 3.0, WHITE);
+        p.switch(track, on);
         let label = TextStyle { size: 11.5, weight: 600, color: if on { theme.text } else { theme.subtext }, align: Align::Right, ..TextStyle::default() };
         let daily = tr("Daily");
         let dw = p.text_width(daily, &label).ceil().max(36.0);
@@ -203,7 +200,7 @@ impl WallPanel {
             let chip = RectF { x, y: r.y + (r.h - CHIP_H) / 2.0, w, h: CHIP_H };
             let here = section == self.section;
             if here {
-                p.round_rect(chip, CHIP_H / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x28));
+                p.chosen(chip);
             }
             p.text(name, chip, &TextStyle { color: if here { theme.text } else { theme.subtext }, ..st });
             if self.daily == Some(section) {
@@ -280,7 +277,7 @@ impl WallPanel {
         let bst = TextStyle { weight: 600, color: theme.text, ..st };
         let bw = (p.text_width(label, &bst).ceil() + 28.0).max(100.0);
         let b = RectF { x: r.x + r.w / 2.0 - bw / 2.0, y: mid - 15.0, w: bw, h: 30.0 };
-        p.round_rect(b, 15.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x24));
+        p.button(b);
         p.text(label, b, &bst);
         hits.push(HitRegion { rect: b, action: Action::Wall(WallAction::Retry), drag: false });
     }

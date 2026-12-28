@@ -88,8 +88,8 @@ const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
 /// The idle island's body, without shoulders.
 const IDLE_WIDTH: f32 = 148.0;
 const IDLE_HEIGHT: f32 = 30.0;
-/// What the song's title and artist add to the closed island.
-pub const MUSIC_TITLE_W: f32 = 150.0;
+/// What the song's title, its artist and its lyrics add to the closed island.
+pub const MUSIC_TITLE_W: f32 = 210.0;
 /// Open and narrower than this, the tabs' contents would overlap.
 pub const OPEN_WIDTH_MIN: f32 = 520.0;
 /// How thin and thick the thin line may be (DIP).

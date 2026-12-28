@@ -12,15 +12,18 @@ use std::time::{Duration, Instant};
 use rf_glass::{GlassOptions, GlassState};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::Graphics::Dwm::DwmFlush;
+use windows::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_ABOVE_NORMAL};
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 
 use crate::events::WM_APP_GLASS;
+use crate::render::island::Feel;
 
 /// Left, top, width, height, corner radius (px, in the window).
 pub type Shape = [f32; 5];
 
 enum Cmd {
-    Go(Shape, bool),
+    /// How it gets there; None: at once.
+    Go(Shape, Option<Feel>),
     /// Light words on it, so the dark tint.
     Dark(bool),
     /// Whether the glass is wanted: not for a solid theme.
@@ -53,11 +56,19 @@ const LOOK: Duration = Duration::from_secs(2);
 /// A failed glass is tried again after this, and this often.
 const AGAIN: Duration = Duration::from_secs(10);
 const TRIES: u32 = 6;
+/// (s)
+const LONGEST_STEP: f32 = 0.25;
 
 impl Hyper {
-    pub fn new(hwnd: isize, damping: f32, period_s: f32) -> Hyper {
+    pub fn new(hwnd: isize) -> Hyper {
         let (tx, rx) = channel();
-        let spawned = std::thread::Builder::new().name("notch-glass".into()).spawn(move || Mover::new(hwnd, damping, period_s).run(&rx));
+        let spawned = std::thread::Builder::new().name("notch-glass".into()).spawn(move || {
+            // A late frame of the glass shows as a stutter; there is little to do for each.
+            unsafe {
+                let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+            }
+            Mover::new(hwnd).run(&rx);
+        });
         let thread = spawned.inspect_err(|e| crate::log::debug(&format!("glass thread failed: {e}"))).ok();
         Hyper { tx: Some(tx), thread }
     }
@@ -68,8 +79,8 @@ impl Hyper {
         }
     }
 
-    pub fn go(&self, to: Shape, animate: bool) {
-        self.send(Cmd::Go(to, animate));
+    pub fn go(&self, to: Shape, feel: Option<Feel>) {
+        self.send(Cmd::Go(to, feel));
     }
 
     pub fn dark(&self, dark: bool) {
@@ -83,14 +94,14 @@ impl Hyper {
 
 /// One value on its way along a damped spring, as Windows' own spring animations go.
 #[derive(Clone, Copy, Default)]
-struct Spring {
-    at: f32,
-    speed: f32,
-    to: f32,
+pub(super) struct Spring {
+    pub at: f32,
+    pub speed: f32,
+    pub to: f32,
 }
 
 impl Spring {
-    fn step(&mut self, dt: f32, damping: f32, omega: f32) {
+    pub fn step(&mut self, dt: f32, damping: f32, omega: f32) {
         // Small steps: one per refresh would be too coarse for a spring this quick.
         const SUB: f32 = 0.001;
         let mut left = dt;
@@ -115,6 +126,7 @@ struct Mover {
     damping: f32,
     omega: f32,
     springs: [Spring; 5],
+    last: Option<Instant>,
     dark: bool,
     on: bool,
     attached: bool,
@@ -125,8 +137,8 @@ struct Mover {
 }
 
 impl Mover {
-    fn new(hwnd: isize, damping: f32, period_s: f32) -> Mover {
-        Mover { hwnd, damping, omega: std::f32::consts::TAU / period_s, springs: Default::default(), dark: true, on: false, attached: false, told: false, failed: None, tries: 0 }
+    fn new(hwnd: isize) -> Mover {
+        Mover { hwnd, damping: 1.0, omega: 1.0, last: None, springs: Default::default(), dark: true, on: false, attached: false, told: false, failed: None, tries: 0 }
     }
 
     fn run(mut self, rx: &Receiver<Cmd>) {
@@ -166,11 +178,18 @@ impl Mover {
 
     fn take(&mut self, c: Cmd) {
         match c {
-            Cmd::Go(to, animate) => {
+            Cmd::Go(to, feel) => {
+                // From a rest its time starts now. One put somewhere on its way never came to its end, and would jump ahead by the wait.
+                if self.springs.iter().all(Spring::rests) {
+                    self.last = None;
+                }
+                if let Some(f) = feel {
+                    (self.damping, self.omega) = (f.damping, f.omega());
+                }
                 for (s, to) in self.springs.iter_mut().zip(to) {
                     s.to = to;
                     // Unseen glass has nowhere to come from.
-                    if !animate || !self.attached {
+                    if feel.is_none() || !self.attached {
                         (s.at, s.speed) = (to, 0.0);
                     }
                 }
@@ -185,16 +204,16 @@ impl Mover {
     }
 
     fn glide(&mut self) {
-        // One refresh at 60 to 240 Hz; what a slow frame misses, the next ones make up.
-        thread_local!(static LAST: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) });
+        // One refresh at 60 to 240 Hz. After a late frame it is where it would have been: the compositor's part of the island did not
+        // wait either.
         let now = Instant::now();
-        let dt = LAST.replace(Some(now)).map_or(1.0 / 60.0, |l| now.duration_since(l).as_secs_f32()).min(1.0 / 30.0);
+        let dt = self.last.replace(now).map_or(1.0 / 60.0, |l| now.duration_since(l).as_secs_f32()).min(LONGEST_STEP);
         for s in &mut self.springs {
             s.step(dt, self.damping, self.omega);
         }
         self.send();
         if self.springs.iter().all(Spring::rests) {
-            LAST.set(None);
+            self.last = None;
         }
     }
 
@@ -251,20 +270,52 @@ mod tests {
 
     #[test]
     fn a_spring_arrives_and_rests_there() {
-        let mut s = Spring { at: 200.0, speed: 0.0, to: 560.0 };
-        let mut frames = 0;
-        while !s.rests() {
-            s.step(1.0 / 60.0, 0.82, std::f32::consts::TAU / 0.045);
-            frames += 1;
-            assert!(s.at < 580.0 && frames < 60, "{} after {frames}", s.at);
+        use crate::render::island::{CLOSES, OPENS};
+        for (feel, from, to) in [(OPENS, 200.0, 560.0), (CLOSES, 560.0, 200.0)] {
+            let mut s = Spring { at: from, speed: 0.0, to };
+            let (mut frames, mut moving) = (0, 0);
+            while !s.rests() {
+                s.step(1.0 / 60.0, feel.damping, feel.omega());
+                frames += 1;
+                moving += ((s.at - to).abs() > 4.0) as u32;
+                assert!(s.at < 570.0 && s.at > 197.0 && frames < 120, "{} after {frames}", s.at);
+            }
+            assert_eq!(s.at, to);
+            assert!((40..=70).contains(&moving), "seen to flow, and not slow: {moving} frames");
         }
-        assert_eq!(s.at, 560.0);
+    }
+
+    #[test]
+    fn a_late_frame_does_not_leave_the_glass_behind() {
+        let feel = crate::render::island::OPENS;
+        let omega = feel.omega();
+        let (mut even, mut late) = (Spring { at: 0.0, speed: 0.0, to: 300.0 }, Spring { at: 0.0, speed: 0.0, to: 300.0 });
+        (0..6).for_each(|_| even.step(0.016, feel.damping, omega));
+        late.step(0.016, feel.damping, omega);
+        late.step(0.080, feel.damping, omega);
+        assert!((even.at - late.at).abs() < 1.0, "{} {}", even.at, late.at);
+    }
+
+    #[test]
+    fn glass_put_down_on_its_way_starts_the_next_move_afresh() {
+        let feel = Some(crate::render::island::CLOSES);
+        let mut m = Mover::new(0);
+        m.attached = true;
+        m.take(Cmd::Go([0.0, 0.0, 300.0, 100.0, 9.0], None));
+        m.take(Cmd::Go([0.0, 0.0, 500.0, 200.0, 9.0], feel));
+        m.last = Some(Instant::now());
+        m.take(Cmd::Go([0.0, -40.0, 500.0, 200.0, 9.0], None));
+        m.take(Cmd::Go([0.0, 0.0, 100.0, 9.0, 4.0], feel));
+        assert!(m.last.is_none());
+        m.last = Some(Instant::now());
+        m.take(Cmd::Go([0.0, 0.0, 200.0, 9.0, 4.0], feel));
+        assert!(m.last.is_some(), "turned around on the way, it goes on without a stop");
     }
 
     #[test]
     fn the_glass_of_a_thin_line_has_no_larger_radius_than_fits() {
-        let mut m = Mover::new(0, 0.82, 0.045);
-        m.take(Cmd::Go([10.0, -3.0, 120.0, 9.0, 17.0], true));
+        let mut m = Mover::new(0);
+        m.take(Cmd::Go([10.0, -3.0, 120.0, 9.0, 17.0], Some(crate::render::island::OPENS)));
         let o = m.options();
         assert_eq!(o.shape, Some([10.0, -3.0, 120.0, 9.0]), "nothing to glide from before it is seen");
         assert_eq!(o.radius_px, Some(4.5));

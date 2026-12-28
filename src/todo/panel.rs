@@ -13,6 +13,7 @@ use crate::kept;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
+use crate::ui::confirm::{ASKING_MS, Confirm, DANGER, question, question_w};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -25,7 +26,6 @@ const BOX_W: f32 = 30.0;
 const REMOVE_W: f32 = 26.0;
 const DUE_W: f32 = 150.0;
 const WHEEL_STEP: f32 = 30.0;
-const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
 
 const GLYPH_ADD: char = '\u{E710}';
 const GLYPH_OPEN: char = '\u{E739}';
@@ -54,6 +54,7 @@ pub struct TodoPanel {
     file: Option<PathBuf>,
     field: Field,
     show_done: bool,
+    confirm: Confirm<TodoAction>,
     scroll: f32,
     /// The list as drawn last, to know what the wheel is over.
     list: RectF,
@@ -76,6 +77,8 @@ impl TodoPanel {
 
     fn changed(&mut self) {
         self.items = ordered(&self.items);
+        // Another task may be in that place now.
+        self.confirm.forget();
         let Some(file) = &self.file else { return };
         if let Err(e) = kept::save(file, &self.items) {
             log::debug(&format!("keeping the tasks failed: {e}"));
@@ -117,7 +120,7 @@ impl TodoPanel {
 
     fn draw_write(&self, p: &mut Painter, r: RectF, now: i64, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, r.h / 2.0, faint(theme.text, if self.field.active() { 0x2A } else { 0x17 }));
+        p.field(r, self.field.active());
         p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
         // While typing, the day that is understood shows at the end.
         let when = parse(&self.field.text, now).and_then(|(_, due)| due).filter(|_| self.field.active()).map(|at| format!("{}  ·  Enter", when_text(at, now)));
@@ -135,8 +138,13 @@ impl TodoPanel {
         let t = &self.items[i];
         let tick = RectF { w: BOX_W, ..row };
         p.icon(if t.done { GLYPH_TICKED } else { GLYPH_OPEN }, tick, 14.0, if t.done { theme.accent } else { theme.text });
-        let remove = RectF { x: row.x + row.w - REMOVE_W, w: REMOVE_W, ..row };
-        p.icon(GLYPH_REMOVE, remove, 10.0, theme.subtext);
+        let cross = RectF { x: row.x + row.w - REMOVE_W, w: REMOVE_W, ..row };
+        let remove = if self.confirm.asks(&TodoAction::Remove(i)) {
+            RectF { h: row.h, y: row.y, ..question(p, cross, tr("Delete it?")) }
+        } else {
+            p.icon(GLYPH_REMOVE, cross, 10.0, theme.subtext);
+            cross
+        };
         let late = overdue(t, now);
         let due = t.due.filter(|_| !t.done).map(|at| when_text(at, now));
         let due_st = TextStyle { size: 11.5, color: if late { DANGER } else { theme.subtext }, align: Align::Right, ..TextStyle::default() };
@@ -159,13 +167,20 @@ impl TodoPanel {
         let done = self.items.len() - self.open_count();
         p.icon(if self.show_done { GLYPH_UNFOLDED } else { GLYPH_FOLDED }, RectF { w: BOX_W, ..row }, 10.0, theme.subtext);
         let st = TextStyle { size: 12.0, weight: 600, color: theme.subtext, ..TextStyle::default() };
-        p.text(&trf("{} done", &[&done]), RectF { x: row.x + BOX_W + 4.0, w: row.w - BOX_W - 90.0, ..row }, &st);
-        let fold = RectF { y: seen.y, h: seen.h, w: row.w - 80.0, ..row };
+        let b = RectF { x: row.x + row.w - 70.0, y: row.y + 3.0, w: 66.0, h: row.h - 6.0 };
+        let asks = self.confirm.asks(&TodoAction::ClearDone);
+        let left = if asks { b.x + b.w - question_w(p, b, tr("Clear?")) } else { b.x } - 10.0 - row.x;
+        p.text(&trf("{} done", &[&done]), RectF { x: row.x + BOX_W + 4.0, w: left - BOX_W - 10.0, ..row }, &st);
+        let fold = RectF { y: seen.y, h: seen.h, w: left, ..row };
         hits.push(HitRegion { rect: fold, action: Action::Todo(TodoAction::ShowDone), drag: false });
         if self.show_done {
-            let b = RectF { x: row.x + row.w - 70.0, y: row.y + 3.0, w: 66.0, h: row.h - 6.0 };
-            p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1C));
-            p.text(tr("Clear"), b, &TextStyle { size: 11.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() });
+            let b = if asks {
+                question(p, b, tr("Clear?"))
+            } else {
+                p.button(b);
+                p.text(tr("Clear"), b, &TextStyle { size: 11.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() });
+                b
+            };
             hits.push(HitRegion { rect: RectF { y: seen.y.max(b.y), h: b.h.min(seen.h), ..b }, action: Action::Todo(TodoAction::ClearDone), drag: false });
         }
     }
@@ -214,10 +229,12 @@ impl Panel for TodoPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.field.release();
+        self.confirm.forget();
         self.scroll = 0.0;
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.confirm.look();
         let now = remind::now();
         self.draw_write(p, RectF { h: WRITE_H, ..area }, now, hits);
         let list = RectF { y: area.y + WRITE_H + GAP, h: area.h - WRITE_H - GAP, ..area };
@@ -226,6 +243,10 @@ impl Panel for TodoPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Todo(a) = a else { return false };
+        match a {
+            TodoAction::Remove(_) | TodoAction::ClearDone if !self.confirm.click(a.clone()) => return true,
+            _ => self.confirm.forget(),
+        }
         match a {
             TodoAction::Write => self.field.focus(ctx.hwnd),
             TodoAction::Toggle(i) => self.toggle(*i),
@@ -238,6 +259,11 @@ impl Panel for TodoPanel {
 
     fn on_event(&mut self, _e: &AppEvent, _ctx: &mut Ctx) -> bool {
         false
+    }
+
+    /// Only until the question is gone.
+    fn tick_ms(&self) -> Option<u32> {
+        self.confirm.asking().then_some(ASKING_MS)
     }
 
     fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {

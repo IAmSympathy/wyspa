@@ -25,4 +25,4 @@ jobs:
           Copy-Item vendor/rf-glass/LICENSE out/LICENSE-rf-glass
           Compress-Archive out/* "wyspa-$v-x64.zip"
           (Get-FileHash "wyspa-$v-x64.zip" -Algorithm SHA256).Hash.ToLower() | Tee-Object "wyspa-$v-x64.zip.sha256"
-          gh release create $env:GITHUB_REF_NAME "wyspa-$v-x64.zip" "wyspa-$v-x64.zip.sha256" assets/wyspa-256.png --title "Wyspa $v" --generate-notes
+          gh release create $env:GITHUB_REF_NAME "wyspa-$v-x64.zip" "wyspa-$v-x64.zip.sha256" assets/ripple-256.png --title "Ripple Island $v" --generate-notes

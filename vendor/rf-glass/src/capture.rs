@@ -497,10 +497,7 @@ impl DupMonitor {
     }
 
     fn set_pace(&mut self, pace: Pace) -> bool {
-        let gap = match pace {
-            Pace::Full => Duration::ZERO,
-            Pace::Slow => super::rest::gap_for(super::rest::behind_fps()),
-        };
+        let gap = super::rest::fps_of(pace, super::rest::behind_fps()).map_or(Duration::ZERO, super::rest::gap_for);
         let changed = gap != self.gap;
         self.gap = gap;
         changed

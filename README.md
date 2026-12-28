@@ -1,1 +1,97 @@
-Vibe-coded for personal uses, does not represent my coding skills. I will never use AI for game dev.
+# Ripple Island
+
+An island at the top of the screen for [rustyfiles](https://github.com/gelenmedya/rustyfiles), as an add-on. It rests as a small pill (or a
+thin line over maximised windows) and opens when you hover it. Up to 0.1.0 it was called Wyspa, Polish for island; its program, its id in the
+add-on list and its folders keep that name.
+
+![A tour of the island](media/ripple-island.gif)
+
+**[Watch the whole video, with sound](media/ripple-island-edit.mp4)** (51 seconds; both show 0.2.0)
+
+<sub>In the recording: "Fame is a Gun" by Addison Rae, its cover and lyrics as the island shows them; the lyrics come from
+[LRCLIB](https://lrclib.net). The song, its lyrics and its cover belong to their owners. The other content is made up.</sub>
+
+![The Music tab](assets/music.png)
+
+![The Files tab while a download runs](assets/files.png)
+
+![A message pops up](assets/popup.png)
+
+![Alarms in the Clock tab](assets/clock.png)
+
+![The clipboard history](assets/clipboard.png)
+
+![The shelf](assets/shelf.png)
+
+- **Looks like rustyfiles.** Its colours, accent, font, text size, language and HyperGlass, followed while it runs.
+  With HyperGlass its sliders and music buttons are of glass too.
+- **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While something
+  plays, the closed island comes out a little: how far the song is, its
+  cover and title, the lyrics flowing along as they are sung, and bars that move to that app's sound (nothing of it is kept).
+  From a browser only music websites show (YouTube, YouTube Music, Spotify, Apple Music and 12 more), not films on Netflix or TikTok.
+  In Settings, Music you turn each one off or on, add your own by pasting its link, or let everything show.
+  The island can take the cover's colour, which then flows into the next song's (Settings, Music).
+- **On every screen**: follows the pointer, stays on one screen, or shows an island on each (Settings, Screen).
+- **Out of the way**: take the open island by a free spot or its grip and push it up; a thin line stays, which you click or pull to get it back.
+- **Files**: the drives, your pinned folders (they open in rustyfiles), the files opened last, and how far a running copy or a
+  HyperDownload download is, also on the closed island. A short message says when one is done.
+- **Clock**: alarms, the time and temperature in other cities, a stopwatch and a timer. Ripple Island has to run for an alarm to ring.
+- **Drop files on it**: into a folder or onto a drive, copied or moved by Windows itself, or kept on the shelf.
+- **Clipboard history** in step with rustyfiles: what you copy is in it, and what you pick again from rustyfiles' own list moves up here.
+- **Popups** for messages (their title and first words), finished copies and downloads, volume, headphones, timers, alarms, and Caps Lock, Num Lock,
+  Scroll Lock and Insert, each with its own switch.
+- **Notifications** by date or by app, with Windows' sound if you want it (off at first).
+- **Yours to arrange**: drag the tabs into your order, choose how fast the island opens and closes, or hide it until the pointer rests at the
+  top edge (Settings, Tabs, Behaviour and General).
+- **Asks before it deletes**: the first click asks in red, only the second one does it.
+- **Shelf, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
+- Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.
+
+It speaks English, Polish and eleven more languages.
+
+## Using it
+
+Install it from Settings › Add-ons in rustyfiles, where new versions come from too, and open it. Then hover the top edge of the screen. The
+gear at the right of its tabs opens Settings; right-click the island for Settings and Quit; starting it again opens Settings too. It starts
+with Windows only if you turn that on.
+
+`wyspa.exe --settings` opens Settings, `--quit` ends it, `--uninstall` ends it and takes its start entry back.
+
+## What it keeps and what it sends
+
+Settings and data are in `%APPDATA%\Wyspa`. The clipboard history is kept there, on this PC; copies a password manager marks as private
+are encrypted for your Windows account.
+
+It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets and Clock
+tabs (the places you type, to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
+Picsum). Search and AI only open pages in your browser.
+To tell where a browser's music comes from, the island reads its tabs' names and the address bar while it plays: only on your PC, never the pages, and nothing of it is saved or sent.
+
+It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files
+opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
+
+With the notification sound on, it also looks up in Windows' own notification database, without changing it, whether a message is a silent one.
+The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd with the rights of your account.
+
+## New in 0.3.0
+
+Nearly all of it began with [IAmSympathy](https://github.com/IAmSympathy), who had the ideas and tested them by hand; the code was written
+with AI: the Clock tab, the Terminal tab, the gear, tabs that glide, tabs you can drag into order, the animation speed, the island that is
+always hidden, notifications by date, with their text and with sound, popups for more lock keys, questions before deleting, and the hand and
+text cursors.
+
+0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
+while one shows a fullscreen app, and when the pointer comes back right after it closed.
+
+0.3.2 shows music from websites in a browser on the closed island too, and its glass asks less of the processor while nothing moves behind it.
+Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
+
+## Building
+
+Windows 11 and Rust (MSVC): `cargo build --release`, `cargo test`.
+
+## Thanks
+
+To [PixelPerch](https://github.com/Rover1218/PixelPerch) by Rover1218, whose island this began as, to
+[IAmSympathy](https://github.com/IAmSympathy) for the ideas and testing behind most of 0.3.0, and to rustyfiles for the glass. See
+[UPSTREAM.md](UPSTREAM.md). MIT licence.

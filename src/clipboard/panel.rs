@@ -22,6 +22,7 @@ use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::device::RenderDevice;
 use crate::render::image::{decode_art, exe_icon};
+use crate::ui::confirm::{ASKING_MS, Confirm, question};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -37,7 +38,6 @@ const MAX_THUMBS: usize = 24;
 const SAVE_EVERY_MS: u64 = 1000;
 /// How long the bin waits for the confirming second click.
 const CLEAR_CONFIRM_MS: u64 = 3000;
-const DANGER: Rgba = Rgba(0xFF, 0x45, 0x3A, 0xFF);
 const WHEEL_STEP: f32 = 60.0;
 
 const GLYPH_TEXT: char = '\u{E8A5}';
@@ -139,8 +139,8 @@ pub struct ClipPanel {
     dirty: bool,
     last_save: u64,
     max_items: usize,
-    /// When the bin was clicked once; a second click soon after clears.
-    clear_armed: Option<u64>,
+    /// What the first click on a bin or on "keep no more" asks about.
+    confirm: Confirm<ClipAction>,
 }
 
 impl ClipPanel {
@@ -159,7 +159,7 @@ impl ClipPanel {
             dirty: false,
             last_save: 0,
             max_items: max,
-            clear_armed: None,
+            confirm: Confirm::default(),
         }
     }
 
@@ -328,7 +328,7 @@ impl ClipPanel {
             let w = 12.0 + p.text_width(label, &st).ceil();
             let pill = RectF { x, y: r.y, w, h: r.h };
             if on {
-                p.round_rect(pill, r.h / 2.0, faint(theme.text, 0x1F));
+                p.chosen(pill);
             }
             p.text(label, pill, &st);
             hits.push(HitRegion { rect: pill, action: Action::Clip(ClipAction::Tab(kind)), drag: false });
@@ -336,27 +336,21 @@ impl ClipPanel {
         }
         // Right side: pause, clear, search.
         let right = r.x + r.w;
-        let armed = clear_confirmed(self.clear_armed, tick_ms());
-        let clear = if armed {
-            let st = TextStyle { size: 11.0, weight: 600, color: DANGER, align: Align::Center, ..TextStyle::default() };
-            let words = tr("Clear unpinned?");
-            let w = (p.text_width(words, &st).ceil() + 20.0).max(104.0);
-            let c = RectF { x: right - w, y: r.y, w, h: r.h };
-            p.round_rect(c, r.h / 2.0, faint(DANGER, 0x33));
-            p.text(words, c, &st);
-            c
-        } else {
-            let c = RectF { x: right - 24.0, y: r.y, w: 24.0, h: r.h };
-            p.icon(GLYPH_DELETE, c, 12.0, theme.subtext);
-            c
-        };
-        hits.push(HitRegion { rect: clear, action: Action::Clip(ClipAction::ClearUnpinned), drag: false });
-        let pause = RectF { x: clear.x - 26.0, w: 24.0, ..clear };
+        let bin = RectF { x: right - 24.0, y: r.y, w: 24.0, h: r.h };
+        if self.confirm.asks(&ClipAction::ClearUnpinned) {
+            // The question is long in some languages: it takes the place of all three.
+            let rect = question(p, bin, tr("Clear unpinned?"));
+            hits.push(HitRegion { rect, action: Action::Clip(ClipAction::ClearUnpinned), drag: false });
+            return;
+        }
+        p.icon(GLYPH_DELETE, bin, 12.0, theme.subtext);
+        hits.push(HitRegion { rect: bin, action: Action::Clip(ClipAction::ClearUnpinned), drag: false });
+        let pause = RectF { x: bin.x - 26.0, w: 24.0, ..bin };
         let (g, c) = if self.paused { (GLYPH_RECORD, theme.accent) } else { (GLYPH_PAUSE, theme.subtext) };
         p.icon(g, pause, 12.0, c);
         hits.push(HitRegion { rect: pause, action: Action::Clip(ClipAction::TogglePause), drag: false });
         let search = RectF { x: pause.x - 6.0 - SEARCH_W, y: r.y, w: SEARCH_W, h: r.h };
-        p.round_rect(search, r.h / 2.0, faint(theme.text, if self.search.active() { 0x24 } else { 0x14 }));
+        p.field(search, self.search.active());
         p.icon(GLYPH_SEARCH, RectF { x: search.x + 6.0, w: 18.0, ..search }, 11.0, theme.subtext);
         let field = RectF { x: search.x + 26.0, w: search.w - 32.0, ..search };
         self.search.draw(p, field, tr("Search"), 12.0);
@@ -392,7 +386,7 @@ impl ClipPanel {
             ClipKind::Link => {
                 let url = it.text.as_deref().unwrap_or("").trim();
                 p.icon(GLYPH_LINK, RectF { w: 20.0, h: 20.0, ..body }, 14.0, theme.accent);
-                let host = TextStyle { size: 13.0, weight: 700, color: theme.text, ..TextStyle::default() };
+                let host = TextStyle { size: 13.0, weight: 600, color: theme.text, ..TextStyle::default() };
                 p.text(link_host(url), RectF { y: body.y + 24.0, h: 20.0, ..body }, &host);
                 let st = TextStyle { size: 11.0, color: theme.accent, ellipsis: false, ..TextStyle::default() };
                 p.text(url, RectF { y: body.y + 46.0, h: body.h - 46.0, ..body }, &st);
@@ -421,6 +415,14 @@ impl ClipPanel {
             ClipKind::Image => GLYPH_IMAGE,
             ClipKind::Files => GLYPH_FILES,
         };
+        // A question takes the place of the whole footer.
+        for (a, words) in [(ClipAction::Delete(it.id), tr("Delete it?")), (ClipAction::SkipApp(it.id), tr("Skip this app?"))] {
+            if self.confirm.asks(&a) {
+                let rect = question(p, RectF { x: r.x + 4.0, w: r.w - 8.0, ..foot }, words);
+                hits.push(HitRegion { rect, action: Action::Clip(a), drag: false });
+                return;
+            }
+        }
         p.icon(glyph, RectF { w: 14.0, ..foot }, 10.0, theme.subtext);
         let age = TextStyle { size: 10.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
         p.text(&relative_time(now, it.at_ms), RectF { x: foot.x + 18.0, w: 40.0, ..foot }, &age);
@@ -440,17 +442,12 @@ impl ClipPanel {
 
     fn draw_empty(&self, p: &mut Painter, r: RectF) {
         let theme = p.theme.clone();
-        let mid = r.y + r.h / 2.0;
-        p.icon(GLYPH_EMPTY, RectF { y: mid - 46.0, h: 30.0, ..r }, 22.0, theme.subtext);
         let (title, sub) = if self.search.text.is_empty() {
             (tr("Nothing copied yet"), tr("Copy text, links, pictures or files and they show up here"))
         } else {
             (tr("No matches"), tr("Try another word, or another tab"))
         };
-        let t = TextStyle { size: 14.0, weight: 700, color: theme.text, align: Align::Center, ..TextStyle::default() };
-        p.text(title, RectF { y: mid - 10.0, h: 20.0, ..r }, &t);
-        let s = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
-        p.text(sub, RectF { y: mid + 12.0, h: 18.0, ..r }, &s);
+        p.sign(r, GLYPH_EMPTY, theme.subtext, title, sub);
     }
 }
 
@@ -468,11 +465,12 @@ impl Panel for ClipPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.search.release();
-        self.clear_armed = None;
+        self.confirm.forget();
         self.save(true);
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.confirm.look();
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
@@ -498,6 +496,10 @@ impl Panel for ClipPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Clip(a) = a else { return false };
+        match a {
+            ClipAction::Delete(_) | ClipAction::ClearUnpinned | ClipAction::SkipApp(_) if !self.confirm.click(a.clone()) => return true,
+            _ => self.confirm.forget(),
+        }
         match a {
             ClipAction::Tab(k) => {
                 self.tab = *k;
@@ -545,11 +547,6 @@ impl Panel for ClipPanel {
                 self.save(false);
             }
             ClipAction::ClearUnpinned => {
-                if !clear_confirmed(self.clear_armed, tick_ms()) {
-                    self.clear_armed = Some(tick_ms());
-                    return true;
-                }
-                self.clear_armed = None;
                 let files = self.store.clear_unpinned();
                 self.delete_files(files);
                 self.thumbs.retain(|_, _| false);
@@ -580,6 +577,11 @@ impl Panel for ClipPanel {
                 false
             }
         }
+    }
+
+    /// Only until the question is gone.
+    fn tick_ms(&self) -> Option<u32> {
+        self.confirm.asking().then_some(ASKING_MS)
     }
 
     fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {

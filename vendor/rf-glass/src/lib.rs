@@ -104,6 +104,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowDisplayAffinity, GetWindowThreadProcessId, IsWindow, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
 };
 
+pub use rest::set_behind_fps;
 pub use reveal::{RevealGuard, reveal_for_capture};
 
 /// What a window's glass is doing.
