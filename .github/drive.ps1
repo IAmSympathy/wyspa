@@ -17,12 +17,12 @@ $sw = [W]::GetSystemMetrics(0); $sh = [W]::GetSystemMetrics(1); $cx = [int]($sw 
 "screen ${sw}x$sh"
 $exe = "target\debug\wyspa.exe"
 function Size { $r = New-Object W+R; [void][W]::GetWindowRect($script:h, [ref]$r); "$($r.l),$($r.t) $($r.r-$r.l)x$($r.b-$r.t)" }
-function Move($x, $y) { [void][W]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 25 }
-function Glide($y0, $y1) { $n = 20; for ($k = 0; $k -le $n; $k++) { Move ($cx + $k % 2) ([int]($y0 + ($y1 - $y0) * $k / $n)) } }
+function Point($x, $y) { [void][W]::SetCursorPos($x, $y); Start-Sleep -Milliseconds 25 }
+function Glide($y0, $y1) { $n = 20; for ($k = 0; $k -le $n; $k++) { Point ($cx + $k % 2) ([int]($y0 + ($y1 - $y0) * $k / $n)) } }
 function Down { [W]::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 60 }
 function Up { [W]::mouse_event(4, 0, 0, 0, [IntPtr]::Zero); Start-Sleep -Milliseconds 700 }
-function Open { for ($k = 0; $k -lt 15; $k++) { Move ($cx + $k % 2) 8 }; Start-Sleep -Milliseconds 900 }
-function Leave { Move 5 ($sh - 100); Start-Sleep -Milliseconds 4500 }
+function Open { for ($k = 0; $k -lt 15; $k++) { Point ($cx + $k % 2) 8 }; Start-Sleep -Milliseconds 900 }
+function Leave { Point 5 ($sh - 100); Start-Sleep -Milliseconds 4500 }
 function Shot($name) {
   $b = New-Object Drawing.Bitmap $sw, $sh; $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size)
   $m = New-Object IO.MemoryStream; $enc = [Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | ? MimeType -eq "image/jpeg"
@@ -33,7 +33,7 @@ function Shot($name) {
 function Start-It($name, $toml) {
   $env:WYSPA_DATA = "$PWD\d-$name"; mkdir $env:WYSPA_DATA | Out-Null
   $toml | Set-Content "$env:WYSPA_DATA\config.toml"
-  Move 5 ($sh - 100)
+  Point 5 ($sh - 100)
   Start-Process $exe; Start-Sleep 5
   $script:h = [W]::FindWindowW("WyspaIsland", [NullString]::Value)
 }
@@ -43,17 +43,17 @@ if ($part -eq "grip") {
 Start-It "grip" "panels = [""clock"", ""files"", ""taskmgr"", ""calendar"", ""controls"", ""todo""]`npanels_version = 3`n"
 "closed at first: $(Size)"
 Open; "open: $(Size)"; Shot "open"
-Move $cx 253; Down; Glide 253 553; "while pulled: $(Size)"; Shot "pulling"; Up
+Point $cx 253; Down; Glide 253 553; "while pulled: $(Size)"; Shot "pulling"; Up
 "pulled 300 down: $(Size)"; Shot "pulled"
-foreach ($k in 1..5) { Move ($cx + 40) 16; [W]::mouse_event(0x800, 0, 0, -120, [IntPtr]::Zero); Start-Sleep -Milliseconds 900; Shot "tab$k" }
+foreach ($k in 1..5) { Point ($cx + 40) 16; [W]::mouse_event(0x800, 0, 0, -120, [IntPtr]::Zero); Start-Sleep -Milliseconds 900; Shot "tab$k" }
 Leave; "closed after it: $(Size)"; Shot "closed"
 Open; "opened again (260 wanted): $(Size)"; Shot "again"
-Move $cx 253; Down; Glide 253 223; Up; "pulled 30 up (230 wanted): $(Size)"
-Move $cx 223; Down; Glide 223 173; Up; "pulled past the lowest (200 wanted): $(Size)"; Shot "lowest"
-Move $cx 193; Down; Glide 193 ($sh - 2); Up; "pulled to the end: $(Size)"; Shot "highest"
+Point $cx 253; Down; Glide 253 223; Up; "pulled 30 up (230 wanted): $(Size)"
+Point $cx 223; Down; Glide 223 173; Up; "pulled past the lowest (200 wanted): $(Size)"; Shot "lowest"
+Point $cx 193; Down; Glide 193 ($sh - 2); Up; "pulled to the end: $(Size)"; Shot "highest"
 Start-Sleep 2; "2 s later, the pointer still below it: $(Size)"; Shot "held"
 Start-Sleep 7; "9 s later: $(Size)"; Shot "gone"
-Open; Move $cx 253; Down; Glide 253 100; Up; Start-Sleep 4; "pushed away: $(Size)"; Shot "pushed"
+Open; Point $cx 253; Down; Glide 253 100; Up; Start-Sleep 4; "pushed away: $(Size)"; Shot "pushed"
 "pushed.json: $(Get-Content "$env:WYSPA_DATA\pushed.json" -ErrorAction SilentlyContinue)"
 "alive: $([bool](Get-Process wyspa -ErrorAction SilentlyContinue))"
 Stop-It

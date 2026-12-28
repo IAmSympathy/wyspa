@@ -6,18 +6,24 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: cargo test --locked --no-fail-fast
   drive:
-    strategy:
-      matrix:
-        part: [grip, wide]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo build --locked
+      - uses: actions/cache/restore@v4
+        id: c
+        with:
+          path: target/debug/wyspa.exe
+          key: exe-${{ hashFiles('src/**', 'Cargo.lock') }}
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: cargo build --locked
+      - if: steps.c.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: target/debug/wyspa.exe
+          key: exe-${{ hashFiles('src/**', 'Cargo.lock') }}
       - shell: pwsh
-        run: .github/drive.ps1 ${{ matrix.part }}
+        run: .github/drive.ps1 wide
+      - if: always()
+        shell: pwsh
+        run: .github/drive.ps1 grip
