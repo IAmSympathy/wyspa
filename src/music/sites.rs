@@ -517,6 +517,19 @@ fn look(asks: &Receiver<Option<Ask>>, tx: &EventSender) {
     }
 }
 
+/// For the live test: the tabs and what they say of the song.
+#[cfg(test)]
+pub fn live_say(app: &str, title: &str, artist: &str) -> String {
+    thread_local!(static R: std::cell::RefCell<Option<Reader>> = const { std::cell::RefCell::new(None) });
+    R.with_borrow_mut(|r| {
+        let r = r.get_or_insert_with(|| Reader::new().unwrap());
+        let own = MusicCfg { sites: vec!["127.0.0.1:8000".into()], ..MusicCfg::default() };
+        let (tabs, start) = (r.tabs(app), std::time::Instant::now());
+        let _ = start;
+        format!("built-in sites {:?}, own site {:?}, tabs {tabs:?}", verdict(title, artist, &tabs, &rules(&MusicCfg::default())), verdict(title, artist, &tabs, &rules(&own)))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -879,4 +879,40 @@ mod tests {
         });
     }
 
+
+    /// What each browser that plays gives the tab, and whether its volume stays where it is put.
+    #[test]
+    #[ignore = "needs browsers that play"]
+    fn live_firefox() {
+        use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let (tx, _rx) = EventSender::new(Default::default());
+        let _svc = MusicService::start(tx);
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let audio = Audio::new().unwrap();
+        println!("speakers {:?}", audio.volume());
+        for a in audio.apps() {
+            println!("sound: {} | {} | {} {}", a.key, a.name, a.level, a.muted);
+        }
+        for id in super::super::session::players_seen() {
+            println!("== player {id}: name {:?}, browser {}", app_name(&id), sites::is_browser(&id));
+            println!("line under the artist: {:?}", detail(&MediaSnapshot { app_id: id.clone(), ..Default::default() }));
+            let Some(key) = player_row(&audio.apps(), &id).map(|r| r.key.clone()) else { println!("NO VOLUME ROW"); continue };
+            println!("volume row {key}");
+            audio.set_app_volume(&key, 0.3).unwrap();
+            for s in [0, 1, 4] {
+                std::thread::sleep(std::time::Duration::from_secs(s));
+                println!("after {s} s more: {:?}", player_row(&audio.apps(), &id).map(|r| r.level));
+            }
+            audio.set_app_volume(&key, 1.0).unwrap();
+            let ears = super::super::ears::Ears::listen(&id, windows::Win32::Foundation::HWND::default());
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            println!("heard {:?}", ears.levels());
+            for title in ["Evening zen", "Evening fox"] {
+                for _ in 0..3 {
+                    println!("site of {title}: {}", sites::live_say(&id, title, "The Lanterns"));
+                }
+            }
+        }
+    }
 }
