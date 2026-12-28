@@ -583,10 +583,11 @@ pub fn pages() -> Vec<Page> {
                         Control::Choice {
                             table: "taskmgr",
                             key: "sort",
-                            options: &[("name", k!("Name")), ("cpu", k!("CPU")), ("memory", k!("Memory"))],
+                            options: &[("name", k!("Name")), ("cpu", k!("CPU")), ("gpu", k!("GPU")), ("memory", k!("Memory"))],
                             get: |c| match c.taskmgr.sort {
                                 SortBy::Name => "name",
                                 SortBy::Cpu => "cpu",
+                                SortBy::Gpu => "gpu",
                                 SortBy::Memory => "memory",
                             },
                         },

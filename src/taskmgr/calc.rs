@@ -27,6 +27,9 @@ pub struct AppRow {
     pub procs: Vec<ProcId>,
     /// 0..100, share of the whole machine.
     pub cpu: f32,
+    /// 0..100, its share of the graphics engine it uses most; None: Windows
+    /// doesn't say.
+    pub gpu: Option<f32>,
     pub mem: u64,
     pub protected: bool,
     /// At least one process runs elevated (we can't end it without admin).
@@ -58,6 +61,7 @@ pub fn group(prev: &HashMap<ProcId, u64>, cur: &[ProcRaw], elapsed_100ns: u64, c
             exe_path: None,
             procs: Vec::new(),
             cpu: 0.0,
+            gpu: None,
             mem: 0,
             protected: false,
             admin: false,
@@ -122,6 +126,7 @@ pub fn top_n(mut rows: Vec<AppRow>, sort: SortBy, n: usize) -> Vec<AppRow> {
     rows.sort_by(|a, b| {
         let primary = match sort {
             SortBy::Cpu => b.cpu.total_cmp(&a.cpu),
+            SortBy::Gpu => b.gpu.unwrap_or(0.0).total_cmp(&a.gpu.unwrap_or(0.0)),
             SortBy::Memory | SortBy::Name => std::cmp::Ordering::Equal,
         };
         primary.then(b.mem.cmp(&a.mem)).then_with(|| a.key.cmp(&b.key))
@@ -171,6 +176,29 @@ pub fn gpu_percent(instances: &[(String, f64)]) -> Option<f32> {
     }
     let busiest = engines.values().copied().reduce(f64::max)?;
     Some(busiest.min(100.0) as f32)
+}
+
+/// The process an engine instance belongs to (`pid_1234_luid_...` -> 1234).
+fn engine_pid(instance: &str) -> Option<u32> {
+    instance.strip_prefix("pid_")?.split('_').next()?.parse().ok()
+}
+
+/// Gives each app its GPU use: its processes together on each engine, then
+/// the busiest engine, as the total above the list is worked out.
+pub fn add_gpu(rows: &mut [AppRow], instances: &[(String, f64)]) {
+    if gpu_percent(instances).is_none() {
+        return;
+    }
+    let mut by_pid: HashMap<u32, Vec<&(String, f64)>> = HashMap::new();
+    for i in instances.iter().filter(|(_, v)| *v > 0.0) {
+        if let Some(pid) = engine_pid(&i.0) {
+            by_pid.entry(pid).or_default().push(i);
+        }
+    }
+    for row in rows {
+        let own: Vec<(String, f64)> = row.procs.iter().filter_map(|p| by_pid.get(&p.pid)).flatten().map(|i| (*i).clone()).collect();
+        row.gpu = Some(gpu_percent(&own).unwrap_or(0.0));
+    }
 }
 
 /// Whether any engine on the adapter with this LUID low part is doing work.
@@ -259,6 +287,7 @@ mod tests {
             exe_path: None,
             procs: vec![],
             cpu,
+            gpu: None,
             mem,
             protected: false,
             admin: false,
@@ -276,6 +305,33 @@ mod tests {
     fn top_n_sorts_by_cpu_then_memory() {
         let rows = vec![row("x", 5.0, 1), row("y", 5.0, 9), row("z", 9.0, 0)];
         let top: Vec<_> = top_n(rows, SortBy::Cpu, 3).into_iter().map(|r| r.key).collect();
+        assert_eq!(top, ["z", "y", "x"]);
+    }
+
+    fn with_pids(key: &str, pids: &[u32]) -> AppRow {
+        AppRow { procs: pids.iter().map(|&pid| ProcId { pid, create_time: 1 }).collect(), ..row(key, 0.0, 1) }
+    }
+
+    #[test]
+    fn an_app_has_the_gpu_use_of_all_its_processes_on_its_busiest_engine() {
+        let on = |pid: u32, engine: u32, v: f64| (format!("pid_{pid}_luid_0x0_0x1_phys_0_eng_{engine}_engtype_3D"), v);
+        let mut rows = [with_pids("game.exe", &[1, 2]), with_pids("player.exe", &[12]), with_pids("idle.exe", &[3])];
+        add_gpu(&mut rows, &[on(1, 0, 20.0), on(2, 0, 15.0), on(2, 5, 30.0), on(12, 5, 4.0), on(3, 0, 0.0), on(99, 0, 50.0)]);
+        assert_eq!(rows.map(|r| r.gpu), [Some(35.0), Some(4.0), Some(0.0)]);
+    }
+
+    #[test]
+    fn without_gpu_counters_an_app_has_no_gpu_use_rather_than_zero() {
+        let mut rows = [with_pids("game.exe", &[1])];
+        add_gpu(&mut rows, &[]);
+        assert_eq!(rows[0].gpu, None);
+    }
+
+    #[test]
+    fn top_n_sorts_by_gpu_then_memory() {
+        let of = |key: &str, gpu, mem| AppRow { gpu, ..row(key, 0.0, mem) };
+        let rows = vec![of("x", None, 9), of("y", Some(0.0), 10), of("z", Some(3.0), 1)];
+        let top: Vec<_> = top_n(rows, SortBy::Gpu, 3).into_iter().map(|r| r.key).collect();
         assert_eq!(top, ["z", "y", "x"]);
     }
 

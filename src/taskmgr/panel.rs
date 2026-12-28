@@ -309,7 +309,7 @@ impl TaskPanel {
         hits.push(HitRegion { rect: open, action: Action::Task(TaskAction::OpenTaskManager), drag: false });
         let sort = self.sort.unwrap_or_default();
         let mut x = open.x - 6.0;
-        for (label, by, least) in [(tr("Memory"), SortBy::Memory, 56.0), (tr("CPU"), SortBy::Cpu, 40.0), (tr("Name"), SortBy::Name, 40.0)] {
+        for (label, by, least) in [(tr("Memory"), SortBy::Memory, 56.0), (tr("GPU"), SortBy::Gpu, 40.0), (tr("CPU"), SortBy::Cpu, 40.0), (tr("Name"), SortBy::Name, 40.0)] {
             let pill_st = TextStyle { size: 10.5, weight: 600, ..TextStyle::default() };
             let w = (p.text_width(label, &pill_st).ceil() + 16.0).max(least);
             x -= w;
@@ -338,7 +338,7 @@ impl TaskPanel {
             None => p.icon(GLYPH_APP, icon, 12.0, theme.subtext),
         }
         let right = r.x + r.w;
-        let name = RectF { x: r.x + 28.0, y: r.y, w: r.w - 28.0 - 150.0, h: r.h };
+        let name = RectF { x: r.x + 28.0, y: r.y, w: r.w - 28.0 - 198.0, h: r.h };
         let st = TextStyle { size: 12.5, color: theme.text, ..TextStyle::default() };
         p.text(&row.display, name, &st);
         if ending {
@@ -347,7 +347,10 @@ impl TaskPanel {
         }
         let cpu_c = if row.cpu >= 50.0 { C_HOT } else { theme.text };
         let num = TextStyle { size: 12.0, color: cpu_c, align: Align::Right, ..TextStyle::default() };
-        p.text(&format!("{:.1}%", row.cpu), RectF { x: right - 150.0, w: 46.0, ..r }, &num);
+        p.text(&format!("{:.1}%", row.cpu), RectF { x: right - 198.0, w: 46.0, ..r }, &num);
+        let gpu = row.gpu.map_or("—".into(), |g| format!("{g:.1}%"));
+        let gpu_c = if row.gpu.is_some_and(|g| g >= 50.0) { C_HOT } else { theme.text };
+        p.text(&gpu, RectF { x: right - 150.0, w: 46.0, ..r }, &TextStyle { color: gpu_c, ..num });
         let mem = TextStyle { color: theme.subtext, ..num };
         p.text(&fmt_mem(row.mem), RectF { x: right - 102.0, w: 62.0, ..r }, &mem);
         let end = RectF { x: right - 34.0, y: r.y + 1.0, w: 30.0, h: r.h - 2.0 };
@@ -595,6 +598,7 @@ mod tests {
             exe_path: Some(name.into()),
             procs: vec![ProcId { pid: i, create_time: 0 }],
             cpu,
+            gpu: Some(cpu * 1.6),
             mem: mem * MIB,
             protected: false,
             admin: false,

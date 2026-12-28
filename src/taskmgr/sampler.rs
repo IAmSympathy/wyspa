@@ -194,6 +194,7 @@ impl State {
         let inst = pdh.gpu_instances();
         let disk = pdh.disk_bps();
         let gpu = super::calc::gpu_percent(&inst);
+        super::calc::add_gpu(&mut self.all_rows, &inst);
         // Only ask NVML while the NVIDIA GPU is already awake: querying a
         // sleeping laptop dGPU would wake it and cost battery.
         let awake = self.nvidia.is_some_and(|luid| super::calc::luid_busy(&inst, luid));

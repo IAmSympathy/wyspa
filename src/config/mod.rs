@@ -104,6 +104,7 @@ pub enum SortBy {
     Name,
     Cpu,
     Memory,
+    Gpu,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -1063,7 +1064,7 @@ mod tests {
     fn the_task_manager_goes_by_name_unless_told_otherwise() {
         assert_eq!(parse("").unwrap().taskmgr.sort, SortBy::Name);
         assert_eq!(parse("[taskmgr]\nrows = 10\n").unwrap().taskmgr.sort, SortBy::Name);
-        for (text, by) in [("name", SortBy::Name), ("cpu", SortBy::Cpu), ("memory", SortBy::Memory)] {
+        for (text, by) in [("name", SortBy::Name), ("cpu", SortBy::Cpu), ("gpu", SortBy::Gpu), ("memory", SortBy::Memory)] {
             assert_eq!(parse(&format!("[taskmgr]\nsort = \"{text}\"\n")).unwrap().taskmgr.sort, by);
         }
     }
