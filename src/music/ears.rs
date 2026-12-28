@@ -21,6 +21,7 @@ use windows::Win32::System::Variant::VT_BLOB;
 use windows::Win32::UI::WindowsAndMessaging::PostMessageW;
 use windows::core::{Error, IUnknown, Interface, Result, implement};
 
+use super::mozilla;
 use crate::events::WM_APP_LEVELS;
 use crate::log;
 
@@ -34,11 +35,10 @@ const BLOCK: usize = 1_470;
 const HUSH: f32 = 0.0002;
 const DEAF_AFTER: Duration = Duration::from_millis(1_500);
 
-/// Whether the program `exe` (a file's name) is the player that Windows' media controls call `app_id`.
+/// Whether the program `exe` (a file's name) is the player that Windows' media controls call `app_id`. (Firefox and its kin don't say
+/// a name there: `mozilla` finds those.)
 pub fn plays_as(exe: &str, app_id: &str) -> bool {
     let (exe, id) = (exe.to_ascii_lowercase(), app_id.to_ascii_lowercase());
-    // Firefox publishes a hash of its install path instead of its name.
-    let id = if id == "308046b0af4a39cb" { "firefox".to_string() } else { id };
     let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
     let mut tokens = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty());
     !stem.is_empty() && (exe == id || stem == id || tokens.any(|t| t == stem || (stem.len() >= 4 && t.starts_with(stem))))
@@ -87,23 +87,41 @@ fn tell(hwnd: isize, heard: bool) {
     let _ = unsafe { PostMessageW(Some(HWND(hwnd as *mut _)), WM_APP_LEVELS, WPARAM(heard as usize), LPARAM(0)) };
 }
 
-/// The player's first process: the others of its name are its children, and heard with it.
-fn process_of(app_id: &str) -> Option<u32> {
-    let mut found = Vec::new();
+/// A program that runs.
+pub struct Process {
+    pub id: u32,
+    parent: u32,
+    /// Its file's name.
+    exe: String,
+}
+
+pub fn processes() -> Vec<Process> {
+    let mut out = Vec::new();
     unsafe {
-        let all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        let Ok(all) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
         let mut e = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
         let mut more = Process32FirstW(all, &mut e).is_ok();
         while more {
             let len = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
-            if plays_as(&String::from_utf16_lossy(&e.szExeFile[..len]), app_id) {
-                found.push((e.th32ProcessID, e.th32ParentProcessID));
-            }
+            out.push(Process { id: e.th32ProcessID, parent: e.th32ParentProcessID, exe: String::from_utf16_lossy(&e.szExeFile[..len]) });
             more = Process32NextW(all, &mut e).is_ok();
         }
         let _ = CloseHandle(all);
     }
-    found.iter().find(|(_, parent)| !found.iter().any(|(id, _)| id == parent)).map(|(id, _)| *id)
+    out
+}
+
+/// The player's first process: the others of its name are its children, and heard with it.
+fn process_of(app_id: &str) -> Option<u32> {
+    let mut found = processes();
+    if mozilla::is_hash(app_id) {
+        let paths: Vec<(u32, String)> = found.iter().filter_map(|p| Some((p.id, crate::taskmgr::sys::exe_path(p.id)?))).collect();
+        let path = &mozilla::find(&paths, app_id, |(_, path)| path)?.1;
+        found.retain(|p| paths.iter().any(|(id, at)| *id == p.id && at.eq_ignore_ascii_case(path)));
+    } else {
+        found.retain(|p| plays_as(&p.exe, app_id));
+    }
+    found.iter().find(|p| !found.iter().any(|o| o.id == p.parent)).map(|p| p.id)
 }
 
 struct Event(HANDLE);

@@ -4,6 +4,7 @@
 pub mod ears;
 pub mod empty;
 pub mod lyrics;
+pub mod mozilla;
 pub mod panel;
 pub mod session;
 pub mod sites;
