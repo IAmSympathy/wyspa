@@ -622,6 +622,9 @@ mod tests {
             admin: false,
         };
         let apps = vec![row(1, "Browser", 6.2, 1240), row(4, "Mail", 0.4, 220), row(3, "Music", 0.9, 310), row(5, "Notes", 0.1, 84), row(2, "Photo editor", 3.8, 910)];
+        let mut apps = apps;
+        apps.insert(2, AppRow { key: "explorer.exe".into(), ..row(9, "Explorateur Windows", 0.6, 180) });
+        apps[3].gpu = None;
         let mut t = TaskPanel::new();
         for i in 0..60 {
             let w = |k: f32, base: f32, swing: f32| base + swing * ((i as f32 * k).sin() + (i as f32 * k * 2.3).sin());
@@ -632,6 +635,9 @@ mod tests {
             t.hist.net.push(w(0.6, 2.0e6, 0.9e6));
         }
         t.sample = Some(SystemSample { cpu: 23.0, mem_used: 7500 * MIB, mem_total: 16384 * MIB, gpu: Some(17.0), gpu_temp_c: Some(51), disk_bps: 3 * MIB, net_bps: 2 * MIB, apps, reading: true });
+        if std::env::var_os("NP_CONFIRM").is_some() {
+            t.end = EndState::Confirm { key: "explorer.exe".into() };
+        }
         shot::tab(PanelId::TaskMgr, |p, area, hits| {
             for (name, glyph, c) in [
                 ("Browser", '\u{E774}', Rgba(0x3B, 0x82, 0xF6, 0xFF)),

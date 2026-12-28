@@ -206,3 +206,19 @@ impl State {
         (gpu, temp, disk)
     }
 }
+
+#[cfg(test)]
+pub fn ci_print(sort: SortBy) {
+    let mut st = State::new(8, sort);
+    st.prime();
+    std::thread::sleep(Duration::from_millis(300));
+    for _ in 0..3 {
+        let t = Instant::now();
+        let s = st.sample();
+        println!("{sort:?}: {} rows in {:?}, total gpu {:?}", s.apps.len(), t.elapsed(), s.gpu);
+        std::thread::sleep(Duration::from_millis(1000));
+    }
+    for r in &st.sample().apps {
+        println!("  {} [{}] cpu {:.1} gpu {:?} admin {}", r.display, r.key, r.cpu, r.gpu, r.admin);
+    }
+}
