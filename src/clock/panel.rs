@@ -34,6 +34,8 @@ use crate::{kept, log};
 const RAIL_W: f32 = 124.0;
 const GAP: f32 = 10.0;
 const RAIL_GAP: f32 = 6.0;
+/// On an island pulled tall the pages' buttons get no higher than this.
+const RAIL_H_MAX: f32 = 56.0;
 const RADIUS: f32 = 8.0;
 /// The corners of buttons, fields and the page chosen; a card's are `RADIUS`.
 const CORNER: f32 = 6.0;
@@ -448,7 +450,7 @@ impl ClockPanel {
     fn draw_rail(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let n = PAGES.len() as f32;
-        let h = (r.h - (n - 1.0) * RAIL_GAP) / n;
+        let h = ((r.h - (n - 1.0) * RAIL_GAP) / n).min(RAIL_H_MAX);
         for (i, (page, glyph, name)) in PAGES.into_iter().enumerate() {
             let b = RectF { y: r.y + i as f32 * (h + RAIL_GAP), h, ..r };
             let chosen = page == self.page;

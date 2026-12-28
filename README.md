@@ -32,7 +32,9 @@ add-on list and its folders keep that name.
   In Settings, Music you turn each one off or on, add your own by pasting its link, or let everything show.
   The island can take the cover's colour, which then flows into the next song's (Settings, Music).
 - **On every screen**: follows the pointer, stays on one screen, or shows an island on each (Settings, Screen).
-- **Out of the way**: take the open island by a free spot or its grip and push it up; a thin line stays, which you click or pull to get it back.
+- **Out of the way**: take the open island by a free spot and push it up; a thin line stays, which you click or pull to get it back.
+- **More room**: pull the grip at the bottom of the open island down to see more, or up for less; closed and opened again, it has the height
+  set in Settings.
 - **Files**: the drives, your pinned folders (they open in rustyfiles), the files opened last, and how far a running copy or a
   HyperDownload download is, also on the closed island. A short message says when one is done.
 - **Clock**: alarms, the time and temperature in other cities, a stopwatch and a timer. Ripple Island has to run for an alarm to ring.
