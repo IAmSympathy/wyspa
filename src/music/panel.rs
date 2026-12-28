@@ -10,6 +10,7 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use super::lyrics::{DURATION_SLACK_MS, LyricLine, TrackQuery, current_line, fetch};
+use super::mozilla;
 use super::session::MusicService;
 use super::timeline::{estimate_position, steady_position};
 use super::sites::{self, Sites};
@@ -145,14 +146,14 @@ fn button_boxes(r: RectF) -> [(MusicAction, RectF); 3] {
     [(MusicAction::Prev, RectF { w: BUTTON_W, ..r }), (MusicAction::PlayPause, RectF { x: play, w: PLAY_W, ..r }), (MusicAction::Next, RectF { x: next, w: BUTTON_W, ..r })]
 }
 
-/// The music plays in a web browser: its name says nothing about the song.
+/// One of the well-known web browsers (`sites::is_browser` knows all of them).
 pub(super) fn is_browser(app_id: &str) -> bool {
     ["Chrome", "Edge", "Opera", "Brave", "Vivaldi", "Firefox"].contains(&app_name(app_id).as_str())
 }
 
-/// The quiet line under the artist: the album and the player, never a browser.
+/// The quiet line under the artist: the album and the player, never a browser, whose name says nothing about the song.
 fn detail(s: &MediaSnapshot) -> String {
-    let app = if is_browser(&s.app_id) { String::new() } else { app_name(&s.app_id) };
+    let app = if sites::is_browser(&s.app_id) { String::new() } else { app_name(&s.app_id) };
     [s.album.clone(), app].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ·  ")
 }
 
@@ -233,6 +234,9 @@ pub fn app_name(app_id: &str) -> String {
     if let Some((_, name)) = known.iter().find(|(k, _)| lower.contains(k)) {
         return (*name).to_string();
     }
+    if mozilla::is_hash(app_id) {
+        return mozilla::name(app_id).unwrap_or_else(|| "Firefox".into());
+    }
     let last = app_id.rsplit(['!', '\\', '/']).next().unwrap_or(app_id);
     let stem = last.strip_suffix(".exe").or_else(|| last.strip_suffix(".EXE")).unwrap_or(last);
     let mut c = stem.chars();
@@ -244,9 +248,13 @@ pub fn app_name(app_id: &str) -> String {
 
 /// The audio row of the player behind a media session, matched by program
 /// name: the session's AppUserModelID names it ("Spotify.exe", "Chrome",
-/// "SpotifyAB.SpotifyMusic_...!Spotify"), while a row's key is its exe path.
+/// "SpotifyAB.SpotifyMusic_...!Spotify"; Firefox and its kin by a hash of their
+/// folder), while a row's key is its exe path.
 /// None when nothing matches, and the caller keeps the master volume.
 fn player_row<'a>(apps: &'a [AppVolume], app_id: &str) -> Option<&'a AppVolume> {
+    if mozilla::is_hash(app_id) {
+        return mozilla::find(apps, app_id, |a| &a.key);
+    }
     apps.iter().find(|a| super::ears::plays_as(a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key), app_id))
 }
 
@@ -815,18 +823,21 @@ mod tests {
         assert_eq!(app_name("308046B0AF4A39CB"), "Firefox");
         assert_eq!(app_name("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), "Media Player");
         assert_eq!(app_name("vlc.exe"), "Vlc");
+        assert_eq!(app_name("F0DC299D809B9700"), "Firefox", "never the hash");
     }
 
     #[test]
     fn the_player_row_is_found_by_program_name() {
         let app = |key: &str| AppVolume { key: key.into(), name: String::new(), level: 0.5, muted: false };
-        let apps = vec![app(r"c:\apps\Spotify.exe"), app(r"c:\apps\chrome.exe"), app(r"c:\apps\msedge.exe"), app(r"c:\apps\firefox.exe")];
+        let (fox, zen) = (r"C:\Program Files\Mozilla Firefox\firefox.exe", r"C:\Program Files\Zen Browser\zen.exe");
+        let apps = vec![app(r"c:\apps\Spotify.exe"), app(r"c:\apps\chrome.exe"), app(r"c:\apps\msedge.exe"), app(fox), app(zen)];
         let key = |id| player_row(&apps, id).map(|r| r.key.as_str());
         assert_eq!(key("Spotify.exe"), Some(r"c:\apps\Spotify.exe"));
         assert_eq!(key("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), Some(r"c:\apps\Spotify.exe"));
         assert_eq!(key("Chrome"), Some(r"c:\apps\chrome.exe"));
         assert_eq!(key("MSEdge"), Some(r"c:\apps\msedge.exe"));
-        assert_eq!(key("308046B0AF4A39CB"), Some(r"c:\apps\firefox.exe"));
+        assert_eq!(key("308046B0AF4A39CB"), Some(fox));
+        assert_eq!(key("F0DC299D809B9700"), Some(zen));
         assert_eq!(key("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), None);
         assert_eq!(key(""), None);
     }
@@ -1008,7 +1019,7 @@ mod tests {
     fn a_browser_is_never_named() {
         let s = |app: &str, album: &str| MediaSnapshot { app_id: app.into(), album: album.into(), ..Default::default() };
         assert_eq!(detail(&s("Spotify.exe", "Slow Roads")), "Slow Roads  ·  Spotify");
-        for b in ["Chrome", "MSEdge", "308046B0AF4A39CB", "Opera.exe", "Brave", "Vivaldi.exe"] {
+        for b in ["Chrome", "MSEdge", "308046B0AF4A39CB", "F0DC299D809B9700", "Zen.exe", "Opera.exe", "Brave", "Vivaldi.exe"] {
             assert_eq!(detail(&s(b, "")), "", "{b}");
         }
     }

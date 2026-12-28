@@ -282,6 +282,9 @@ fn refresh(weak: &Weak<Shared>) {
         t.playing = playing;
     }
     st.sessions = kept;
+    for t in &st.sessions {
+        super::mozilla::learn(&t.id);
+    }
     if let Ok(mut seen) = SEEN.lock() {
         for t in &st.sessions {
             if !t.id.is_empty() && !seen.iter().any(|s| s.eq_ignore_ascii_case(&t.id)) {
