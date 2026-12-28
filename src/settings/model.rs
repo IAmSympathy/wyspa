@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use crate::config::{MusicShow, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
-use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
+use crate::layout::{OPEN_WIDTH_MIN, closed_width, open_width, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::{PanelId, panel_order};
 use crate::window::hotkeys::Hotkey;
 
@@ -26,12 +26,28 @@ fn chosen_key(options: &'static [(&'static str, &'static str)], key: Hotkey) -> 
     options.iter().find(|(v, _)| key.is(v)).map_or("", |(v, _)| v)
 }
 
+/// The end of a slider: always the same, or where another setting puts it.
+#[derive(Clone, Copy)]
+pub enum Most {
+    Fixed(f32),
+    Of(fn(&Config) -> f32),
+}
+
+impl Most {
+    pub fn now(self, c: &Config) -> f32 {
+        match self {
+            Most::Fixed(v) => v,
+            Most::Of(get) => get(c),
+        }
+    }
+}
+
 pub enum Control {
     /// How the island opens and closes, as presets: each sets the delays and the speed below it (`TEMPOS`).
     Tempo,
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
-    Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
+    Slider { table: &'static str, key: &'static str, min: f32, max: Most, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -213,7 +229,7 @@ fn toggle(table: &'static str, key: &'static str, get: fn(&Config) -> bool) -> C
 
 #[allow(clippy::too_many_arguments)]
 fn slider(table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32) -> Control {
-    Control::Slider { table, key, min, max, step, unit, get }
+    Control::Slider { table, key, min, max: Most::Fixed(max), step, unit, get }
 }
 
 /// The pages without what rustyfiles does itself: the dock and updates.
@@ -320,7 +336,7 @@ pub fn pages() -> Vec<Page> {
                         get: |c| if c.island.shape == Shape::Hanging { "hanging" } else { "floating" },
                     },
                 ),
-                row(k!("Closed width"), "", slider("island", "collapsed_w", 140.0, 320.0, 2.0, "", |c| c.island.collapsed_w)).apart(),
+                row(k!("Closed width"), "", Control::Slider { table: "island", key: "collapsed_w", min: 140.0, max: Most::Of(|c| open_width(&c.island)), step: 2.0, unit: "", get: |c| closed_width(&c.island) }).apart(),
                 row(k!("Closed height"), "", slider("island", "collapsed_h", 26.0, 44.0, 1.0, "", |c| c.island.collapsed_h)),
                 row(k!("Open width"), "", slider("island", "expanded_w", OPEN_WIDTH_MIN, 800.0, 10.0, "", |c| c.island.expanded_w)),
                 row(k!("Open height"), "", slider("island", "expanded_h", 200.0, 400.0, 10.0, "", |c| c.island.expanded_h)),
@@ -702,7 +718,7 @@ pub fn panel_on(panels: &[String], name: &str) -> bool {
 /// The slider value under `frac` (0..=1 along the track), snapped to `step`.
 pub fn slider_value(frac: f32, min: f32, max: f32, step: f32) -> f32 {
     let v = min + frac.clamp(0.0, 1.0) * (max - min);
-    ((v - min) / step).round() * step + min
+    (((v - min) / step).round() * step + min).min(max)
 }
 
 /// A slider value as TOML: whole numbers without a decimal point where the
@@ -898,5 +914,23 @@ mod tests {
         assert_eq!(slider_value(0.26, 0.0, 1000.0, 50.0), 250.0);
         assert_eq!(slider_value(2.0, 4.0, 12.0, 1.0), 12.0);
         assert_eq!(slider_toml(250.0, 50.0), "250");
+        assert_eq!(slider_value(1.0, 140.0, 555.0, 2.0), 555.0, "never past its end");
+    }
+
+    #[test]
+    fn closed_width_goes_as_far_as_open_width() {
+        let rows = pages().into_iter().find(|p| p.title == "Appearance").expect("page").rows;
+        let (max, get) = rows.iter().find_map(|r| match r.control {
+            Control::Slider { key: "collapsed_w", max, get, .. } => Some((max, get)),
+            _ => None,
+        }).expect("slider");
+        let mut c = Config::default();
+        for w in [560.0, 800.0] {
+            c.island.expanded_w = w;
+            assert_eq!(max.now(&c), w);
+        }
+        c.island.collapsed_w = 800.0;
+        c.island.expanded_w = 600.0;
+        assert_eq!(get(&c), 600.0, "the open island was made narrower after it");
     }
 }
