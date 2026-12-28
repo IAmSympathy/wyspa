@@ -554,6 +554,55 @@ fn live_tree() {
     }
 }
 
+/// For the live test: what is read of Zen's window, twice, since browsers describe themselves only once asked.
+#[cfg(test)]
+#[test]
+#[ignore = "needs Zen"]
+fn live_tabs() {
+    let (tx, _rx) = EventSender::new(Default::default());
+    let _svc = super::session::MusicService::start(tx);
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let mut r = Reader::new().unwrap();
+    let c = MusicCfg::default();
+    for _ in 0..3 {
+        let start = std::time::Instant::now();
+        let tabs = r.tabs("F0DC299D809B9700");
+        println!("TABS {} ms {tabs:?}", start.elapsed().as_millis());
+        println!("SAYS {:?}", verdict("Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)", "Rick Astley", &tabs, &rules(&c)));
+        std::thread::sleep(Duration::from_millis(700));
+    }
+    let m = windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager::RequestAsync().unwrap().join().unwrap();
+    for s in m.GetSessions().unwrap() {
+        let p = s.TryGetMediaPropertiesAsync().unwrap().join().unwrap();
+        println!("SESSION {} title {:?} artist {:?}", s.SourceAppUserModelId().unwrap(), p.Title().unwrap().to_string_lossy(), p.Artist().unwrap().to_string_lossy());
+    }
+    fn fields(r: &Reader, el: &IUIAutomationElement, depth: usize) {
+        unsafe {
+            let kind = el.CachedControlType().unwrap_or_default();
+            if kind == UIA_DocumentControlTypeId {
+                return;
+            }
+            if kind == UIA_EditControlTypeId || kind == UIA_ComboBoxControlTypeId || kind == UIA_TabItemControlTypeId {
+                let value = el.GetCachedPropertyValue(UIA_ValueValuePropertyId).ok().and_then(|v| BSTR::try_from(&v).ok()).map(|v| words(&v));
+                println!("FIELD {depth} {} {:?} {:?} {value:?} focus {:?}", kind.0, words(&el.CachedClassName().unwrap_or_default()), words(&el.CachedName().unwrap_or_default()), el.CachedHasKeyboardFocus().map(|b| b.as_bool()));
+            }
+            let mut next = r.walker.GetFirstChildElementBuildCache(el, &r.cache).ok();
+            while let Some(child) = next {
+                fields(r, &child, depth + 1);
+                next = r.walker.GetNextSiblingElementBuildCache(&child, &r.cache).ok();
+            }
+        }
+    }
+    for (h, title) in windows_of("F0DC299D809B9700") {
+        println!("WINDOW {title:?}");
+        if let Ok(root) = unsafe { r.uia.ElementFromHandleBuildCache(h, &r.cache) } {
+            fields(&r, &root, 0);
+        }
+    }
+}
+
 /// For the live test: the tabs and what they say of the song.
 #[cfg(test)]
 pub fn live_say(app: &str, title: &str, artist: &str) -> String {
