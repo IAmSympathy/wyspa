@@ -34,3 +34,11 @@ jobs:
           key: live-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: live-${{ hashFiles('Cargo.lock') }}-
       - run: cargo test --locked --no-fail-fast
+      - if: always()
+        shell: pwsh
+        env:
+          NP_LANG: fr
+        run: |
+          $env:NP_SHOTS = "$env:RUNNER_TEMP\shots"; mkdir $env:NP_SHOTS | Out-Null
+          cargo test --locked picture_music_heights -- --ignored
+          python .github/live/png.py $env:NP_SHOTS
