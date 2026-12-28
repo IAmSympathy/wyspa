@@ -11,6 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --locked --no-run
+      - name: Pictures
+        shell: pwsh
+        run: |
+          $env:NP_LANG = 'fr'
+          foreach ($m in 'plain','confirm') {
+            $env:NP_SHOTS = "$PWD\shots-$m"; New-Item -ItemType Directory $env:NP_SHOTS | Out-Null
+            if ($m -eq 'confirm') { $env:NP_CONFIRM = '1' }
+            cargo test --locked picture_tasks -- --ignored
+            foreach ($f in Get-ChildItem $env:NP_SHOTS) {
+              Write-Output "BEGIN $m $($f.Name)"
+              [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "B64 $_" }
+              Write-Output "END $m"
+            }
+          }
       - name: Which task manager opens
         if: always()
         shell: pwsh

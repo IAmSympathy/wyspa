@@ -623,7 +623,7 @@ mod tests {
         };
         let apps = vec![row(1, "Browser", 6.2, 1240), row(4, "Mail", 0.4, 220), row(3, "Music", 0.9, 310), row(5, "Notes", 0.1, 84), row(2, "Photo editor", 3.8, 910)];
         let mut apps = apps;
-        apps.insert(2, AppRow { key: "explorer.exe".into(), ..row(9, "Explorateur Windows", 0.6, 180) });
+        apps.insert(1, AppRow { key: "explorer.exe".into(), ..row(9, "Explorateur Windows", 0.6, 180) });
         apps[3].gpu = None;
         let mut t = TaskPanel::new();
         for i in 0..60 {
