@@ -37,14 +37,14 @@ pub fn steady_position(last_shown: Option<u64>, estimate: u64, playing: bool) ->
     }
 }
 
-/// Which session to show: a playing one (the most recently started), else
+/// Which session to show: a playing one (a music player before a browser or a game, then the most recently started), else
 /// the one Windows calls current, else the most recently active.
 pub fn pick_session(list: &[SessionState], current: Option<&str>) -> Option<usize> {
     let is_current = |s: &SessionState| current.is_some_and(|id| id.eq_ignore_ascii_case(&s.id));
     // Windows decides between paused players. During playback it only breaks ties.
     list.iter().enumerate().max_by_key(|(_, s)| {
         let active = is_current(s);
-        (s.playing, !s.playing && active, s.last_active_ms, active)
+        (s.playing, s.playing && super::is_player(&s.id), !s.playing && active, s.last_active_ms, active)
     }).map(|(i, _)| i)
 }
 
@@ -88,6 +88,14 @@ mod tests {
 
     fn session(id: &str, playing: bool, last_active_ms: u64) -> SessionState {
         SessionState { id: id.into(), playing, last_active_ms }
+    }
+
+    #[test]
+    fn a_video_started_later_does_not_take_the_place_of_the_music() {
+        let list = [session("Spotify.exe", true, 10), session("MSEdge", true, 90)];
+        assert_eq!(pick_session(&list, Some("MSEdge")), Some(0));
+        let paused = [session("Spotify.exe", false, 10), session("MSEdge", true, 90)];
+        assert_eq!(pick_session(&paused, None), Some(1), "the tab still has what plays");
     }
 
     #[test]

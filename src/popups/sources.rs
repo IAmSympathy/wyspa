@@ -3,7 +3,7 @@
 //!
 //! - Volume / mic: `IAudioEndpointVolumeCallback` on the default render and
 //!   capture endpoints, re-bound when the default device changes.
-//! - Caps lock: raw keyboard input (`RIDEV_INPUTSINK`) delivered as `WM_INPUT`.
+//! - Caps lock, num lock, scroll lock, insert: `lock_keys`.
 //! - Brightness: `GUID_VIDEO_CURRENT_MONITOR_BRIGHTNESS` power notifications.
 //! - Bluetooth: `DeviceWatcher`s on connected Classic and LE devices.
 
@@ -26,12 +26,7 @@ use windows::Win32::System::Power::{
     HPOWERNOTIFY, POWERBROADCAST_SETTING, RegisterPowerSettingNotification, UnregisterPowerSettingNotification,
 };
 use windows::Win32::System::SystemServices::GUID_VIDEO_CURRENT_MONITOR_BRIGHTNESS;
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL};
-use windows::Win32::UI::Input::{
-    GetRawInputData, HRAWINPUT, RAWINPUT, RAWINPUTDEVICE, RAWINPUTHEADER, RID_INPUT, RIDEV_INPUTSINK, RIDEV_REMOVE,
-    RIM_TYPEKEYBOARD, RegisterRawInputDevices,
-};
-use windows::Win32::UI::WindowsAndMessaging::{DEVICE_NOTIFY_WINDOW_HANDLE, PBT_POWERSETTINGCHANGE, RI_KEY_BREAK};
+use windows::Win32::UI::WindowsAndMessaging::{DEVICE_NOTIFY_WINDOW_HANDLE, PBT_POWERSETTINGCHANGE};
 use windows::core::{HSTRING, IInspectable, Interface, PCWSTR, Result, implement};
 
 use crate::events::{AppEvent, EventSender};
@@ -155,45 +150,6 @@ impl Drop for AudioWatch {
         unsafe {
             let _ = self.enumerator.UnregisterEndpointNotificationCallback(&self.client);
         }
-    }
-}
-
-// ------------------------------------------------------------ caps lock
-
-/// Asks for keyboard raw input even while another app has focus.
-pub fn register_caps_lock(hwnd: HWND) -> Result<()> {
-    let dev = RAWINPUTDEVICE { usUsagePage: 0x01, usUsage: 0x06, dwFlags: RIDEV_INPUTSINK, hwndTarget: hwnd };
-    unsafe { RegisterRawInputDevices(&[dev], size_of::<RAWINPUTDEVICE>() as u32) }
-}
-
-/// Stops raw keyboard input (caps lock popups turned off).
-pub fn unregister_caps_lock() {
-    let dev = RAWINPUTDEVICE { usUsagePage: 0x01, usUsage: 0x06, dwFlags: RIDEV_REMOVE, hwndTarget: HWND::default() };
-    unsafe {
-        let _ = RegisterRawInputDevices(&[dev], size_of::<RAWINPUTDEVICE>() as u32);
-    }
-}
-
-/// From `WM_INPUT`: on a Caps Lock key release, the new caps lock state.
-pub fn caps_lock_from_raw_input(lparam: LPARAM) -> Option<bool> {
-    unsafe {
-        let mut raw = RAWINPUT::default();
-        let mut size = size_of::<RAWINPUT>() as u32;
-        let got = GetRawInputData(
-            HRAWINPUT(lparam.0 as *mut _),
-            RID_INPUT,
-            Some(&mut raw as *mut _ as *mut _),
-            &mut size,
-            size_of::<RAWINPUTHEADER>() as u32,
-        );
-        if got == u32::MAX || raw.header.dwType != RIM_TYPEKEYBOARD.0 {
-            return None;
-        }
-        let kb = raw.data.keyboard;
-        if kb.VKey != VK_CAPITAL.0 || (kb.Flags as u32 & RI_KEY_BREAK) == 0 {
-            return None;
-        }
-        Some(GetKeyState(VK_CAPITAL.0 as i32) & 1 == 1)
     }
 }
 

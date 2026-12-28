@@ -85,7 +85,7 @@ pub fn pick_monitor<'a>(
 ) -> Option<&'a MonitorInfo> {
     let by_id = |id: Option<&str>| id.and_then(|id| monitors.iter().find(|m| m.id == id));
     let preferred = match mode {
-        FollowMode::Follow => by_id(cursor_monitor),
+        FollowMode::Follow | FollowMode::Every => by_id(cursor_monitor),
         FollowMode::Fixed => by_id(fixed),
         FollowMode::Primary => None,
     };

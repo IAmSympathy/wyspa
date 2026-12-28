@@ -16,7 +16,8 @@ use crate::events::AppEvent;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::confirm::DANGER;
+use crate::ui::painter::{Align, Painter, TextStyle, ink_on};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Slider {
@@ -297,7 +298,7 @@ const VOLUME_CARD_H: f32 = CARD_PAD + CARD_ICON + ROW_GAP + BAR_H + ROW_GAP + CH
 /// The brightness card's: icon and heading over its slider.
 const BRIGHTNESS_BODY_H: f32 = CARD_ICON + ROW_GAP + BAR_H;
 const CARD_RADIUS: f32 = 8.0;
-const TILE_RADIUS: f32 = 10.0;
+const TILE_RADIUS: f32 = 8.0;
 const LABEL_H: f32 = 20.0;
 const FOOT_H: f32 = 22.0;
 /// The button under an empty page's text.
@@ -312,8 +313,6 @@ const APPS_BTN: f32 = 28.0;
 const DETAIL_ROW_H: f32 = 42.0;
 const HEAD_H: f32 = 30.0;
 const WHEEL_STEP: f32 = 42.0;
-const DANGER: Rgba = Rgba(0xFF, 0x45, 0x3A, 0xFF);
-const ON_ICON: Rgba = Rgba(0x10, 0x10, 0x12, 0xFF);
 const GLYPH_MUTE: char = '\u{E74F}';
 const GLYPH_VOLUME: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
 const GLYPH_SUN: char = '\u{E706}';
@@ -566,11 +565,11 @@ impl ControlsPanel {
             return;
         }
         let apps = RectF { x: chip.x + chip.w + 6.0, w: APPS_BTN, ..chip };
-        p.round_rect(apps, 12.0, fade(theme.text, 0x10));
+        p.button(apps);
         p.icon(GLYPH_APPS, apps, 11.0, theme.subtext);
         hits.push(HitRegion { rect: apps, action: Action::Ctl(CtlAction::ShowApps), drag: false });
         let name = st.outputs.iter().find(|o| o.default).map_or(tr("No output device"), |o| o.name.as_str());
-        p.round_rect(chip, 12.0, fade(theme.text, 0x10));
+        p.button(chip);
         p.icon(GLYPH_SPEAKERS, RectF { w: 26.0, ..chip }, 11.0, theme.subtext);
         let t = TextStyle { size: 11.5, color: theme.subtext, ..TextStyle::default() };
         p.text(name, RectF { x: chip.x + 26.0, w: chip.w - 50.0, ..chip }, &t);
@@ -596,7 +595,7 @@ impl ControlsPanel {
             Some(screen) => {
                 heading(p, r, ico, tr("Brightness"), None);
                 let chip = screen_chip(r, ico);
-                p.round_rect(chip, SCREEN_CHIP_H / 2.0, fade(theme.text, 0x10));
+                p.button(chip);
                 let t = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
                 p.text(&screen_name(screen), RectF { x: chip.x + 9.0, w: chip.w - 30.0, ..chip }, &t);
                 p.icon(GLYPH_SWITCH, RectF { x: chip.x + chip.w - 22.0, w: 16.0, ..chip }, 10.0, theme.subtext);
@@ -618,7 +617,7 @@ impl ControlsPanel {
         card(p, r);
         let head = RectF { x: r.x + 8.0, y: r.y + 6.0, w: r.w - 16.0, h: 26.0 };
         p.icon(GLYPH_BACK, RectF { w: 24.0, ..head }, 11.0, theme.text);
-        let t = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
+        let t = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
         p.text(tr("Sound output"), RectF { x: head.x + 28.0, w: head.w - 28.0, ..head }, &t);
         hits.push(HitRegion { rect: head, action: Action::Ctl(CtlAction::ShowOutputs), drag: false });
         let mut y = head.y + head.h + 4.0;
@@ -628,7 +627,7 @@ impl ControlsPanel {
             }
             let row = RectF { x: r.x + 6.0, y, w: r.w - 12.0, h: ROW_H };
             if o.default {
-                p.round_rect(row, 10.0, fade(theme.accent, 0x30));
+                p.chosen(row);
             }
             let s = TextStyle { size: 12.0, weight: if o.default { 600 } else { 400 }, color: theme.text, ..TextStyle::default() };
             p.text(&o.name, RectF { x: row.x + 10.0, w: row.w - 40.0, ..row }, &s);
@@ -646,7 +645,7 @@ impl ControlsPanel {
         card(p, r);
         let head = RectF { x: r.x + 8.0, y: r.y + 6.0, w: r.w - 16.0, h: 26.0 };
         p.icon(GLYPH_BACK, RectF { w: 24.0, ..head }, 11.0, theme.text);
-        let t = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
+        let t = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
         p.text(tr("Volume per app"), RectF { x: head.x + 28.0, w: head.w - 28.0, ..head }, &t);
         hits.push(HitRegion { rect: head, action: Action::Ctl(CtlAction::ShowApps), drag: false });
         let body = RectF { x: r.x + 14.0, y: head.y + head.h + 4.0, w: r.w - 28.0, h: r.h - head.h - 14.0 };
@@ -748,10 +747,10 @@ impl ControlsPanel {
         let theme = p.theme.clone();
         let head = RectF { h: HEAD_H, ..area };
         let back = RectF { w: 30.0, ..head };
-        p.round_rect(back, 10.0, fade(theme.text, 0x10));
+        p.button(back);
         p.icon(GLYPH_BACK, back, 11.0, theme.text);
         hits.push(HitRegion { rect: back, action: Action::Ctl(CtlAction::Back), drag: false });
-        let t = TextStyle { size: 13.5, weight: 700, color: theme.text, ..TextStyle::default() };
+        let t = TextStyle { size: 13.5, weight: 600, color: theme.text, ..TextStyle::default() };
         p.text(detail_title(kind), RectF { x: head.x + 40.0, w: 200.0, ..head }, &t);
         let radio = match kind {
             DetailKind::Wifi => Some((TileId::Wifi, st.wifi)),
@@ -760,7 +759,7 @@ impl ControlsPanel {
         };
         if let Some((id, Some(on))) = radio {
             let sw = RectF { x: head.x + head.w - 44.0, y: head.y + 5.0, w: 40.0, h: 20.0 };
-            draw_switch(p, sw, on);
+            p.switch(sw, on);
             hits.push(HitRegion { rect: sw, action: Action::Ctl(CtlAction::Toggle(id)), drag: false });
         }
 
@@ -791,7 +790,7 @@ impl ControlsPanel {
             let help = TextStyle { size: 12.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
             let w = (p.text_width(label, &help).ceil() + 32.0).clamp(HELP_W, list.w);
             let b = RectF { x: list.x + (list.w - w) / 2.0, y: words.y + words.h, w, h: HELP_H };
-            p.round_rect(b, HELP_H / 2.0, fade(theme.text, 0x18));
+            p.button(b);
             p.text(label, b, &help);
             hits.push(HitRegion { rect: b, action: Action::Ctl(CtlAction::Help), drag: false });
             return;
@@ -840,24 +839,11 @@ impl ControlsPanel {
     }
 }
 
-/// An on/off switch like Windows' (accent pill with a dark knob when on).
-fn draw_switch(p: &mut Painter, r: RectF, on: bool) {
-    let theme = p.theme.clone();
-    let knob_r = r.h / 2.0 - 4.0;
-    if on {
-        p.round_rect(r, r.h / 2.0, theme.accent);
-        p.circle(r.x + r.w - r.h / 2.0, r.y + r.h / 2.0, knob_r, ON_ICON);
-    } else {
-        p.round_rect(r, r.h / 2.0, fade(theme.text, 0x30));
-        p.circle(r.x + r.h / 2.0, r.y + r.h / 2.0, knob_r, theme.text);
-    }
-}
-
 fn draw_row(p: &mut Painter, r: RectF, row: &DetailRow, hits: &mut Vec<HitRegion>) {
     let theme = p.theme.clone();
-    let bg = if row.selected { fade(theme.text, 0x18) } else { fade(theme.text, 0x0C) };
-    p.round_rect(r, 10.0, bg);
+    card(p, r);
     if row.selected {
+        p.round_rect(r, CARD_RADIUS, fade(theme.text, 0x0C));
         p.round_rect(RectF { x: r.x + 2.0, y: r.y + 8.0, w: 3.0, h: r.h - 16.0 }, 1.5, theme.accent);
     }
     p.icon(row.glyph, RectF { x: r.x + 8.0, w: 30.0, ..r }, 14.0, theme.text);
@@ -885,13 +871,13 @@ fn draw_row(p: &mut Painter, r: RectF, row: &DetailRow, hits: &mut Vec<HitRegion
         RowControl::None => r,
         RowControl::Switch(on) => {
             let sw = RectF { x: r.x + r.w - 50.0, y: r.y + r.h / 2.0 - 10.0, w: 40.0, h: 20.0 };
-            draw_switch(p, sw, on);
+            p.switch(sw, on);
             r
         }
         RowControl::Button(label) => {
             let w = button_w(p, label, r);
             let b = RectF { x: r.x + r.w - w - 8.0, y: r.y + r.h / 2.0 - 13.0, w, h: 26.0 };
-            p.round_rect(b, 8.0, fade(theme.text, 0x1C));
+            p.button(b);
             let bt = button_style(theme.text);
             p.text(label, b, &bt);
             b
@@ -939,7 +925,7 @@ fn left_cards(left: RectF) -> (RectF, RectF) {
 fn heading(p: &mut Painter, card: RectF, icon: RectF, label: &str, value: Option<&str>) {
     let theme = p.theme.clone();
     let row = RectF { x: icon.x + icon.w + 8.0, w: card.x + card.w - icon.x - icon.w - 22.0, ..icon };
-    let t = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
+    let t = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
     p.text(label, row, &t);
     if let Some(v) = value {
         let s = TextStyle { size: 12.0, color: theme.subtext, align: Align::Right, mono: true, ..TextStyle::default() };
@@ -963,11 +949,14 @@ fn draw_tile(p: &mut Painter, cell: RectF, t: &TileSpec, hits: &mut Vec<HitRegio
     let theme = p.theme.clone();
     let btn = RectF { h: cell.h - LABEL_H, ..cell };
     let (bg, fg) = match t.state {
-        TileState::On => (theme.accent, ON_ICON),
-        TileState::Off => (fade(theme.text, 0x16), theme.text),
+        TileState::On => (theme.accent, ink_on(theme.accent)),
+        TileState::Off => (fade(theme.text, 0x0F), theme.text),
         TileState::Missing => (fade(theme.text, 0x08), fade(theme.subtext, 0x70)),
     };
     p.round_rect(btn, TILE_RADIUS, bg);
+    if t.state == TileState::Off {
+        p.round_rect_stroke(btn, TILE_RADIUS, 1.0, fade(theme.text, 0x14));
+    }
     let live = t.state != TileState::Missing;
     match t.kind {
         TileKind::Split => {

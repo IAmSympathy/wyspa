@@ -111,11 +111,18 @@ pub fn find_rows(rows: Vec<AppRow>, typed: &str, n: usize) -> Vec<AppRow> {
     found.into_iter().map(|(_, r)| r).take(n).collect()
 }
 
+/// Every app by the name shown, in the order `key` gives names; the same
+/// name twice, by program.
+pub fn by_name(mut rows: Vec<AppRow>, key: impl Fn(&str) -> Vec<u8>) -> Vec<AppRow> {
+    rows.sort_by_cached_key(|r| (key(&r.display), r.key.clone()));
+    rows
+}
+
 pub fn top_n(mut rows: Vec<AppRow>, sort: SortBy, n: usize) -> Vec<AppRow> {
     rows.sort_by(|a, b| {
         let primary = match sort {
             SortBy::Cpu => b.cpu.total_cmp(&a.cpu),
-            SortBy::Memory => std::cmp::Ordering::Equal,
+            SortBy::Memory | SortBy::Name => std::cmp::Ordering::Equal,
         };
         primary.then(b.mem.cmp(&a.mem)).then_with(|| a.key.cmp(&b.key))
     });
@@ -270,6 +277,14 @@ mod tests {
         let rows = vec![row("x", 5.0, 1), row("y", 5.0, 9), row("z", 9.0, 0)];
         let top: Vec<_> = top_n(rows, SortBy::Cpu, 3).into_iter().map(|r| r.key).collect();
         assert_eq!(top, ["z", "y", "x"]);
+    }
+
+    #[test]
+    fn by_name_lists_every_app_by_the_name_shown() {
+        let named = |key: &str, display: &str, cpu: f32| AppRow { display: display.into(), ..row(key, cpu, 1) };
+        let rows = vec![named("msedge.exe", "Edge", 90.0), named("b.exe", "Host", 0.0), named("zen.exe", "browser", 0.0), named("a.exe", "Host", 50.0)];
+        let keys: Vec<_> = by_name(rows, |n| n.to_lowercase().into_bytes()).into_iter().map(|r| r.key).collect();
+        assert_eq!(keys, ["zen.exe", "msedge.exe", "a.exe", "b.exe"]);
     }
 
     #[test]

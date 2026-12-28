@@ -26,9 +26,10 @@ Alt+Space	Alt+Space
 Always	Luôn luôn
 Animation speed	Tốc độ hoạt ảnh
 Anime	Anime
+Another website: copy its link, then press Paste link.	Trang khác: sao chép liên kết của nó, rồi nhấn Dán liên kết.
+Answer what is running…	Trả lời chương trình đang chạy…
 App	Ứng dụng
 Appearance	Giao diện
-Apps listed in the Task Manager tab	Ứng dụng hiển thị trong tab Trình quản lý tác vụ
 Apps on each screen	Ứng dụng trên mỗi màn hình
 Apps, Windows settings and your files, by name	Ứng dụng, cài đặt Windows và tệp của bạn, theo tên
 Area	Vùng
@@ -45,8 +46,12 @@ Bluetooth is off	Bluetooth đang tắt
 Bottom	Dưới
 Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
+Commands run with your account's rights	Lệnh chạy với quyền của tài khoản bạn
+Couldn't start {}: {}	Không thể khởi động {}: {}
+Ideas and testing: {}	Ý tưởng và kiểm thử: {}
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
+Built on the code of {}	Xây dựng trên mã nguồn của {}
 Busy	Bận
 CPU	CPU
 Calendar	Lịch
@@ -55,6 +60,12 @@ Camera	Máy ảnh
 Can't be read	Không đọc được
 Cancel	Hủy
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Chỉ trong ô nhập văn bản
+Only music	Chỉ nhạc
+Only music, or films and videos from any app too	Chỉ nhạc, hoặc cả phim và video từ mọi ứng dụng
 Cast	Truyền
 Changing…	Đang đổi…
 Check for updates	Kiểm tra cập nhật
@@ -90,12 +101,15 @@ Connected, secured	Đã kết nối, có bảo mật
 Convert	Chuyển đổi
 Convert files	Chuyển đổi tệp
 Converted	Đã chuyển đổi
+Copied to {}	Đã sao chép vào {}
 Copied, and kept in the Tools tab	Đã sao chép và lưu trong tab Công cụ
+Copies and downloads	Sao chép và tải xuống
 Copy	Sao chép
 Copy screenshots	Sao chép ảnh chụp màn hình
 Copy text, links, pictures or files and they show up here	Sao chép văn bản, liên kết, ảnh hoặc tệp và chúng sẽ hiện ở đây
 Copy the ICS link, then press Paste link.	Sao chép liên kết ICS, rồi nhấn Dán liên kết.
 Copy the link, then press Paste link.	Sao chép liên kết, rồi nhấn Dán liên kết.
+Copy to {}	Sao chép vào {}
 Copy “Secret address in iCal format”, then press Paste link.	Sao chép “Địa chỉ bí mật ở định dạng iCal” (“Secret address in iCal format”), rồi nhấn Dán liên kết.
 Couldn't be opened	Không thể mở
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Không thể lưu bản sao hình nền của bạn nên chưa có gì thay đổi
@@ -113,23 +127,30 @@ Data usage	Mức sử dụng dữ liệu
 Date and time	Ngày & giờ
 Default apps	Ứng dụng mặc định
 Delete it?	Xóa mục này?
+Remove?	Gỡ bỏ?
+Skip this app?	Bỏ qua ứng dụng?
+Smooth	Mượt
 Disconnect	Ngắt kết nối
 Display	Hiển thị
 Drag all	Kéo tất cả
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Kéo chọn một vùng, hoặc nhấp vào cửa sổ  ·  Enter chụp toàn bộ  ·  Esc
+Drag them into the order you want on the island	Kéo để sắp xếp thứ tự trên island
 Drives	Ổ đĩa
 Drizzle	Mưa phùn
 Drop files here	Thả tệp vào đây
 Drop pictures, videos or documents here	Thả ảnh, video hoặc tài liệu vào đây
 Duplicate	Lặp lại
 Empty pill	Dạng con nhộng trống
+Enabled	Đã bật
 End	Kết thúc
 End task	Kết thúc tác vụ
 Energy saver	Trình tiết kiệm năng lượng
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter để mở  ·  Ctrl+Enter hiện thư mục  ·  Esc để đóng
 Events from the calendars you use	Sự kiện từ các lịch bạn dùng
 Every screen	Mọi màn hình
+Everything	Tất cả
 Extend	Mở rộng
+Fast	Nhanh
 Fetched from LRCLIB using only the song title and artist	Lấy từ LRCLIB chỉ bằng tên bài hát và nghệ sĩ
 File shelf	Ngăn tệp
 Files	Tệp
@@ -143,7 +164,7 @@ Folder with 10,000 items or more	Thư mục có từ 10.000 mục trở lên
 Folder with {} items	Thư mục có {} mục
 Follow mouse	Theo chuột
 Fonts	Phông chữ
-For the weather in the Widgets tab	Dùng để xem thời tiết trong tab Tiện ích
+For the weather in the Widgets and Clock tabs	Dùng để xem thời tiết trong tab Tiện ích và Đồng hồ
 Force end	Buộc kết thúc
 Forest	Rừng
 Found 1 event in {} ✓	Tìm thấy 1 sự kiện trong {} ✓
@@ -168,6 +189,8 @@ Hanging joins the top edge like a laptop notch	Dạng treo nối liền cạnh t
 Heavy rain	Mưa lớn
 Hidden (password). Click to copy it again.	Đã ẩn (mật khẩu). Nhấp để sao chép lại.
 Hidden on screen and encrypted for your Windows account	Được ẩn trên màn hình và mã hóa cho tài khoản Windows của bạn
+Always hide the island	Luôn ẩn island
+Nothing shows until the pointer rests at the top edge, or a popup comes	Không hiện gì cho đến khi con trỏ dừng ở mép trên hoặc có thông báo bật lên
 Hide in fullscreen	Ẩn khi toàn màn hình
 Hide the dock	Ẩn dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Ẩn thanh tác vụ của Windows khi bật. Nhấp chuột phải vào dock để chọn Hiện thanh tác vụ Windows.
@@ -189,6 +212,7 @@ Install and restart	Cài đặt và khởi động lại
 Install update	Cài đặt bản cập nhật
 Installed apps	Ứng dụng đã cài đặt
 Into Word it needs Office or LibreOffice	Để chuyển sang Word cần có Office hoặc LibreOffice
+Into a folder	Vào thư mục
 Into another format	Sang định dạng khác
 Island	Island
 Island in the music's colour	Đổi màu island theo nhạc
@@ -245,11 +269,16 @@ More files	Thêm tệp
 Mostly clear	Phần lớn trời quang
 Mouse	Chuột
 Move	Di chuyển
+Move to {}	Chuyển vào {}
+Moved to {}	Đã chuyển vào {}
 Multitasking	Đa nhiệm
 Music	Nhạc
+Music on the closed island	Nhạc trên island khi đóng
+Music websites	Trang web nhạc
 Muted	Đã tắt tiếng
 Muted apps	Ứng dụng bị tắt tiếng
 NET	MẠNG
+Name	Tên
 Narrator	Trình tường thuật
 Nature	Thiên nhiên
 Nearby sharing	Chia sẻ lân cận
@@ -312,12 +341,12 @@ On GitHub, every 10 minutes; they are installed when you say so	Kiểm tra trên
 On the island, 10 minutes before each one starts	Trên island, 10 phút trước khi mỗi sự kiện bắt đầu
 On the left, under “Settings for my calendars”, pick a calendar.	Ở bên trái, dưới “Cài đặt cho lịch của tôi” (“Settings for my calendars”), hãy chọn một lịch.
 Only icons on the buttons	Chỉ biểu tượng trên các nút
-Only read: Wyspa never changes your calendar.	Chỉ đọc: Wyspa không bao giờ thay đổi lịch của bạn.
+Only read: Ripple never changes your calendar.	Chỉ đọc: Ripple không bao giờ thay đổi lịch của bạn.
 Only that screen's	Chỉ của màn hình đó
 Open	Mở
 Open Google Calendar's settings with the button below.	Mở cài đặt Google Calendar bằng nút bên dưới.
 Open Outlook's shared calendar settings with the button below.	Mở cài đặt lịch chia sẻ của Outlook bằng nút bên dưới.
-Open Wyspa when you sign in	Mở Wyspa khi bạn đăng nhập
+Open Ripple when you sign in	Mở Ripple khi bạn đăng nhập
 Open Todoist's integration settings with the button below.	Mở cài đặt tích hợp của Todoist bằng nút bên dưới.
 Open after hovering	Mở sau khi di chuột
 Open config file	Mở tệp cấu hình
@@ -341,12 +370,18 @@ Photos	Ảnh
 Pick an area or a window, from any app	Chọn một vùng hoặc cửa sổ, từ bất kỳ ứng dụng nào
 Pin to taskbar	Ghim vào thanh tác vụ
 Pinned items are always kept	Các mục đã ghim luôn được giữ lại
-Wyspa Settings	Cài đặt Wyspa
-Wyspa's controls on the island, or Windows' quick settings	Các điều khiển của Wyspa trên island, hoặc cài đặt nhanh của Windows
-Wyspa's own dock	Dock riêng của Wyspa
+Stopped	Đã dừng
+Terminal	Terminal
+Terminal shell	Shell của terminal
+Type a command…	Nhập lệnh…
+What the commands in the Terminal tab run in	Các lệnh trong thẻ Terminal chạy bằng gì
+Ripple Island Settings	Cài đặt Ripple Island
+Ripple's controls on the island, or Windows' quick settings	Các điều khiển của Ripple trên island, hoặc cài đặt nhanh của Windows
+Ripple's own dock	Dock riêng của Ripple
 Popup time	Thời gian hiện popup
 Popups	Popup
 Power and battery	Nguồn & pin
+Preset	Thiết lập sẵn
 Press Enter to save	Nhấn Enter để lưu
 Preview files with Space	Xem trước tệp bằng Space
 Printers and scanners	Máy in & máy quét
@@ -371,6 +406,7 @@ Saved as {}	Đã lưu thành {}
 Saved just now	Vừa lưu xong
 Saved {} ago	Đã lưu {} trước
 Say Yes when Windows asks	Chọn Có khi Windows hỏi
+Says when one is done; a click opens the folder	Báo khi hoàn tất; nhấp để mở thư mục
 Screen	Màn hình
 Screen time	Thời gian sử dụng
 Screens	Màn hình
@@ -384,6 +420,7 @@ Search the web for “{}”	Tìm “{}” trên web
 Second screen only	Chỉ màn hình thứ hai
 Secured	Có bảo mật
 Set up	Thiết lập
+Sets the three below at once	Đặt cả ba mục bên dưới cùng lúc
 Setting up	Đang thiết lập
 Settings	Cài đặt
 Settings and clipboard history live here	Cài đặt và lịch sử bảng nhớ tạm được lưu ở đây
@@ -420,6 +457,9 @@ Sticky keys aren't available	Phím cố định không khả dụng
 Stopped; the rest wasn't converted	Đã dừng; phần còn lại chưa được chuyển đổi
 Storage	Lưu trữ
 Sunset	Hoàng hôn
+Support	Ủng hộ
+Support me	Ủng hộ tôi
+Support {}	Ủng hộ {}
 Synced lyrics	Lời bài hát đồng bộ
 Tabs	Tab
 Task Manager	Trình quản lý tác vụ
@@ -449,6 +489,7 @@ Wider while music plays, with the title and artist beside the cover	Rộng hơn 
 The dock sits in the middle of this edge	Dock nằm ở giữa cạnh này
 The last ones show here	Ảnh chụp màn hình gần đây sẽ hiện ở đây
 The link didn't answer: check the internet connection, or copy it again.	Liên kết không phản hồi: hãy kiểm tra kết nối internet, hoặc sao chép lại.
+The list is full: take one off first.	Danh sách đã đầy: hãy bỏ bớt một trang trước.
 The notch already shows the time when nothing is playing	Notch đã hiện giờ khi không phát gì
 The picture service didn't answer	Dịch vụ ảnh không phản hồi
 The shelf is full	Ngăn tệp đã đầy
@@ -472,6 +513,36 @@ This needs Microsoft Office or LibreOffice	Cần có Microsoft Office hoặc Lib
 Thunderstorm	Dông
 Time's up	Hết giờ
 Timer	Hẹn giờ
+Alarm	Báo thức
+World clock	Giờ thế giới
+Stopwatch	Bấm giờ
+Next alarm: {}	Báo thức tiếp theo: {}
+No alarms yet	Chưa có báo thức
+All alarms are off	Mọi báo thức đều tắt
+Add alarm	Thêm báo thức
+Snoozed until {}	Báo lại lúc {}
+Once	Một lần
+Every day	Hằng ngày
+Weekdays	Thứ Hai đến thứ Sáu
+Weekends	Cuối tuần
+Alarm name	Tên báo thức
+Save	Lưu
+Delete	Xóa
+Snooze {} min	Báo lại sau {} phút
+Stop	Dừng
+Missed alarm	Báo thức bị lỡ
+Add a city	Thêm thành phố
+{} h ahead	nhanh hơn {} giờ
+{} h behind	chậm hơn {} giờ
+Same time as here	Cùng giờ với ở đây
+Looking for it…	Đang tìm…
+Press Enter to look for it	Nhấn Enter để tìm
+The time and temperature in other cities show here	Giờ và nhiệt độ ở các thành phố khác hiện ở đây
+Lap	Vòng
+Reset	Đặt lại
+Hours	Giờ
+Minutes	Phút
+Seconds	Giây
 To drag out again anywhere	Để kéo ra lại ở bất cứ đâu
 To {}  ·  {}%	Đến {}  ·  {}%
 Today	Hôm nay
@@ -503,7 +574,7 @@ Update	Cập nhật
 Update ready	Bản cập nhật đã sẵn sàng
 Updates	Cập nhật
 Updates come from the Microsoft Store	Bản cập nhật đến từ Microsoft Store
-Use Wyspa's taskbar	Dùng thanh tác vụ của Wyspa
+Use Ripple's taskbar	Dùng thanh tác vụ của Ripple
 VPN	VPN
 Version {}	Phiên bản {}
 Violet	Tím
@@ -530,7 +601,7 @@ Widgets	Tiện ích
 Windows	Windows
 Windows Security	Bảo mật Windows
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows hỏi một lần; sau đó Wyspa khởi động lại
+Windows asks once; Ripple then restarts	Windows hỏi một lần; sau đó Ripple khởi động lại
 Windows behind don't show through; music colours still do	Ẩn các cửa sổ phía sau nhưng vẫn giữ màu theo nhạc
 Windows can't read that picture	Windows không đọc được ảnh đó
 Windows couldn't join {}	Windows không thể kết nối với {}
@@ -553,6 +624,7 @@ Windows' search isn't running, so files are left out	Tìm kiếm của Windows k
 With Auto-hide off: maximised windows fill the screen	Khi tắt Tự động ẩn: cửa sổ phóng to lấp đầy màn hình
 With Auto-hide on	Khi bật Tự động ẩn
 With more than one screen	Khi có nhiều hơn một màn hình
+With only music, these show from a browser; click to turn one off or on	Khi chọn chỉ nhạc, các trang này hiện từ trình duyệt; nhấp để bật tắt
 Without it, the strip lights up only under the pointer	Nếu không bật, dải chỉ sáng lên dưới con trỏ
 Working on it…	Đang xử lý…
 Write something down…	Ghi gì đó xuống…
@@ -612,10 +684,12 @@ Quick settings	Cài đặt nhanh
 Shown when you have more than one; a click switches	Hiện khi có nhiều ngôn ngữ bàn phím. Nhấp để chuyển ngôn ngữ
 Start button	Nút Start
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows theo màu nhấn của bạn, hoặc màu xanh của Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Các ứng dụng bận nhất trong tab Trình quản lý tác vụ; theo tên thì hiện tất cả
 Volume per app	Âm lượng theo ứng dụng
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi hoặc cáp; nhấp để xem tốc độ
 Network speed always shown	Luôn hiện tốc độ mạng
 Down and up beside the icon, every second	Tốc độ tải xuống và tải lên cạnh biểu tượng được cập nhật mỗi giây
+Downloaded	Đã tải xuống
 Sound on the dock	Âm thanh trên thanh dock
 Its level; a click opens the volume, the wheel over it turns it	Hiện mức âm lượng; nhấp để mở, lăn chuột trên biểu tượng để chỉnh
 Windows blue	Xanh Windows
@@ -625,6 +699,7 @@ Never	Không bao giờ
 Add a reminder, e.g. Meeting 15:30	Thêm lời nhắc, ví dụ: Họp 15:30
 Volume, Wi-Fi and more in one click	Âm lượng, Wi-Fi và hơn thế trong một cú nhấp
 Desktop PCs only	Chỉ máy tính để bàn
+Disabled	Đã tắt
 Find an app	Tìm ứng dụng
 No app matches	Không có ứng dụng nào khớp
 Apps not kept	Ứng dụng bị loại trừ
@@ -641,6 +716,7 @@ Automatic	Tự động
 Click one to show or hide it in the AI tab	Nhấp vào một mục để hiện hoặc ẩn trong thẻ AI
 Click to add	Nhấp để thêm
 It is in the AI tab already.	Đã có trong thẻ AI.
+It is on the list already.	Trang này đã có trong danh sách.
 Looking for apps on this PC…	Đang tìm ứng dụng trên máy này…
 No AI apps found on this PC.	Không tìm thấy ứng dụng AI nào trên máy này.
 Nothing to do	Không có việc gì
@@ -648,6 +724,7 @@ Or copy a website's link or a program's path, then press Paste link.	Hoặc sao 
 Player to follow	Trình phát ưu tiên
 The AI tab is full: hide one to add another.	Thẻ AI đã đầy: ẩn bớt một mục để thêm mục khác.
 The clipboard has no link or program path.	Bộ nhớ tạm không có liên kết hay đường dẫn chương trình.
+The clipboard has no website link.	Bộ nhớ tạm không có liên kết trang web.
 The one playing	Ứng dụng đang phát nhạc
 Website	Trang web
 When several apps have music, the island shows this one	Khi nhiều ứng dụng cùng phát nhạc, island sẽ hiển thị thông tin từ ứng dụng này
@@ -656,7 +733,6 @@ Pop up when Windows' banners are off	Vẫn bật lên khi biểu ngữ của Win
 Turn off an app's banners in Windows to see it only here	Tắt biểu ngữ của một ứng dụng trong Windows để chỉ thấy nó ở đây
 Search on the dock	Tìm kiếm trên thanh dock
 Opens Windows' search	Mở tìm kiếm của Windows
-Support PixelPerch	Ủng hộ PixelPerch
 Start on the dock	Start trên dock
 Off: the Windows key still opens Start	Tắt: phím Windows vẫn mở Start
 Todo	Việc cần làm
@@ -664,3 +740,5 @@ Todo	Việc cần làm
 Folders	Thư mục
 Copying to {}	Đang sao chép tới {}
 Moving to {}	Đang chuyển tới {}
+Play a sound	Phát âm thanh
+Windows' own sound, also with Do not disturb on	Âm thanh của Windows, kể cả khi bật Không làm phiền

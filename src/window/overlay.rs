@@ -49,7 +49,7 @@ pub fn create() -> Result<HWND> {
         let hwnd = CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED,
             CLASS_NAME,
-            w!("Wyspa"),
+            w!("Ripple Island"),
             WS_POPUP,
             0,
             0,

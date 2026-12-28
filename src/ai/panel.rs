@@ -1,7 +1,6 @@
 //! A tile for every assistant the user keeps (#27).
 
 use super::{Face, Tile, tiles};
-use crate::config::Rgba;
 use crate::controls::system;
 use crate::events::AppEvent;
 use crate::layout::RectF;
@@ -13,7 +12,6 @@ use crate::ui::painter::{Align, Painter, TextStyle};
 const COLUMNS: usize = 7;
 const GAP: f32 = 6.0;
 const RADIUS: f32 = 8.0;
-const TILE_ALPHA: u8 = 0x12;
 const LOGO: f32 = 30.0;
 const LABEL_H: f32 = 16.0;
 /// Between a logo and its name.
@@ -63,7 +61,7 @@ impl Panel for AiPanel {
         let n = self.tiles.len();
         for (i, t) in self.tiles.iter().enumerate() {
             let r = tile(i, n, area);
-            p.round_rect(r, RADIUS, Rgba(theme.text.0, theme.text.1, theme.text.2, TILE_ALPHA));
+            p.card(r, RADIUS);
             let y = r.y + (r.h - LOGO - SPACE - LABEL_H) / 2.0;
             let logo = RectF { x: r.x + (r.w - LOGO) / 2.0, y, w: LOGO, h: LOGO };
             match &t.face {

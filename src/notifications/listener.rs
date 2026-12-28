@@ -2,6 +2,7 @@
 //! setup/identity.rs). Runs on its own thread; the UI gets the
 //! full list as `AppEvent::Notifications` whenever it changes.
 
+use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -20,6 +21,9 @@ use crate::log;
 
 /// Fallback poll period when Windows won't send change events to this app.
 const POLL_MS: u64 = 3000;
+/// So many polls take the texts of known notifications as read: asking for them again is what costs, and an app may change one only
+/// now and then (a download's percent).
+const POLLS_KNOWN: u32 = 10;
 /// 100 ns ticks between 1601-01-01 and 1970-01-01.
 const EPOCH_DIFF_TICKS: i64 = 116_444_736_000_000_000;
 
@@ -127,8 +131,12 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
     log::debug(&format!("notifications: change events {}", if events { "on" } else { "off, polling" }));
     let mut active = true;
     let mut last = 0u64;
-    let mut send = |l: &UserNotificationListener| match read_all(l) {
+    let mut known = HashMap::new();
+    let mut polls = 0;
+    let mut send = |l: &UserNotificationListener| match read_all(l, &known) {
         Ok(items) => {
+            polls += 1;
+            known = if events || polls % POLLS_KNOWN == 0 { HashMap::new() } else { items.iter().map(|i| ((i.id, i.at_ms), i.clone())).collect() };
             let h = digest(&items);
             if h != last {
                 last = h;
@@ -175,10 +183,16 @@ fn next(rx: &Receiver<Cmd>, wait: Option<Duration>) -> Option<Cmd> {
     }
 }
 
-fn read_all(l: &UserNotificationListener) -> windows::core::Result<Vec<NotifItem>> {
+/// Those in `known` (by id and time) are not asked again what they say.
+fn read_all(l: &UserNotificationListener, known: &HashMap<(u32, i64), NotifItem>) -> windows::core::Result<Vec<NotifItem>> {
     let list = l.GetNotificationsAsync(NotificationKinds::Toast)?.join()?;
     let mut out = Vec::new();
     for n in list {
+        let id = n.Id().and_then(|id| Ok((id, winrt_time_to_unix_ms(n.CreationTime()?.universal_time))));
+        if let Some(i) = id.ok().and_then(|id| known.get(&id)) {
+            out.push(i.clone());
+            continue;
+        }
         match to_item(&n) {
             Ok(i) => out.push(i),
             Err(e) => log::debug(&format!("notification skipped: {e}")),

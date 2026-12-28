@@ -8,12 +8,12 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use super::watch::Counter;
 use super::{DAYS, Log, MINUTE, Used, time_text, week};
 use crate::calendar::dates::{Day, distance};
-use crate::clipboard::panel::{clear_confirmed, tick_ms};
 use crate::config::{Rgba, data_dir};
 use crate::events::AppEvent;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::exe_icon;
+use crate::ui::confirm::{ASKING_MS, Confirm, question};
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
 use crate::i18n::{tr, trf};
@@ -31,11 +31,10 @@ const BAR_W: f32 = 18.0;
 const MOST: usize = 30;
 /// Shown again this often while open.
 const TICK_MS: u32 = 5000;
-const DANGER: Rgba = Rgba(0xFF, 0x6B, 0x62, 0xFF);
 
 const GLYPH_APP: char = '\u{E7AC}';
 const GLYPH_DELETE: char = '\u{E74D}';
-const GLYPH_TIME: char = '\u{E823}';
+const GLYPH_TIME: char = '\u{F182}';
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum TimeAction {
@@ -63,7 +62,7 @@ pub struct TimePanel {
     shown: Shown,
     icons: HashMap<String, Option<ID2D1Bitmap1>>,
     scroll: f32,
-    clear_armed: Option<u64>,
+    confirm: Confirm<()>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -77,7 +76,7 @@ impl TimePanel {
     }
 
     fn bare() -> Self {
-        TimePanel { counter: None, log: Log::default(), shown: Shown::Today, icons: HashMap::new(), scroll: 0.0, clear_armed: None }
+        TimePanel { counter: None, log: Log::default(), shown: Shown::Today, icons: HashMap::new(), scroll: 0.0, confirm: Confirm::default() }
     }
 
     /// The days looked at.
@@ -108,22 +107,17 @@ impl TimePanel {
             let st = TextStyle { size: 12.0, weight: 600, color: if on { theme.text } else { theme.subtext }, align: Align::Center, ..TextStyle::default() };
             let b = RectF { x, w: p.text_width(label, &st).ceil() + 24.0, h: PILL_H, ..r };
             if on {
-                p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1F));
+                p.chosen(b);
             }
             p.text(label, b, &st);
             hits.push(HitRegion { rect: b, action: Action::Time(action), drag: false });
             x += b.w + 4.0;
         }
         let end = r.x + r.w;
-        let bin = if clear_confirmed(self.clear_armed, tick_ms()) {
-            let st = TextStyle { size: 12.0, weight: 600, color: DANGER, align: Align::Center, ..TextStyle::default() };
-            let w = (p.text_width(tr("Clear?"), &st).ceil() + 20.0).max(66.0);
-            let b = RectF { x: end - w, w, h: PILL_H, ..r };
-            p.round_rect(b, b.h / 2.0, faint(DANGER, 0x33));
-            p.text(tr("Clear?"), b, &st);
-            b
+        let b = RectF { x: end - 26.0, w: 26.0, h: PILL_H, ..r };
+        let bin = if self.confirm.asks(&()) {
+            question(p, b, tr("Clear?"))
         } else {
-            let b = RectF { x: end - 26.0, w: 26.0, h: PILL_H, ..r };
             p.icon(GLYPH_DELETE, b, 12.0, theme.subtext);
             b
         };
@@ -157,7 +151,7 @@ impl TimePanel {
             let color = if ms == 0 { faint(theme.text, 0x1C) } else if on { theme.accent } else { faint(theme.text, 0x40) };
             p.round_rect(bar, (BAR_W / 3.0).min(h / 2.0), color);
             let st = TextStyle { size: 11.0, weight: if on { 600 } else { 400 }, color: if on { theme.text } else { theme.subtext }, align: Align::Center, ..TextStyle::default() };
-            p.text(&Day::from_number(d).text("ddd"), RectF { y: r.y + r.h - LABEL_H, h: LABEL_H, ..cell }, &st);
+            p.text(&Day::from_number(d).text("ddd"), RectF { x: cell.x - 6.0, y: r.y + r.h - LABEL_H, w: cell.w + 12.0, h: LABEL_H }, &st);
             hits.push(HitRegion { rect: cell, action: Action::Time(TimeAction::Day(d)), drag: false });
         }
     }
@@ -166,11 +160,7 @@ impl TimePanel {
         let theme = p.theme.clone();
         let apps = self.log.apps(self.days(today));
         let Some(most) = apps.first().map(|a| a.front.max(1) as f32) else {
-            let mid = r.y + r.h / 2.0;
-            let st = TextStyle { size: 13.5, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
-            p.icon(GLYPH_TIME, RectF { y: mid - 44.0, h: 30.0, ..r }, 24.0, theme.subtext);
-            p.text(tr("Nothing counted here yet"), RectF { y: mid - 6.0, h: 20.0, ..r }, &st);
-            p.text(tr("It stays on your PC. Off in Settings, Tabs."), RectF { y: mid + 14.0, h: 18.0, ..r }, &TextStyle { size: 12.0, weight: 400, color: theme.subtext, ..st });
+            p.sign(r, GLYPH_TIME, theme.subtext, tr("Nothing counted here yet"), tr("It stays on your PC. Off in Settings, Tabs."));
             return;
         };
         let shown = apps.len().min(MOST);
@@ -217,7 +207,7 @@ impl Panel for TimePanel {
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
-        self.clear_armed = None;
+        self.confirm.forget();
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
@@ -225,7 +215,7 @@ impl Panel for TimePanel {
         if let Some(c) = &self.counter {
             self.log = c.log();
         }
-        self.clear_armed = self.clear_armed.filter(|t| clear_confirmed(Some(*t), tick_ms()));
+        self.confirm.look();
         let left = RectF { w: LEFT_W, ..area };
         self.draw_head(p, left, today, hits);
         self.draw_total(p, RectF { x: left.x + 2.0, y: left.y + PILL_H + 8.0, w: left.w - 2.0, ..left }, today);
@@ -243,10 +233,10 @@ impl Panel for TimePanel {
             TimeAction::Week => self.shown = Shown::Week,
             TimeAction::Day(d) if *d == Day::today().number() => self.shown = Shown::Today,
             TimeAction::Day(d) => self.shown = Shown::Day(*d),
-            TimeAction::Clear if !clear_confirmed(self.clear_armed, tick_ms()) => self.clear_armed = Some(tick_ms()),
             TimeAction::Clear => {
-                self.clear_armed = None;
-                self.counter.iter().for_each(Counter::clear);
+                if self.confirm.click(()) {
+                    self.counter.iter().for_each(Counter::clear);
+                }
             }
         }
         self.read(ctx);
@@ -258,7 +248,7 @@ impl Panel for TimePanel {
     }
 
     fn tick_ms(&self) -> Option<u32> {
-        Some(if self.clear_armed.is_some() { 500 } else { TICK_MS })
+        Some(if self.confirm.asking() { ASKING_MS } else { TICK_MS })
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {

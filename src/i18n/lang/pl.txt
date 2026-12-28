@@ -25,9 +25,10 @@ Alt+Space	Alt+Spacja
 Always	Zawsze
 Animation speed	Szybkość animacji
 Anime	Anime
+Another website: copy its link, then press Paste link.	Inna strona: skopiuj jej link, potem naciśnij Wklej link.
+Answer what is running…	Odpowiedz działającemu programowi…
 App	Aplikacja
 Appearance	Wygląd
-Apps listed in the Task Manager tab	Aplikacje widoczne w zakładce Menedżer zadań
 Apps not kept	Pomijane aplikacje
 Apps on each screen	Aplikacje na każdym ekranie
 Apps show up here once they play something.	Aplikacje pojawią się tu, gdy coś odtworzą.
@@ -48,6 +49,7 @@ Bluetooth is off	Bluetooth jest wyłączony
 Bottom	Dół
 Brightness	Jasność
 Brightness can't be changed on this screen	Nie można zmienić jasności tego ekranu
+Built on the code of {}	Opracowane na kodzie {}
 Built-in screen	Wbudowany ekran
 Busy	Zajęte
 CPU	CPU
@@ -57,6 +59,13 @@ Camera	Aparat
 Can't be read	Nie można odczytać
 Cancel	Anuluj
 Caps Lock	Caps Lock
+Ideas and testing: {}	Pomysły i testy: {}
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Tylko w polu tekstowym
+Only music	Tylko muzyka
+Only music, or films and videos from any app too	Tylko muzyka albo też filmy i wideo z każdej aplikacji
 Cast	Rzutowanie
 Changing…	Zmieniam…
 Check for updates	Sprawdź aktualizacje
@@ -88,23 +97,28 @@ Cloudy	Pochmurno
 Color filters	Filtry kolorów
 Colors	Kolory
 Colours of the island	Kolory wyspy
+Commands run with your account's rights	Polecenia działają z uprawnieniami twojego konta
 Connect	Połącz
 Connected	Połączono
 Connected, secured	Połączono, zabezpieczona
 Convert	Konwertuj
 Convert files	Konwertuj pliki
 Converted	Przekonwertowano
+Copied to {}	Skopiowano do {}
 Copied, and kept in the Tools tab	Skopiowano i zachowano w zakładce Narzędzia
+Copies and downloads	Kopiowanie i pobieranie
 Copy	Kopiuj
 Copy screenshots	Kopiuj zrzuty ekranu
 Copy text, links, pictures or files and they show up here	Skopiuj tekst, link, obraz lub pliki, a pojawią się tutaj
 Copy the ICS link, then press Paste link.	Skopiuj link ICS, potem naciśnij Wklej link.
 Copy the link, then press Paste link.	Skopiuj link, potem naciśnij Wklej link.
+Copy to {}	Kopiuj do {}
 Copy “Secret address in iCal format”, then press Paste link.	Skopiuj „Tajny adres w formacie iCal”, potem naciśnij Wklej link.
 Couldn't be opened	Nie udało się otworzyć
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Nie udało się zachować kopii Twojej tapety, więc nic nie zmieniono
 Couldn't save the picture	Nie udało się zapisać obrazu
 Couldn't save the picture: {}	Nie udało się zapisać obrazu: {}
+Couldn't start {}: {}	Nie udało się uruchomić {}: {}
 Counts an app's new notifications on its icon	Liczy nowe powiadomienia aplikacji na jej ikonie
 Ctrl+Print Screen	Ctrl+Print Screen
 Ctrl+Shift+S	Ctrl+Shift+S
@@ -117,25 +131,34 @@ Data usage	Użycie danych
 Date and time	Data i godzina
 Default apps	Aplikacje domyślne
 Delete it?	Usunąć?
+Remove?	Usunąć?
+Skip this app?	Pomijać aplikację?
+Smooth	Płynny
 Desktop PCs only	Tylko komputery stacjonarne
+Disabled	Wyłączone
 Disconnect	Rozłącz
 Display	Ekran
 Down and up beside the icon, every second	Pobieranie i wysyłanie obok ikony, co sekundę
+Downloaded	Pobrano
 Drag all	Przeciągnij wszystko
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Zaznacz obszar lub kliknij okno  ·  Enter bierze wszystko  ·  Esc
+Drag them into the order you want on the island	Przeciągnij je, aby ustawić kolejność na wyspie
 Drives	Dyski
 Drizzle	Mżawka
 Drop files here	Upuść tu pliki
 Drop pictures, videos or documents here	Upuść tu obrazy, filmy lub dokumenty
 Duplicate	Duplikuj
 Empty pill	Pusta wyspa
+Enabled	Włączone
 End	Koniec
 End task	Zakończ zadanie
 Energy saver	Oszczędzanie
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter otwiera  ·  Ctrl+Enter pokazuje folder  ·  Esc zamyka
 Events from the calendars you use	Wydarzenia z Twoich kalendarzy
 Every screen	Każdy ekran
+Everything	Wszystko
 Extend	Rozszerz
+Fast	Szybki
 Fetched from LRCLIB using only the song title and artist	Pobierane z LRCLIB tylko na podstawie tytułu i wykonawcy
 File shelf	Półka
 Files	Pliki
@@ -153,7 +176,7 @@ Folder with {} items	Folder, elementów: {}
 Folders	Foldery
 Follow mouse	Podążaj za myszą
 Fonts	Czcionki
-For the weather in the Widgets tab	Do pogody w zakładce Widżety
+For the weather in the Widgets and Clock tabs	Do pogody w zakładkach Widżety i Zegar
 Force end	Wymuś zamknięcie
 Forest	Las
 Found 1 event in {} ✓	Znaleziono 1 wydarzenie w {} ✓
@@ -180,6 +203,8 @@ Hanging joins the top edge like a laptop notch	Wisząca łączy się z górną k
 Heavy rain	Ulewa
 Hidden (password). Click to copy it again.	Ukryte (hasło). Kliknij, aby skopiować ponownie.
 Hidden on screen and encrypted for your Windows account	Ukryte na ekranie i zaszyfrowane dla Twojego konta Windows
+Always hide the island	Zawsze ukrywaj wyspę
+Nothing shows until the pointer rests at the top edge, or a popup comes	Nic nie widać, dopóki wskaźnik nie zatrzyma się przy górnej krawędzi lub nie pojawi się dymek
 Hide in fullscreen	Ukrywaj na pełnym ekranie
 Hide the dock	Ukryj dok
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Ukrywa pasek zadań Windows. Kliknij dok prawym przyciskiem, aby go pokazać.
@@ -201,11 +226,13 @@ Install and restart	Zainstaluj i uruchom ponownie
 Install update	Zainstaluj aktualizację
 Installed apps	Zainstalowane aplikacje
 Into Word it needs Office or LibreOffice	Do Worda potrzebny jest Office lub LibreOffice
+Into a folder	Do folderu
 Into another format	Na inny format
 Island	Wyspa
 Island in the music's colour	Wyspa w kolorze muzyki
 It couldn't be saved	Nie udało się zapisać
 It is in the AI tab already.	Jest już w zakładce AI.
+It is on the list already.	Ta strona już jest na liście.
 It stays on your PC. Off in Settings, Tabs.	Zostaje na Twoim komputerze. Wyłączysz w Ustawieniach, Zakładki.
 Items to keep	Ile elementów trzymać
 Its level; a click opens the volume, the wheel over it turns it	Poziom; kliknięcie otwiera głośność, kółko ją zmienia
@@ -265,11 +292,16 @@ More files	Więcej plików
 Mostly clear	Przeważnie bezchmurnie
 Mouse	Mysz
 Move	Przenieś
+Move to {}	Przenieś do {}
+Moved to {}	Przeniesiono do {}
 Multitasking	Wielozadaniowość
 Music	Muzyka
+Music on the closed island	Muzyka na zamkniętej wyspie
+Music websites	Strony z muzyką
 Muted	Wyciszono
 Muted apps	Wyciszone aplikacje
 NET	SIEĆ
+Name	Nazwa
 Narrator	Narrator
 Nature	Natura
 Nearby sharing	Udostępnianie w pobliżu
@@ -342,12 +374,12 @@ On GitHub, every 10 minutes; they are installed when you say so	Na GitHubie, co 
 On the island, 10 minutes before each one starts	Na wyspie, 10 minut przed każdym
 On the left, under “Settings for my calendars”, pick a calendar.	Po lewej, w „Ustawieniach moich kalendarzy”, wybierz kalendarz.
 Only icons on the buttons	Tylko ikony na przyciskach
-Only read: Wyspa never changes your calendar.	Tylko odczyt: Wyspa nigdy nie zmienia Twojego kalendarza.
+Only read: Ripple never changes your calendar.	Tylko odczyt: Ripple nigdy nie zmienia Twojego kalendarza.
 Only that screen's	Tylko z tego ekranu
 Open	Otwórz
 Open Google Calendar's settings with the button below.	Otwórz ustawienia Kalendarza Google przyciskiem poniżej.
 Open Outlook's shared calendar settings with the button below.	Otwórz ustawienia udostępnionych kalendarzy Outlooka przyciskiem poniżej.
-Open Wyspa when you sign in	Otwieraj wyspę po zalogowaniu
+Open Ripple when you sign in	Otwieraj Ripple po zalogowaniu
 Open Todoist's integration settings with the button below.	Otwórz ustawienia integracji Todoist przyciskiem poniżej.
 Open after hovering	Otwieranie po najechaniu
 Open config file	Otwórz plik ustawień
@@ -373,14 +405,20 @@ Photos	Zdjęcia
 Pick an area or a window, from any app	Zaznacz obszar lub okno, z każdej aplikacji
 Pin to taskbar	Przypnij do paska zadań
 Pinned items are always kept	Przypięte elementy zostają zawsze
-Wyspa Settings	Ustawienia wyspy
-Wyspa's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
-Wyspa's own dock	Własny dok Wyspa
+Stopped	Zatrzymano
+Terminal	Terminal
+Terminal shell	Powłoka terminala
+Type a command…	Wpisz polecenie…
+What the commands in the Terminal tab run in	W czym działają polecenia z zakładki Terminal
+Ripple Island Settings	Ustawienia Ripple Island
+Ripple's controls on the island, or Windows' quick settings	Przełączniki na wyspie albo szybkie ustawienia Windows
+Ripple's own dock	Własny dok Ripple
 Player to follow	Śledzony odtwarzacz
 Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
 Popup time	Czas wyświetlania
 Popups	Dymki
 Power and battery	Zasilanie i bateria
+Preset	Preset
 Press Enter to save	Naciśnij Enter, aby zapisać
 Preview files with Space	Podgląd plików Spacją
 Printers and scanners	Drukarki i skanery
@@ -408,6 +446,7 @@ Saved as {}	Zapisano jako {}
 Saved just now	Zapisano przed chwilą
 Saved {} ago	Zapisano {} temu
 Say Yes when Windows asks	Kliknij Tak, gdy Windows zapyta
+Says when one is done; a click opens the folder	Mówi, gdy się skończy; kliknięcie otwiera folder
 Screen	Ekran
 Screen time	Czas przed ekranem
 Screen {}	Ekran {}
@@ -423,6 +462,7 @@ Search the web for “{}”	Szukaj w sieci „{}”
 Second screen only	Tylko drugi ekran
 Secured	Zabezpieczona
 Set up	Skonfiguruj
+Sets the three below at once	Ustawia naraz trzy opcje poniżej
 Setting up	Konfiguruję
 Settings	Ustawienia
 Settings and clipboard history live here	Tu są ustawienia i historia schowka
@@ -464,7 +504,9 @@ Sticky keys aren't available	Klawisze trwałe są niedostępne
 Stopped; the rest wasn't converted	Zatrzymano; reszty nie przekonwertowano
 Storage	Pamięć
 Sunset	Zachód słońca
-Support PixelPerch	Wesprzyj PixelPerch
+Support	Wsparcie
+Support me	Wesprzyj mnie
+Support {}	Wesprzyj {}
 Synced lyrics	Tekst utworu na żywo
 Tabs	Zakładki
 Task Manager	Menedżer zadań
@@ -490,11 +532,14 @@ That picture couldn't be written	Nie udało się zapisać tego obrazu
 That time is over	Ta pora już minęła
 The AI tab is full: hide one to add another.	Zakładka AI jest pełna: ukryj coś, aby dodać kolejne.
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows w Twoim akcencie albo w niebieskim Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Najbardziej obciążające aplikacje w zakładce Menedżer zadań; według nazwy widać wszystkie
 The clipboard has no link or program path.	W schowku nie ma linku ani ścieżki programu.
+The clipboard has no website link.	W schowku nie ma linku do strony.
 The closed island stays a thin line; hover it to see the music	Zamknięta wyspa zostaje cienką kreską; najedź, aby zobaczyć muzykę
 The dock sits in the middle of this edge	Dok stoi na środku tej krawędzi
 The last ones show here	Tu widać ostatnie
 The link didn't answer: check the internet connection, or copy it again.	Link nie odpowiada: sprawdź internet albo skopiuj go ponownie.
+The list is full: take one off first.	Lista jest pełna: najpierw coś z niej usuń.
 The notch already shows the time when nothing is playing	Wyspa i tak pokazuje godzinę, gdy nic nie gra
 The one playing	Ten, który gra
 The picture service didn't answer	Serwis ze zdjęciami nie odpowiada
@@ -520,6 +565,36 @@ This needs Microsoft Office or LibreOffice	Do tego potrzebny jest Microsoft Offi
 Thunderstorm	Burza
 Time's up	Koniec czasu
 Timer	Minutnik
+Alarm	Budzik
+World clock	Zegar światowy
+Stopwatch	Stoper
+Next alarm: {}	Następny budzik: {}
+No alarms yet	Brak budzików
+All alarms are off	Wszystkie budziki są wyłączone
+Add alarm	Dodaj budzik
+Snoozed until {}	Drzemka do {}
+Once	Raz
+Every day	Codziennie
+Weekdays	Od poniedziałku do piątku
+Weekends	W weekendy
+Alarm name	Nazwa budzika
+Save	Zapisz
+Delete	Usuń
+Snooze {} min	Drzemka {} min
+Stop	Zatrzymaj
+Missed alarm	Pominięty budzik
+Add a city	Dodaj miasto
+{} h ahead	{} godz. do przodu
+{} h behind	{} godz. do tyłu
+Same time as here	Ta sama godzina co tutaj
+Looking for it…	Szukam…
+Press Enter to look for it	Naciśnij Enter, aby wyszukać
+The time and temperature in other cities show here	Tu pojawią się godzina i temperatura w innych miastach
+Lap	Okrążenie
+Reset	Wyzeruj
+Hours	Godziny
+Minutes	Minuty
+Seconds	Sekundy
 To drag out again anywhere	Aby wyciągnąć gdziekolwiek
 To {}  ·  {}%	Na {}  ·  {}%
 Today	Dziś
@@ -553,7 +628,7 @@ Update	Aktualizuj
 Update ready	Aktualizacja gotowa
 Updates	Aktualizacje
 Updates come from the Microsoft Store	Aktualizacje pochodzą ze sklepu Microsoft Store
-Use Wyspa's taskbar	Używaj paska Wyspa
+Use Ripple's taskbar	Używaj paska Ripple
 VPN	VPN
 Version {}	Wersja {}
 Violet	Fioletowy
@@ -587,7 +662,7 @@ Widgets	Widżety
 Windows	Windows
 Windows Security	Zabezpieczenia Windows
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows zapyta raz, potem Wyspa uruchomi się ponownie
+Windows asks once; Ripple then restarts	Windows zapyta raz, potem Ripple uruchomi się ponownie
 Windows behind don't show through; music colours still do	Okna z tyłu nie prześwitują; kolory muzyki tak
 Windows blue	Niebieski Windows
 Windows can't read that picture	Windows nie może odczytać tego obrazu
@@ -612,6 +687,7 @@ Wired	Przewodowe
 With Auto-hide off: maximised windows fill the screen	Bez autoukrywania: zmaksymalizowane okna wypełniają ekran
 With Auto-hide on	Z autoukrywaniem
 With more than one screen	Przy kilku ekranach
+With only music, these show from a browser; click to turn one off or on	Przy „Tylko muzyka” te strony widać z przeglądarki; kliknij, by wyłączyć lub włączyć
 Without it, right-click the island for Settings and Quit	Bez niej kliknij wyspę prawym przyciskiem: Ustawienia i Zakończ
 Without it, the strip lights up only under the pointer	Bez niego pasek rozjaśnia się tylko pod kursorem
 Working on it…	Pracuję nad tym…
@@ -658,3 +734,5 @@ under 1 min	poniżej 1 min
 {}m	{} min
 Copying to {}	Kopiuję do: {}
 Moving to {}	Przenoszę do: {}
+Play a sound	Odtwarzaj dźwięk
+Windows' own sound, also with Do not disturb on	Dźwięk systemu Windows, także przy włączonym trybie „Nie przeszkadzać”

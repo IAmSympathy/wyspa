@@ -62,6 +62,16 @@ impl ClipStore {
                 return Vec::new();
             }
         }
+        // Copied before: it moves up, with its pin.
+        if !item.private
+            && let Some(at) = self.items.iter().position(|i| same_content(i, &item))
+        {
+            let mut again = self.items.remove(at);
+            again.at_ms = item.at_ms;
+            again.app = item.app.or(again.app);
+            self.items.insert(0, again);
+            return Vec::new();
+        }
         self.items.insert(0, item);
         self.prune()
     }
@@ -237,6 +247,17 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_made_again_moves_up_with_its_pin() {
+        let mut s = ClipStore::new(10);
+        s.add(text(1, "first"));
+        s.pin(1, true);
+        s.add(text(2, "second"));
+        s.add(text(3, "first"));
+        assert_eq!(s.items.len(), 2);
+        assert!(s.items[0].pinned && s.items[0].id == 1 && s.items[0].at_ms == 3);
+    }
+
+    #[test]
     fn search_never_matches_private_text() {
         let mut s = ClipStore::new(10);
         s.add(secret(1, "hunter2"));
@@ -272,7 +293,7 @@ mod tests {
     }
 
     #[test]
-    fn add_dedupes_against_newest() {
+    fn the_same_copy_is_kept_once() {
         let mut s = ClipStore::new(10);
         s.add(text(1, "a"));
         s.add(text(2, "b"));
@@ -281,7 +302,8 @@ mod tests {
         assert_eq!(s.items[0].text.as_deref(), Some("b"));
         assert_eq!(s.items[0].at_ms, 3, "bumped to the newest time");
         s.add(text(4, "a"));
-        assert_eq!(s.items.len(), 3, "only the newest item is compared");
+        assert_eq!(s.items.len(), 2);
+        assert_eq!(s.items[0].text.as_deref(), Some("a"), "moved up");
     }
 
     #[test]

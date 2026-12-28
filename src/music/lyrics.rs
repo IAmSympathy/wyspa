@@ -11,7 +11,9 @@ use crate::log;
 use crate::net::{Net, url_encode};
 
 /// A search hit must be this close to the track length to count.
-const DURATION_SLACK_MS: u64 = 3_000;
+pub const DURATION_SLACK_MS: u64 = 3_000;
+/// How long to wait before asking again, when the server gave no answer.
+const AGAIN_MS: [u64; 3] = [1_500, 4_000, 10_000];
 
 /// Parses "[mm:ss]" / "[mm:ss.xx]" / "[mm:ss.xxx]" stamps (several per line
 /// allowed). Lines without a valid stamp, like "[ar:...]", are ignored.
@@ -87,14 +89,16 @@ pub struct TrackQuery {
 }
 
 /// Fetches synced lyrics once in the background and sends
-/// `AppEvent::Lyrics` (empty lines when there are none or on any error).
+/// `AppEvent::Lyrics` (empty lines when there are none). A failure is no answer: it asks again a few times.
 pub fn fetch(tx: EventSender, q: TrackQuery) {
     crate::net::spawn("lyrics", move || {
-        let lines = lookup(&q).unwrap_or_else(|e| {
-            log::debug(&format!("lyrics lookup failed: {e}"));
-            Vec::new()
-        });
-        tx.send(AppEvent::Lyrics { key: q.key, lines });
+        let ask = || lookup(&q).inspect_err(|e| log::debug(&format!("lyrics lookup failed: {e}"))).ok();
+        let again = |ms| {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            ask()
+        };
+        let lines = ask().or_else(|| AGAIN_MS.into_iter().find_map(again));
+        tx.send(AppEvent::Lyrics { key: q.key, duration_ms: q.duration_ms, lines });
     });
 }
 
@@ -150,12 +154,33 @@ pub fn clean_terms(title: &str, artist: &str) -> (String, String) {
 
 fn search(net: &Net, title: &str, artist: &str, duration_ms: u64) -> windows::core::Result<Vec<LyricLine>> {
     let url = format!("https://lrclib.net/api/search?artist_name={}&track_name={}", url_encode(artist), url_encode(title));
-    let Some(serde_json::Value::Array(hits)) = net.json(&url)? else { return Ok(Vec::new()) };
+    let Some(serde_json::Value::Array(hits)) = net.json_sure(&url)? else { return Ok(Vec::new()) };
     let close = |h: &&serde_json::Value| {
         let d = h.get("duration").and_then(|d| d.as_f64()).unwrap_or(0.0) * 1000.0;
         duration_ms == 0 || (d - duration_ms as f64).abs() <= DURATION_SLACK_MS as f64
     };
-    Ok(hits.iter().filter(close).find_map(synced).unwrap_or_default())
+    Ok(hits.iter().filter(close).find_map(synced).unwrap_or_else(|| agreed(&hits, duration_ms)))
+}
+
+/// None is as long as the song played. An edit mostly starts as the others do, so the times that several versions of other lengths
+/// share are taken; where they differ, a line would come at the wrong moment, and there are none.
+fn agreed(hits: &[serde_json::Value], duration_ms: u64) -> Vec<LyricLine> {
+    const LOOK: usize = 5;
+    const APART_MS: u32 = 300;
+    const LEAST: usize = 3;
+    let near = |h: &&serde_json::Value| {
+        let d = h.get("duration").and_then(|d| d.as_f64()).unwrap_or(0.0) * 1000.0;
+        (d - duration_ms as f64).abs() <= duration_ms as f64 * 0.2
+    };
+    let all: Vec<Vec<LyricLine>> = hits.iter().filter(near).filter_map(synced).collect();
+    let starts = |l: &[LyricLine]| l.iter().filter(|l| !l.text.is_empty()).take(LOOK).map(|l| l.at_ms).collect::<Vec<_>>();
+    let same = |a: &[LyricLine], b: &[LyricLine]| {
+        let (a, b) = (starts(a), starts(b));
+        a.len() == LOOK && b.len() == LOOK && a.iter().zip(&b).all(|(a, b)| a.abs_diff(*b) <= APART_MS)
+    };
+    let counted = all.iter().map(|a| (all.iter().filter(|b| same(a, b)).count(), a));
+    let most = counted.rev().max_by_key(|(n, _)| *n);
+    most.filter(|(n, _)| *n >= LEAST && n * 2 > all.len()).map(|(_, l)| l.clone()).unwrap_or_default()
 }
 
 fn lookup(q: &TrackQuery) -> windows::core::Result<Vec<LyricLine>> {
@@ -169,7 +194,7 @@ fn lookup(q: &TrackQuery) -> windows::core::Result<Vec<LyricLine>> {
         url_encode(&q.album),
         q.duration_ms / 1000
     );
-    if let Some(lines) = net.json(&exact)?.as_ref().and_then(synced) {
+    if let Some(lines) = net.json_sure(&exact)?.as_ref().and_then(synced) {
         return Ok(lines);
     }
     let found = search(&net, title, artist, q.duration_ms)?;
@@ -194,6 +219,20 @@ mod tests {
         assert_eq!(c("Blinding Lights [Official Audio]", "The Weeknd - Topic"), ("Blinding Lights".into(), "The Weeknd".into()));
         assert_eq!(c("Dark Romance | Playlist", "Beautii"), ("Dark Romance".into(), "Beautii".into()));
         assert_eq!(c("Yesterday", "The Beatles"), ("Yesterday".into(), "The Beatles".into()));
+    }
+
+    #[test]
+    fn versions_of_other_lengths_give_the_lyrics_only_when_they_agree() {
+        let v = |secs: f64, first: u32| {
+            let lrc: String = (0..6).map(|i| format!("[00:{:02}.00]line {i}\n", first + i * 4)).collect();
+            serde_json::json!({ "duration": secs, "syncedLyrics": lrc })
+        };
+        let starts = |hits: &[serde_json::Value]| agreed(hits, 154_000).first().map(|l| l.at_ms);
+        assert_eq!(starts(&[v(147.0, 7), v(164.0, 1), v(165.0, 1), v(168.0, 1)]), Some(1_000));
+        assert_eq!(starts(&[v(164.0, 1), v(165.0, 1)]), None, "too few");
+        assert_eq!(starts(&[v(164.0, 1), v(165.0, 3), v(168.0, 5)]), None, "each says something else");
+        assert_eq!(starts(&[v(264.0, 1), v(265.0, 1), v(268.0, 1)]), None, "another recording");
+        assert_eq!(starts(&[]), None);
     }
 
     fn l(at_ms: u32, text: &str) -> LyricLine {

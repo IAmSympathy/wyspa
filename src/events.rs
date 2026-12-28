@@ -42,6 +42,14 @@ pub const WM_APP_NET: u32 = WM_APP + 14;
 
 /// HyperGlass came behind the notch (1 in wParam) or went (0).
 pub const WM_APP_GLASS: u32 = WM_APP + 15;
+/// How loud the music is, for the bars (1 in wParam), or it cannot be heard (0).
+pub const WM_APP_LEVELS: u32 = WM_APP + 16;
+/// The pushed-away island was pulled back.
+pub const WM_APP_PULL: u32 = WM_APP + 17;
+/// The glass under a twin on another screen came or went.
+pub const WM_APP_TWINS: u32 = WM_APP + 18;
+/// The screen refreshed while something moves (`render::frames`).
+pub const WM_APP_FRAME: u32 = WM_APP + 19;
 
 #[derive(Debug)]
 pub enum AppEvent {
@@ -55,18 +63,26 @@ pub enum AppEvent {
     Volume { level: f32, muted: bool },
     MicMuted(bool),
     CapsLock(bool),
+    NumLock(bool),
+    ScrollLock(bool),
+    /// Insert was pressed in a text field.
+    Insert(bool),
     Brightness(u8),
     BluetoothConnected { name: String, battery: Option<u8> },
     /// The default audio device changed; re-bind volume watchers.
     AudioDeviceChanged,
     /// The media session to show changed (None: nothing is playing anywhere).
     Media(Option<crate::music::MediaSnapshot>),
-    /// Lyrics for (title, artist); empty when none were found.
-    Lyrics { key: (String, String), lines: Vec<crate::music::lyrics::LyricLine> },
+    /// Whether a browser's `title` is music from one of the websites (`music::sites`).
+    MusicSite { app: String, title: String, shows: bool },
+    /// Lyrics for (title, artist) of that length; empty when there are none, None when nobody could say.
+    Lyrics { key: (String, String), duration_ms: u64, lines: Option<Vec<crate::music::lyrics::LyricLine>> },
     /// The weather at `place` (as the user typed it), or why there is none.
     Weather { place: String, answer: Result<crate::widgets::weather::Report, crate::widgets::weather::Trouble> },
     /// The wait for this run of the timer is over.
     TimerEnded(u64),
+    /// For the Clock tab.
+    Clock(crate::clock::News),
     /// A reminder's time has come.
     ReminderDue,
     /// The followed calendars were fetched again.
@@ -98,11 +114,15 @@ pub enum AppEvent {
     Search(crate::search::News),
     /// A file was loaded for the preview.
     Preview(crate::preview::News),
+    /// A shell of the Terminal tab said something, or ended.
+    Terminal,
     /// For the Tools tab.
     Tool(crate::tools::News),
     Shelf(crate::shelf::News),
     /// The pinned folders or the running file operations are others now.
     Files,
+    /// A copy or a download is over: what to say, and the file or folder a click shows.
+    Done { title: String, detail: String, path: std::path::PathBuf },
     /// rustyfiles' text size or language changed.
     Look,
     /// rustyfiles installed another version of this program.

@@ -27,9 +27,10 @@ Alt+Space	Alt+Espace
 Always	Toujours
 Animation speed	Vitesse d'animation
 Anime	Anime
+Another website: copy its link, then press Paste link.	Un autre site : copiez son lien, puis appuyez sur Coller le lien.
+Answer what is running…	Répondez au programme en cours…
 App	Application
 Appearance	Apparence
-Apps listed in the Task Manager tab	Applications de l'onglet Gestionnaire des tâches
 Apps on each screen	Applications sur chaque écran
 Apps, Windows settings and your files, by name	Applications, paramètres Windows et vos fichiers, par nom
 Area	Zone
@@ -46,8 +47,12 @@ Bluetooth is off	Bluetooth désactivé
 Bottom	Bas
 Brightness	Luminosité
 Built-in screen	Écran intégré
+Commands run with your account's rights	Les commandes s'exécutent avec les droits de votre compte
+Couldn't start {}: {}	Impossible de démarrer {} : {}
+Ideas and testing: {}	Idées et tests : {}
 Screen {}	Écran {}
 Brightness can't be changed on this screen	Impossible de modifier la luminosité de cet écran
+Built on the code of {}	Basé sur le code de {}
 Busy	Occupé
 CPU	CPU
 Calendar	Calendrier
@@ -56,6 +61,12 @@ Camera	Caméra
 Can't be read	Illisible
 Cancel	Annuler
 Caps Lock	Verr. Maj
+Num Lock	Verr. num
+Scroll Lock	Arrêt défil
+Insert	Inser
+Only in a text field	Seulement dans une zone de texte
+Only music	Musique seule
+Only music, or films and videos from any app too	Seulement la musique, ou aussi les films et vidéos de toute appli
 Cast	Caster
 Changing…	Modification…
 Check for updates	Rechercher des mises à jour
@@ -90,12 +101,15 @@ Connected, secured	Connecté, sécurisé
 Convert	Convertir
 Convert files	Convertir des fichiers
 Converted	Converti
+Copied to {}	Copié dans {}
 Copied, and kept in the Tools tab	Copié et conservé dans l'onglet Outils
+Copies and downloads	Copies et téléchargements
 Copy	Copier
 Copy screenshots	Copier les captures
 Copy text, links, pictures or files and they show up here	Copiez du texte, des liens, des images ou des fichiers : ils apparaîtront ici
 Copy the ICS link, then press Paste link.	Copiez le lien ICS, puis appuyez sur Coller le lien.
 Copy the link, then press Paste link.	Copiez le lien, puis appuyez sur Coller le lien.
+Copy to {}	Copier dans {}
 Copy “Secret address in iCal format”, then press Paste link.	Copiez « Adresse secrète au format iCal », puis appuyez sur Coller le lien.
 Couldn't be opened	Impossible d'ouvrir
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Impossible de conserver une copie de votre fond d'écran : rien n'a été modifié
@@ -113,22 +127,29 @@ Data usage	Utilisation des données
 Date and time	Date et heure
 Default apps	Applications par défaut
 Delete it?	Le supprimer ?
+Remove?	Retirer ?
+Skip this app?	Ignorer l'appli ?
+Smooth	Fluide
 Disconnect	Se déconnecter
 Display	Écran
 Drag all	Tout glisser
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Faites glisser sur une zone ou cliquez sur une fenêtre  ·  Entrée prend tout  ·  Échap
+Drag them into the order you want on the island	Faites-les glisser dans l'ordre voulu sur l'îlot
 Drives	Lecteurs
 Drizzle	Bruine
 Drop files here	Déposez des fichiers ici
 Drop pictures, videos or documents here	Déposez des images, vidéos ou documents ici
 Duplicate	Dupliquer
 Empty pill	Pilule vide
+Enabled	Activés
 End	Terminer
 Energy saver	Économiseur d'énergie
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Entrée ouvre  ·  Ctrl+Entrée affiche le dossier  ·  Échap ferme
 Events from the calendars you use	Événements de vos calendriers
 Every screen	Tous les écrans
+Everything	Tout
 Extend	Étendre
+Fast	Rapide
 Fetched from LRCLIB using only the song title and artist	Récupérées sur LRCLIB à partir du titre et de l'artiste uniquement
 File shelf	Étagère à fichiers
 Files	Fichiers
@@ -142,7 +163,7 @@ Folder with 10,000 items or more	Dossier contenant 10 000 éléments ou plus
 Folder with {} items	Dossier contenant {} éléments
 Follow mouse	Suivre la souris
 Fonts	Polices
-For the weather in the Widgets tab	Pour la météo de l'onglet Widgets
+For the weather in the Widgets and Clock tabs	Pour la météo des onglets Widgets et Horloge
 Force end	Forcer l'arrêt
 Forest	Forêt
 Found 1 event in {} ✓	1 événement trouvé dans {} ✓
@@ -167,6 +188,8 @@ Hanging joins the top edge like a laptop notch	Suspendu : collé au bord supéri
 Heavy rain	Fortes pluies
 Hidden (password). Click to copy it again.	Masqué (mot de passe). Cliquez pour le recopier.
 Hidden on screen and encrypted for your Windows account	Masqués à l'écran et chiffrés pour votre compte Windows
+Always hide the island	Toujours masquer l'îlot
+Nothing shows until the pointer rests at the top edge, or a popup comes	Rien ne s'affiche tant que le pointeur ne reste pas sur le bord supérieur ou qu'un popup n'apparaît pas
 Hide in fullscreen	Masquer en plein écran
 Hide the dock	Masquer le dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Masque la barre des tâches Windows quand activé. Clic droit sur le dock pour Afficher la barre des tâches Windows.
@@ -188,6 +211,7 @@ Install and restart	Installer et redémarrer
 Install update	Installer la mise à jour
 Installed apps	Applications installées
 Into Word it needs Office or LibreOffice	Pour Word, Office ou LibreOffice est nécessaire
+Into a folder	Dans un dossier
 Into another format	Vers un autre format
 Island	Îlot
 Island in the music's colour	Îlot aux couleurs de la musique
@@ -243,11 +267,16 @@ More files	Plus de fichiers
 Mostly clear	Plutôt dégagé
 Mouse	Souris
 Move	Déplacer
+Move to {}	Déplacer vers {}
+Moved to {}	Déplacé vers {}
 Multitasking	Multitâche
 Music	Musique
+Music on the closed island	Musique sur l'îlot fermé
+Music websites	Sites de musique
 Muted	Muet
 Muted apps	Applications en sourdine
 NET	RÉSEAU
+Name	Nom
 Narrator	Narrateur
 Nature	Nature
 Nearby sharing	Partage de proximité
@@ -310,12 +339,12 @@ On GitHub, every 10 minutes; they are installed when you say so	Sur GitHub, tout
 On the island, 10 minutes before each one starts	Sur l'îlot, 10 minutes avant chaque début
 On the left, under “Settings for my calendars”, pick a calendar.	À gauche, sous « Paramètres de mes agendas », choisissez un agenda.
 Only icons on the buttons	Uniquement les icônes sur les boutons
-Only read: Wyspa never changes your calendar.	Lecture seule : Wyspa ne modifie jamais votre calendrier.
+Only read: Ripple never changes your calendar.	Lecture seule : Ripple ne modifie jamais votre calendrier.
 Only that screen's	Celles de cet écran
 Open	Ouvrir
 Open Google Calendar's settings with the button below.	Ouvrez les paramètres de Google Agenda avec le bouton ci-dessous.
 Open Outlook's shared calendar settings with the button below.	Ouvrez les paramètres des calendriers partagés d'Outlook avec le bouton ci-dessous.
-Open Wyspa when you sign in	Ouvrir Wyspa à l'ouverture de session
+Open Ripple when you sign in	Ouvrir Ripple à l'ouverture de session
 Open Todoist's integration settings with the button below.	Ouvrez les paramètres d'intégration de Todoist avec le bouton ci-dessous.
 Open after hovering	Délai avant ouverture
 Open config file	Ouvrir le fichier de configuration
@@ -339,12 +368,18 @@ Photos	Photos
 Pick an area or a window, from any app	Choisissez une zone ou une fenêtre, depuis n'importe quelle application
 Pin to taskbar	Épingler à la barre des tâches
 Pinned items are always kept	Les éléments épinglés sont toujours conservés
-Wyspa Settings	Paramètres de Wyspa
-Wyspa's controls on the island, or Windows' quick settings	Les contrôles Wyspa sur l'îlot, ou les paramètres rapides de Windows
-Wyspa's own dock	Le dock de Wyspa
+Stopped	Arrêté
+Terminal	Terminal
+Terminal shell	Shell du terminal
+Type a command…	Saisissez une commande…
+What the commands in the Terminal tab run in	Ce qui exécute les commandes de l'onglet Terminal
+Ripple Island Settings	Paramètres de Ripple Island
+Ripple's controls on the island, or Windows' quick settings	Les contrôles Ripple sur l'îlot, ou les paramètres rapides de Windows
+Ripple's own dock	Le dock de Ripple
 Popup time	Durée des popups
 Popups	Popups
 Power and battery	Alimentation et batterie
+Preset	Préréglage
 Press Enter to save	Appuyez sur Entrée pour enregistrer
 Preview files with Space	Aperçu des fichiers avec Espace
 Printers and scanners	Imprimantes et scanners
@@ -369,6 +404,7 @@ Saved as {}	Enregistré sous {}
 Saved just now	Enregistré à l'instant
 Saved {} ago	Enregistré il y a {}
 Say Yes when Windows asks	Répondez Oui quand Windows le demande
+Says when one is done; a click opens the folder	Prévient quand c'est fini ; un clic ouvre le dossier
 Screen	Écran
 Screen time	Temps d'écran
 Screens	Écrans
@@ -382,6 +418,7 @@ Search the web for “{}”	Rechercher « {} » sur le web
 Second screen only	Deuxième écran uniquement
 Secured	Sécurisé
 Set up	Configurer
+Sets the three below at once	Règle les trois ci-dessous en une fois
 Setting up	Configuration
 Settings	Paramètres
 Settings and clipboard history live here	Les paramètres et l'historique du Presse-papiers sont stockés ici
@@ -418,6 +455,9 @@ Sticky keys aren't available	Touches rémanentes indisponibles
 Stopped; the rest wasn't converted	Arrêté ; le reste n'a pas été converti
 Storage	Stockage
 Sunset	Crépuscule
+Support	Soutien
+Support me	Me soutenir
+Support {}	Soutenir {}
 Synced lyrics	Paroles synchronisées
 Tabs	Onglets
 Task Manager	Gestionnaire des tâches
@@ -444,6 +484,7 @@ That time is over	Cette heure est passée
 The dock sits in the middle of this edge	Le dock se place au milieu de ce bord
 The last ones show here	Vos captures récentes s’affichent ici
 The link didn't answer: check the internet connection, or copy it again.	Le lien ne répond pas : vérifiez la connexion Internet ou copiez-le à nouveau.
+The list is full: take one off first.	La liste est pleine : retirez-en un d'abord.
 The notch already shows the time when nothing is playing	L'encoche affiche déjà l'heure quand rien n'est en lecture
 The picture service didn't answer	Le service d'images ne répond pas
 The shelf is full	L'étagère est pleine
@@ -466,6 +507,36 @@ This needs Microsoft Office or LibreOffice	Microsoft Office ou LibreOffice est n
 Thunderstorm	Orage
 Time's up	Temps écoulé
 Timer	Minuteur
+Alarm	Alarme
+World clock	Fuseaux
+Stopwatch	Chronomètre
+Next alarm: {}	Prochaine alarme : {}
+No alarms yet	Aucune alarme
+All alarms are off	Toutes les alarmes sont désactivées
+Add alarm	Ajouter une alarme
+Snoozed until {}	En rappel jusqu'à {}
+Once	Une fois
+Every day	Tous les jours
+Weekdays	Du lundi au vendredi
+Weekends	Le week-end
+Alarm name	Nom de l'alarme
+Save	Enregistrer
+Delete	Supprimer
+Snooze {} min	Rappel dans {} min
+Stop	Arrêter
+Missed alarm	Alarme manquée
+Add a city	Ajouter une ville
+{} h ahead	{} h d'avance
+{} h behind	{} h de retard
+Same time as here	Même heure qu'ici
+Looking for it…	Recherche…
+Press Enter to look for it	Appuyez sur Entrée pour rechercher
+The time and temperature in other cities show here	L'heure et la température d'autres villes s'affichent ici
+Lap	Tour
+Reset	Réinitialiser
+Hours	Heures
+Minutes	Minutes
+Seconds	Secondes
 To drag out again anywhere	Pour les faire glisser à nouveau n'importe où
 To {}  ·  {}%	Vers {}  ·  {} %
 Today	Aujourd'hui
@@ -497,7 +568,7 @@ Update	Mettre à jour
 Update ready	Mise à jour prête
 Updates	Mises à jour
 Updates come from the Microsoft Store	Les mises à jour viennent du Microsoft Store
-Use Wyspa's taskbar	Utiliser la barre des tâches de Wyspa
+Use Ripple's taskbar	Utiliser la barre des tâches de Ripple
 VPN	VPN
 Version {}	Version {}
 Violet	Violet
@@ -523,7 +594,7 @@ Widgets	Widgets
 Windows	Windows
 Windows Security	Sécurité Windows
 Windows Update	Windows Update
-Windows asks once; Wyspa then restarts	Windows demande une fois ; Wyspa redémarre ensuite
+Windows asks once; Ripple then restarts	Windows demande une fois ; Ripple redémarre ensuite
 Windows behind don't show through; music colours still do	Les fenêtres derrière ne transparaissent pas ; les couleurs de la musique, si
 Windows can't read that picture	Windows ne peut pas lire cette image
 Windows couldn't join {}	Windows n'a pas pu se connecter à {}
@@ -544,6 +615,7 @@ Windows' picture support is missing	La prise en charge des images de Windows est
 Windows' search isn't running, so files are left out	La recherche Windows ne fonctionne pas : les fichiers sont exclus
 With Auto-hide on	Avec le masquage auto
 With more than one screen	Avec plusieurs écrans
+With only music, these show from a browser; click to turn one off or on	En musique seule, ceux-ci s'affichent depuis un navigateur ; cliquez pour changer
 Working on it…	En cours…
 Write something down…	Notez quelque chose…
 W{}	S{}
@@ -602,6 +674,7 @@ Keyboard language	Langue du clavier
 Shown when you have more than one; a click switches	Visible si le clavier a plusieurs langues. Cliquez pour changer de langue
 Start button	Bouton Démarrer
 The Windows logo in your accent colour, or in Windows' blue	Le logo Windows dans votre couleur d'accentuation ou en bleu Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Les applications les plus actives de l'onglet Gestionnaire des tâches ; par nom, il les affiche toutes
 Windows blue	Bleu Windows
 Keep room for the island	Réserver de la place pour l'îlot
 Maximised and snapped windows stop below it	Les fenêtres agrandies et ancrées s'arrêtent en dessous
@@ -616,6 +689,7 @@ Network on the dock	Réseau sur le dock
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi ou câble. Cliquez pour voir le débit du réseau
 Network speed always shown	Débit réseau toujours affiché
 Down and up beside the icon, every second	Réception et envoi à côté de l'icône, chaque seconde
+Downloaded	Téléchargé
 Sound on the dock	Son sur le dock
 Its level; a click opens the volume, the wheel over it turns it	Affiche le volume ; un clic l'ouvre, la molette dessus le règle
 Quick settings	Paramètres rapides
@@ -627,6 +701,7 @@ Never	Jamais
 Add a reminder, e.g. Meeting 15:30	Ajouter un rappel, ex. Réunion 15:30
 Volume, Wi-Fi and more in one click	Volume, Wi-Fi et plus en un clic
 Desktop PCs only	PC de bureau uniquement
+Disabled	Désactivés
 Find an app	Trouver une app
 No app matches	Aucune app ne correspond
 Apps not kept	Applications exclues
@@ -643,6 +718,7 @@ Automatic	Automatique
 Click one to show or hide it in the AI tab	Cliquez sur un assistant pour l’afficher ou le masquer dans l’onglet IA
 Click to add	Cliquer pour ajouter
 It is in the AI tab already.	Cet assistant figure déjà dans l’onglet IA.
+It is on the list already.	Il est déjà dans la liste.
 Looking for apps on this PC…	Recherche des apps sur ce PC…
 No AI apps found on this PC.	Aucune app d'IA trouvée sur ce PC.
 Nothing to do	Rien à faire
@@ -650,13 +726,13 @@ Or copy a website's link or a program's path, then press Paste link.	Ou copiez l
 Player to follow	Lecteur préféré
 The AI tab is full: hide one to add another.	L’onglet IA est plein. Masquez un assistant pour en ajouter un autre.
 The clipboard has no link or program path.	Le presse-papiers ne contient ni lien ni chemin de programme.
+The clipboard has no website link.	Le presse-papiers ne contient pas de lien de site web.
 The one playing	Lecteur actif
 Website	Site web
 When several apps have music, the island shows this one	Si plusieurs applications diffusent de la musique, l’îlot affiche le lecteur choisi
 Which assistants the AI tab shows	Les assistants que montre l'onglet IA
 Pop up when Windows' banners are off	Afficher les alertes même sans bannière Windows
 Turn off an app's banners in Windows to see it only here	Désactivez les bannières de l’application dans Windows pour voir ses alertes uniquement dans l’îlot
-Support PixelPerch	Soutenir PixelPerch
 Start on the dock	Démarrer sur le dock
 Off: the Windows key still opens Start	Désactivé : la touche Windows ouvre toujours Démarrer
 Todo	Tâches
@@ -664,3 +740,5 @@ Todo	Tâches
 Folders	Dossiers
 Copying to {}	Copie vers {}
 Moving to {}	Déplacement vers {}
+Play a sound	Jouer un son
+Windows' own sound, also with Do not disturb on	Le son de Windows, même lorsque « Ne pas déranger » est activé

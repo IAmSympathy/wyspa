@@ -1,5 +1,5 @@
 //! The File shelf tab: what is on it, and where to drop while files are
-//! dragged over the island.
+//! dragged over the island: here, to be converted, or into a folder.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -8,7 +8,7 @@ use std::time::Duration;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::Ole::{DROPEFFECT_COPY, DROPEFFECT_NONE};
 
-use super::{Item, News, Shelf, look, same, with, without_moved};
+use super::{Item, News, Shelf, drop, look, same, with, without_moved};
 use crate::clipboard::dragout::{self, DragPayload};
 use crate::config::{Rgba, data_dir};
 use crate::events::{AppEvent, EventSender};
@@ -18,8 +18,9 @@ use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::upload_pbgra;
 use crate::search::shell::show_in_folder;
 use crate::tools::panel::fitted;
+use crate::ui::confirm::{ASKING_MS, Confirm, DANGER, question, question_w};
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle};
 use crate::{kept, log, tools};
 
 const HEAD: f32 = 26.0;
@@ -30,9 +31,12 @@ const GAP: f32 = 6.0;
 const PICTURE: f32 = 44.0;
 const SWITCH_W: f32 = 112.0;
 const RADIUS: f32 = 8.0;
-/// How much of the width the shelf has while files that can be converted are
-/// over the island.
-const KEEP_PART: f32 = 0.6;
+/// How much of the width the shelf (and converting, below it) has while files
+/// are over the island and there are folders beside it.
+const KEEP_PART: f32 = 0.4;
+/// The folders and drives shown at most, and how high one is.
+const PLACES: usize = 15;
+const PLACE_H: f32 = 36.0;
 /// Explorer moves files after the drop.
 const MOVED_AFTER: Duration = Duration::from_millis(1500);
 
@@ -66,41 +70,44 @@ pub struct ShelfPanel {
     gone: HashSet<String>,
     /// Files are over the island (and can be converted).
     dragged: Option<bool>,
+    /// Folders to drop them into, read when they came.
+    places: Vec<(char, String, PathBuf)>,
     /// Where the pointer is, and the tab as drawn last.
     at: (f32, f32),
     area: RectF,
     scroll: f32,
     trouble: Option<&'static str>,
+    confirm: Confirm<ShelfAction>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
     Rgba(c.0, c.1, c.2, a)
 }
 
-/// Where to drop to keep files, and to convert them.
-fn zones(area: RectF, convert: bool) -> (RectF, Option<RectF>) {
-    if !convert {
-        return (area, None);
-    }
-    let w = (area.w - GAP) * KEEP_PART;
-    (RectF { w, ..area }, Some(RectF { x: area.x + w + GAP, w: area.w - w - GAP, ..area }))
+/// Where to drop to keep files, to convert them (below), and into a folder.
+fn zones(area: RectF, convert: bool, places: usize) -> (RectF, Option<RectF>, Vec<RectF>) {
+    let w = if places == 0 { area.w } else { (area.w - 2.0 * GAP) * KEEP_PART };
+    let left = RectF { w, ..area };
+    let (keep, to_tools) = if convert {
+        let h = (area.h - GAP) / 2.0;
+        (RectF { h, ..left }, Some(RectF { y: left.y + h + GAP, h, ..left }))
+    } else {
+        (left, None)
+    };
+    let right = RectF { x: area.x + w + 2.0 * GAP, y: area.y + HEAD, w: area.w - w - 2.0 * GAP, h: area.h - HEAD };
+    let cols = if places > 8 { 3 } else { 2 };
+    let rows = places.div_ceil(cols).max(1);
+    let cw = (right.w + GAP) / cols as f32 - GAP;
+    let ch = ((right.h + GAP) / rows as f32 - GAP).min(PLACE_H);
+    let cell = |i: usize| RectF { x: right.x + (i % cols) as f32 * (cw + GAP), y: right.y + (i / cols) as f32 * (ch + GAP), w: cw, h: ch };
+    (keep, to_tools, (0..places).map(cell).collect())
 }
 
-/// A glyph, a title and a line below it, in the middle of `r`.
 /// How wide the Copy / Move switch is: each half fits the longer word.
 fn switch_w(p: &Painter) -> f32 {
     let st = TextStyle { size: 12.0, weight: 600, ..TextStyle::default() };
     let words = [tr("Copy"), tr("Move")].map(|w| p.text_width(w, &st).ceil() + 16.0);
     (2.0 * words[0].max(words[1])).max(SWITCH_W)
-}
-
-fn sign(p: &mut Painter, r: RectF, glyph: char, color: Rgba, title: &str, detail: &str) {
-    let theme = p.theme.clone();
-    let mid = r.y + r.h / 2.0;
-    p.icon(glyph, RectF { y: mid - 45.0, h: 33.0, ..r }, 27.0, color);
-    let st = TextStyle { size: 14.0, weight: 600, color: theme.text, align: Align::Center, ..TextStyle::default() };
-    p.text(title, RectF { y: mid - 4.0, h: 20.0, ..r }, &st);
-    p.text(detail, RectF { y: mid + 17.0, h: 18.0, ..r }, &TextStyle { size: 12.0, weight: 400, color: theme.subtext, ..st });
 }
 
 impl ShelfPanel {
@@ -142,7 +149,13 @@ impl ShelfPanel {
 
     /// The pointer is where files are converted, not kept.
     fn for_tools(&self, convert: bool) -> bool {
-        zones(self.area, convert).1.is_some_and(|z| z.contains(self.at.0, self.at.1))
+        zones(self.area, convert, self.places.len()).1.is_some_and(|z| z.contains(self.at.0, self.at.1))
+    }
+
+    /// The folder the pointer is on while files are dragged.
+    fn place_at(&self) -> Option<&(char, String, PathBuf)> {
+        let cells = zones(self.area, false, self.places.len()).2;
+        self.places.get(cells.iter().position(|c| c.contains(self.at.0, self.at.1))?)
     }
 
     fn take(&mut self, files: &[String]) {
@@ -180,15 +193,31 @@ impl ShelfPanel {
 
     fn draw_zones(&self, p: &mut Painter, area: RectF, convert: bool) {
         let theme = p.theme.clone();
-        let (keep, to_tools) = zones(area, convert);
+        let (keep, to_tools, cells) = zones(area, convert, self.places.len());
         let for_tools = self.for_tools(convert);
+        let into = self.place_at().map(|p| p.2.clone());
+        let on_shelf = !for_tools && into.is_none();
         let mut zone = |r: RectF, glyph, title: &str, detail: &str, on: bool| {
-            p.round_rect(r, RADIUS, if on { faint(theme.accent, 0x3A) } else { faint(theme.text, 0x12) });
-            sign(p, r, glyph, if on { theme.accent } else { theme.subtext }, title, detail);
+            if on { p.round_rect(r, RADIUS, faint(theme.accent, 0x3A)) } else { p.card(r, RADIUS) }
+            p.sign(r, glyph, if on { theme.accent } else { theme.subtext }, title, detail);
         };
-        zone(keep, GLYPH_SHELF, tr("Keep on the shelf"), tr("To drag out again anywhere"), !for_tools);
+        zone(keep, GLYPH_SHELF, tr("Keep on the shelf"), tr("To drag out again anywhere"), on_shelf);
         if let Some(r) = to_tools {
             zone(r, GLYPH_CONVERT, tr("Convert"), tr("Into another format"), for_tools);
+        }
+        let Some(first) = cells.first() else { return };
+        let words = match self.place_at() {
+            Some((_, name, path)) if drop::moves_to(path) => trf("Move to {}", &[name]),
+            Some((_, name, _)) => trf("Copy to {}", &[name]),
+            None => tr("Into a folder").into(),
+        };
+        let head = RectF { x: first.x + 2.0, y: area.y, w: area.x + area.w - first.x - 2.0, h: HEAD - 6.0 };
+        p.text(&words, head, &TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() });
+        for (c, (glyph, name, path)) in cells.iter().zip(&self.places) {
+            let on = into.as_ref() == Some(path);
+            if on { p.round_rect(*c, RADIUS, faint(theme.accent, 0x3A)) } else { p.card(*c, RADIUS) }
+            p.icon(*glyph, RectF { x: c.x + 8.0, w: 16.0, ..*c }, 13.0, theme.accent);
+            p.text(name, RectF { x: c.x + 30.0, w: c.w - 36.0, ..*c }, &TextStyle { size: 12.0, color: theme.text, ..TextStyle::default() });
         }
     }
 
@@ -196,12 +225,20 @@ impl ShelfPanel {
         let theme = p.theme.clone();
         let st = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
         let mut right = r.x + r.w;
+        let asks = self.confirm.asks(&ShelfAction::Clear);
+        if asks {
+            let mid = TextStyle { size: 12.0, ..st };
+            let w = p.text_width(tr("Clear"), &mid).ceil() + 25.0;
+            let b = question(p, RectF { x: right - w, w, ..r }, tr("Clear?"));
+            hits.push(HitRegion { rect: b, action: Action::Shelf(ShelfAction::Clear), drag: false });
+            right = b.x - GAP;
+        }
         let mut pill = |p: &mut Painter, glyph: Option<char>, label: &str, a: ShelfAction| {
             let mid = TextStyle { size: 12.0, align: Align::Center, ..st };
             let icon = if glyph.is_some() { 20.0 } else { 0.0 };
             let tw = p.text_width(label, &mid).ceil() + 1.0;
             let b = RectF { x: right - tw - icon - 24.0, w: tw + icon + 24.0, ..r };
-            p.round_rect(b, b.h / 2.0, faint(theme.text, 0x1C));
+            p.button(b);
             if let Some(g) = glyph {
                 p.icon(g, RectF { x: b.x + 12.0, w: 14.0, ..b }, 12.0, theme.accent);
             }
@@ -209,7 +246,9 @@ impl ShelfPanel {
             hits.push(HitRegion { rect: b, action: Action::Shelf(a), drag: false });
             right = b.x - GAP;
         };
-        pill(p, None, tr("Clear"), ShelfAction::Clear);
+        if !asks {
+            pill(p, None, tr("Clear"), ShelfAction::Clear);
+        }
         if self.items.len() > 1 {
             pill(p, Some(GLYPH_ALL), tr("Drag all"), ShelfAction::All);
         }
@@ -224,13 +263,13 @@ impl ShelfPanel {
         let theme = p.theme.clone();
         let sw = switch_w(p);
         let whole = RectF { x: r.x + r.w - sw, w: sw, ..r };
-        p.round_rect(whole, whole.h / 2.0, faint(theme.text, 0x12));
+        p.button(whole);
         let w = sw / 2.0;
         for (i, (label, moves)) in [(tr("Copy"), false), (tr("Move"), true)].into_iter().enumerate() {
             let half = RectF { x: whole.x + i as f32 * w, w, ..whole };
             let on = self.moves == moves;
             if on {
-                p.round_rect(half.inset(2.0), half.h / 2.0 - 2.0, faint(theme.accent, 0x40));
+                p.round_rect(half.inset(2.0), CONTROL_RADIUS - 2.0, faint(theme.accent, 0x40));
             }
             let color = if on { theme.text } else { theme.subtext };
             p.text(label, half, &TextStyle { size: 12.0, weight: 600, color, align: Align::Center, ..TextStyle::default() });
@@ -241,7 +280,7 @@ impl ShelfPanel {
     fn draw_tile(&self, p: &mut Painter, r: RectF, i: &Item, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let gone = self.gone.contains(&i.path);
-        p.round_rect(r, 10.0, faint(theme.text, if gone { 0x08 } else { 0x12 }));
+        p.card(r, RADIUS);
         let place = RectF { x: r.x + (r.w - PICTURE) / 2.0, y: r.y + 9.0, w: PICTURE, h: PICTURE };
         match self.pictures.get(&i.path).filter(|_| !gone) {
             Some(b) => {
@@ -250,13 +289,23 @@ impl ShelfPanel {
             }
             None => p.icon(GLYPH_FILE, place, 26.0, theme.subtext),
         }
+        let remove = ShelfAction::Remove(i.path.clone());
+        let asks = self.confirm.asks(&remove);
         let st = TextStyle { size: 11.0, color: if gone { theme.subtext } else { theme.text }, align: Align::Center, ..TextStyle::default() };
-        let words = if gone { tr("Not there now").into() } else { i.name() };
-        p.text(&words, RectF { x: r.x + 6.0, y: r.y + r.h - 24.0, w: r.w - 12.0, h: 18.0 }, &st);
+        let name = RectF { x: r.x + 6.0, y: r.y + r.h - 24.0, w: r.w - 12.0, h: 18.0 };
         hits.push(HitRegion { rect: r, action: Action::Shelf(ShelfAction::Show(i.path.clone())), drag: false });
         let x = RectF { x: r.x + r.w - 21.0, y: r.y + 1.0, w: 20.0, h: 20.0 };
-        p.icon(GLYPH_REMOVE, x, 8.0, theme.subtext);
-        hits.push(HitRegion { rect: x, action: Action::Shelf(ShelfAction::Remove(i.path.clone())), drag: false });
+        if asks {
+            // The question stands where the name was: the × has no room for it.
+            let w = question_w(p, RectF::default(), tr("Remove?")).min(name.w);
+            let b = question(p, RectF { x: name.x + (name.w - w) / 2.0, w, ..name }, tr("Remove?"));
+            hits.push(HitRegion { rect: b, action: Action::Shelf(remove.clone()), drag: false });
+        } else {
+            let words = if gone { tr("Not there now").into() } else { i.name() };
+            p.text(&words, name, &st);
+        }
+        p.icon(GLYPH_REMOVE, x, 8.0, if asks { DANGER } else { theme.subtext });
+        hits.push(HitRegion { rect: x, action: Action::Shelf(remove), drag: false });
     }
 
     fn draw_tiles(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -296,11 +345,13 @@ impl Panel for ShelfPanel {
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.dragged = None;
         self.trouble = None;
+        self.confirm.forget();
         self.scroll = 0.0;
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         self.area = area;
+        self.confirm.look();
         if let Some(convert) = self.dragged {
             self.draw_zones(p, area, convert);
             return;
@@ -308,7 +359,7 @@ impl Panel for ShelfPanel {
         if self.items.is_empty() {
             let theme = p.theme.clone();
             p.card(area, RADIUS);
-            sign(p, area, GLYPH_SHELF, theme.subtext, tr("Drop files here"), tr("Then go to another folder or app and drag them out again"));
+            p.sign(area, GLYPH_SHELF, theme.subtext, tr("Drop files here"), tr("Then go to another folder or app and drag them out again"));
             return;
         }
         self.draw_head(p, RectF { h: HEAD, ..area }, hits);
@@ -317,6 +368,10 @@ impl Panel for ShelfPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Shelf(a) = a else { return false };
+        match a {
+            ShelfAction::Remove(_) | ShelfAction::Clear if !self.confirm.click(a.clone()) => return true,
+            _ => self.confirm.forget(),
+        }
         match a {
             ShelfAction::Show(path) => {
                 if !self.gone.contains(path) {
@@ -347,10 +402,20 @@ impl Panel for ShelfPanel {
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
         let AppEvent::Shelf(news) = e else { return false };
         match news {
-            News::Over { convert, .. } => self.dragged = Some(*convert),
+            News::Over { convert, .. } => {
+                if self.dragged.replace(*convert).is_none() {
+                    self.places = crate::files::places(PLACES);
+                }
+                drop::over_folder(self.place_at().map(|p| p.2.clone()));
+            }
             News::Left => return self.dragged.take().is_some(),
             News::Dropped { files, convert, .. } => {
                 self.dragged = None;
+                if let Some((_, _, dest)) = self.place_at() {
+                    crate::files::drop_into(files, dest.clone(), drop::moves_to(dest), ctx.tx);
+                    ctx.tx.send(AppEvent::CloseIsland);
+                    return true;
+                }
                 if self.for_tools(*convert) {
                     ctx.tx.send(AppEvent::Tool(tools::News::Files(files.clone())));
                     return true;
@@ -376,6 +441,11 @@ impl Panel for ShelfPanel {
 
     fn on_hover(&mut self, x: f32, y: f32) {
         self.at = (x, y);
+    }
+
+    /// Only until the question is gone.
+    fn tick_ms(&self) -> Option<u32> {
+        self.confirm.asking().then_some(ASKING_MS)
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
@@ -407,10 +477,46 @@ mod tests {
     #[test]
     fn where_it_is_dropped_says_what_for() {
         let mut s = ShelfPanel { area: RectF { x: 0.0, y: 40.0, w: 500.0, h: 200.0 }, ..ShelfPanel::default() };
-        s.on_hover(450.0, 100.0);
+        // Below: converted. Above: kept.
+        s.on_hover(100.0, 200.0);
         assert!(s.for_tools(true) && !s.for_tools(false));
         s.on_hover(100.0, 100.0);
         assert!(!s.for_tools(true));
+    }
+
+    #[test]
+    fn a_folder_takes_what_is_dropped_on_it() {
+        let place = |n: usize| ('\u{E8B7}', format!("F{n}"), PathBuf::from(format!("D:\\F{n}")));
+        for n in [1, 6, 9, PLACES] {
+            let area = RectF { x: 14.0, y: 44.0, w: 532.0, h: 204.0 };
+            let mut s = ShelfPanel { area, places: (0..n).map(place).collect(), ..ShelfPanel::default() };
+            let (keep, to_tools, cells) = zones(area, true, n);
+            let tools = to_tools.unwrap();
+            assert_eq!(cells.len(), n);
+            for (i, c) in cells.iter().enumerate() {
+                assert!(c.h >= 24.0 && c.x + c.w <= area.x + area.w + 0.1 && c.y + c.h <= area.y + area.h + 0.1, "{n}: {c:?}");
+                s.on_hover(c.x + c.w / 2.0, c.y + c.h / 2.0);
+                assert_eq!(s.place_at().unwrap().1, format!("F{i}"));
+                assert!(!s.for_tools(true));
+            }
+            for z in [keep, tools] {
+                s.on_hover(z.x + z.w / 2.0, z.y + z.h / 2.0);
+                assert!(s.place_at().is_none());
+            }
+        }
+    }
+
+    /// Files over the island, as they can be dropped into folders.
+    #[test]
+    fn picture_dropping() {
+        let names = ["Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos"];
+        let mut places: Vec<_> = names.iter().map(|n| ('\u{E8B7}', n.to_string(), PathBuf::from(format!("C:\\{n}")))).collect();
+        places.extend(["C:", "D:", "E:"].map(|d| ('\u{EDA2}', d.to_string(), PathBuf::from(format!("{d}\\")))));
+        for (name, convert, n) in [("tab-shelf-drop", false, 9), ("tab-shelf-drop-convert", true, 9), ("tab-shelf-drop-few", true, 6)] {
+            let places = places[..n].to_vec();
+            let mut s = ShelfPanel { dragged: Some(convert), at: (330.0, 90.0), places, ..ShelfPanel::default() };
+            shot::tab_as(name, PanelId::Shelf, |p, area, hits| s.draw(p, area, hits));
+        }
     }
 
     fn filled(p: &mut Painter) -> ShelfPanel {

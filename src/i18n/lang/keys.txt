@@ -11,22 +11,29 @@ About this PC
 Accent colour
 Accessibility
 Activation
+Add a city
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
+Add alarm
 Add your own
 Airplane mode
+Alarm
+Alarm name
 All
+All alarms are off
 All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
 Alt+Space
 Always
+Always hide the island
 Animation speed
 Anime
+Another website: copy its link, then press Paste link.
+Answer what is running…
 App
 Appearance
-Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
 Apps show up here once they play something.
@@ -47,6 +54,7 @@ Bluetooth is off
 Bottom
 Brightness
 Brightness can't be changed on this screen
+Built on the code of {}
 Built-in screen
 Busy
 CPU
@@ -87,24 +95,29 @@ Cloudy
 Color filters
 Colors
 Colours of the island
+Commands run with your account's rights
 Connect
 Connected
 Connected, secured
 Convert
 Convert files
 Converted
+Copied to {}
 Copied, and kept in the Tools tab
+Copies and downloads
 Copy
 Copy screenshots
 Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.
 Copy the link, then press Paste link.
+Copy to {}
 Copy “Secret address in iCal format”, then press Paste link.
 Copying to {}
 Couldn't be opened
 Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
+Couldn't start {}: {}
 Counts an app's new notifications on its icon
 Ctrl+Print Screen
 Ctrl+Shift+S
@@ -116,26 +129,34 @@ Data folder
 Data usage
 Date and time
 Default apps
+Delete
 Delete it?
 Desktop PCs only
+Disabled
 Disconnect
 Display
 Down and up beside the icon, every second
+Downloaded
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
+Drag them into the order you want on the island
 Drives
 Drizzle
 Drop files here
 Drop pictures, videos or documents here
 Duplicate
 Empty pill
+Enabled
 End
 End task
 Energy saver
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Events from the calendars you use
+Every day
 Every screen
+Everything
 Extend
+Fast
 Fetched from LRCLIB using only the song title and artist
 File shelf
 Files
@@ -153,7 +174,7 @@ Folder with {} items
 Folders
 Follow mouse
 Fonts
-For the weather in the Widgets tab
+For the weather in the Widgets and Clock tabs
 Force end
 Forest
 Found 1 event in {} ✓
@@ -184,6 +205,7 @@ Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
+Hours
 How fast the dock moves
 How large the app icons are
 How long the pointer rests before it opens
@@ -194,18 +216,22 @@ How thick the line is over maximised windows
 Icon size
 Icon zoom
 Icons grow under the pointer
+Ideas and testing: {}
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
+Insert
 Install and restart
 Install update
 Installed apps
 Into Word it needs Office or LibreOffice
+Into a folder
 Into another format
 Island
 Island in the music's colour
 It couldn't be saved
 It is in the AI tab already.
+It is on the list already.
 It stays on your PC. Off in Settings, Tabs.
 Items to keep
 Its level; a click opens the volume, the wheel over it turns it
@@ -218,6 +244,7 @@ Kept in the Tools tab
 Keyboard language
 Language
 Language and region
+Lap
 Last: {}
 Last: {} · {}
 Left
@@ -234,6 +261,7 @@ Location
 Lock screen
 Look for updates
 Looking for apps on this PC…
+Looking for it…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
@@ -251,7 +279,9 @@ Microphone is muted
 Microphone mute
 Microphone on the dock
 Minimal
+Minutes
 Mirror Windows notifications in the island
+Missed alarm
 Mobile hotspot
 Mobile hotspot isn't available on this connection
 Mono
@@ -265,12 +295,17 @@ More files
 Mostly clear
 Mouse
 Move
+Move to {}
+Moved to {}
 Moving to {}
 Multitasking
 Music
+Music on the closed island
+Music websites
 Muted
 Muted apps
 NET
+Name
 Narrator
 Nature
 Nearby sharing
@@ -284,12 +319,14 @@ New note
 New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
+Next alarm: {}
 Next to the original, which is unchanged
 Next: {}
 Night light
 Night light can't be changed on this Windows build
 No AI apps found on this PC.
 No Wi-Fi adapter
+No alarms yet
 No app is playing sound
 No app matches
 No lyrics for this track
@@ -323,6 +360,7 @@ Nothing copied yet
 Nothing counted here yet
 Nothing on this day
 Nothing playing
+Nothing shows until the pointer rests at the top edge, or a popup comes
 Nothing to do
 Notification access is off
 Notifications
@@ -330,6 +368,7 @@ Notifications couldn't be set up: {}
 Notifications need your permission
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
+Num Lock
 Ocean
 Of the words in the island, the dock and Settings
 Off
@@ -342,14 +381,18 @@ On
 On GitHub, every 10 minutes; they are installed when you say so
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
+Once
 Only icons on the buttons
-Only read: Wyspa never changes your calendar.
+Only in a text field
+Only music
+Only music, or films and videos from any app too
+Only read: Ripple never changes your calendar.
 Only that screen's
 Open
 Open Google Calendar's settings with the button below.
 Open Outlook's shared calendar settings with the button below.
+Open Ripple when you sign in
 Open Todoist's integration settings with the button below.
-Open Wyspa when you sign in
 Open after hovering
 Open config file
 Open corners
@@ -374,11 +417,14 @@ Photos
 Pick an area or a window, from any app
 Pin to taskbar
 Pinned items are always kept
+Play a sound
 Player to follow
 Pop up when Windows' banners are off
 Popup time
 Popups
 Power and battery
+Preset
+Press Enter to look for it
 Press Enter to save
 Preview files with Space
 Printers and scanners
@@ -398,14 +444,22 @@ Recent
 Recovery
 Reminder
 Remote Desktop
+Remove?
+Reset
 Restart
 Right
+Ripple Island Settings
+Ripple's controls on the island, or Windows' quick settings
+Ripple's own dock
 Rose
 Same as Windows
+Same time as here
+Save
 Saved as {}
 Saved just now
 Saved {} ago
 Say Yes when Windows asks
+Says when one is done; a click opens the folder
 Screen
 Screen time
 Screen {}
@@ -413,14 +467,17 @@ Screens
 Screenshot
 Screenshot key
 Screenshot taken
+Scroll Lock
 Scroll over the dock to turn the volume
 Search
 Search key
 Search on the dock
 Search the web for “{}”
 Second screen only
+Seconds
 Secured
 Set up
+Sets the three below at once
 Setting up
 Settings
 Settings and clipboard history live here
@@ -441,6 +498,10 @@ Shrink to a thin line so it never covers tabs
 Side
 Sign-in options
 Size
+Skip this app?
+Smooth
+Snooze {} min
+Snoozed until {}
 Snow
 Solid when closed
 Song title on the closed island
@@ -459,10 +520,15 @@ Startup apps
 Startup, updates and where the island shows
 Sticky keys
 Sticky keys aren't available
+Stop
+Stopped
 Stopped; the rest wasn't converted
+Stopwatch
 Storage
 Sunset
-Support PixelPerch
+Support
+Support me
+Support {}
 Synced lyrics
 Tabs
 Task Manager
@@ -472,6 +538,8 @@ Taskbar
 Taskbar settings
 Tasks
 Temperature
+Terminal
+Terminal shell
 Text
 Text size
 That PDF can't be read
@@ -488,15 +556,19 @@ That picture couldn't be written
 That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
+The busiest apps in the Task Manager tab; by name it lists them all
 The clipboard has no link or program path.
+The clipboard has no website link.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
+The list is full: take one off first.
 The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
 The shelf is full
+The time and temperature in other cities show here
 The weather service didn't answer
 Their copies stay out of the history
 Theme
@@ -537,6 +609,7 @@ Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
+Type a command…
 Type your town to see it here
 Typing
 Under the record: the apps' icons, without their names
@@ -551,7 +624,7 @@ Update
 Update ready
 Updates
 Updates come from the Microsoft Store
-Use Wyspa's taskbar
+Use Ripple's taskbar
 VPN
 Version {}
 Violet
@@ -566,8 +639,11 @@ Wallpaper
 Wallpapers
 Weather
 Website
+Weekdays
+Weekends
 What drops down from the island
 What the closed island shows
+What the commands in the Terminal tab run in
 What you copy, kept for later
 Whatever you start shows up here
 When nothing is playing
@@ -585,7 +661,7 @@ Widgets
 Windows
 Windows Security
 Windows Update
-Windows asks once; Wyspa then restarts
+Windows asks once; Ripple then restarts
 Windows behind don't show through; music colours still do
 Windows blue
 Windows can't read that picture
@@ -604,19 +680,19 @@ Windows notifications in the island
 Windows refused the change
 Windows refused the change ({})
 Windows' folder wasn't found
+Windows' own sound, also with Do not disturb on
 Windows' picture support is missing
 Windows' search isn't running, so files are left out
 Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
 With more than one screen
+With only music, these show from a browser; click to turn one off or on
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
+World clock
 Write something down…
-Wyspa Settings
-Wyspa's controls on the island, or Windows' quick settings
-Wyspa's own dock
 W{}
 Yesterday
 You're all caught up
@@ -639,6 +715,8 @@ under 1 min
 {} files saved
 {} free
 {} h
+{} h ahead
+{} h behind
 {} h {} min
 {} is out of range
 {} is ready

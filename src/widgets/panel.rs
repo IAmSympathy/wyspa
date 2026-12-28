@@ -7,7 +7,7 @@ use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::UI::WindowsAndMessaging::MB_ICONINFORMATION;
 
 use super::sky::{self, Sky};
-use super::timer::{self, State, Timer, left_text, now_ms};
+use super::timer::{self, MINUTE_MS, State, Timer, left_text, now_ms};
 use super::weather::{self, DAYS, DayAhead, Report, Trouble, degrees, degrees_unit};
 use crate::config::{Rgba, TempUnit, Theme};
 use crate::events::AppEvent;
@@ -26,7 +26,6 @@ const TIMER_W: f32 = 190.0;
 const PAD: f32 = 14.0;
 const RADIUS: f32 = 8.0;
 const TILE_ALPHA: u8 = 0x12;
-const BUTTON_ALPHA: u8 = 0x1C;
 const TICK_MS: u32 = 1000;
 const FRESH_MS: u64 = 30 * 60_000;
 /// After a failure, opening the tab again tries once more.
@@ -45,6 +44,8 @@ const GLYPH_DONE: char = '\u{E73E}';
 pub enum WidgetAction {
     /// Type (another) place for the weather.
     EditPlace,
+    /// The field for the place was clicked.
+    TypePlace,
     SwitchUnit,
     Start(u32),
     PauseOrGoOn,
@@ -76,13 +77,12 @@ fn style(size: f32, weight: u16, color: Rgba) -> TextStyle {
 }
 
 fn button(p: &mut Painter, r: RectF, a: WidgetAction, hits: &mut Vec<HitRegion>) {
-    let c = faint(p.theme.text, BUTTON_ALPHA);
-    p.round_rect(r, r.h.min(r.w) / 2.0, c);
+    p.button(r);
     hits.push(HitRegion { rect: r, action: Action::Widget(a), drag: false });
 }
 
 /// Points round a circle from the top, clockwise, for `part` (0..=1) of it.
-fn arc(cx: f32, cy: f32, r: f32, part: f32) -> Vec<Vector2> {
+pub fn arc(cx: f32, cy: f32, r: f32, part: f32) -> Vec<Vector2> {
     const STEPS: f32 = 96.0;
     let n = (STEPS * part.clamp(0.0, 1.0)).ceil().max(1.0) as usize;
     (0..=n)
@@ -94,7 +94,7 @@ fn arc(cx: f32, cy: f32, r: f32, part: f32) -> Vec<Vector2> {
 }
 
 /// Whether to ask for the weather again on opening the tab.
-fn stale(asked: Option<u64>, failed: bool, now: u64) -> bool {
+pub fn stale(asked: Option<u64>, failed: bool, now: u64) -> bool {
     let keep = if failed { RETRY_MS } else { FRESH_MS };
     asked.is_none_or(|t| now.saturating_sub(t) >= keep)
 }
@@ -187,10 +187,10 @@ impl WidgetsPanel {
             return;
         }
         let f = RectF { y: r.y + 120.0, h: 30.0, ..r };
-        p.round_rect(f, f.h / 2.0, faint(theme.text, if self.field.active() { 0x2C } else { BUTTON_ALPHA }));
+        p.field(f, self.field.active());
         let hint = if self.place.is_empty() { tr("Town or city") } else { self.place.as_str() };
         self.field.draw(p, RectF { x: f.x + 14.0, w: f.w - 28.0, ..f }, hint, 12.5);
-        hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::EditPlace), drag: false });
+        hits.push(HitRegion { rect: f, action: Action::Widget(WidgetAction::TypePlace), drag: false });
     }
 
     fn draw_timer(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -204,7 +204,7 @@ impl WidgetsPanel {
             for (i, m) in MINUTES.into_iter().enumerate() {
                 let (col, row) = ((i % 2) as f32, (i / 2) as f32);
                 let b = RectF { x: inner.x + col * (w + GAP), y: inner.y + 28.0 + row * (h + GAP), w, h };
-                p.round_rect(b, 14.0, faint(theme.text, BUTTON_ALPHA));
+                p.button(b);
                 p.text(&m.to_string(), RectF { y: b.y + b.h / 2.0 - 20.0, h: 24.0, ..b }, &mid(18.0, 600, theme.text));
                 p.text(tr("min"), RectF { y: b.y + b.h / 2.0 + 3.0, h: 14.0, ..b }, &mid(10.5, 400, theme.subtext));
                 hits.push(HitRegion { rect: b, action: Action::Widget(WidgetAction::Start(m)), drag: false });
@@ -279,7 +279,7 @@ impl Panel for WidgetsPanel {
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Widget(a) = a else { return false };
         match a {
-            WidgetAction::EditPlace => {
+            WidgetAction::EditPlace | WidgetAction::TypePlace => {
                 if !self.editing {
                     self.editing = true;
                     self.field.text.clear();
@@ -295,12 +295,12 @@ impl Panel for WidgetsPanel {
                 }
             }
             WidgetAction::Start(m) => {
-                self.timer = self.timer.start(*m, now_ms());
-                timer::wait(self.timer, ctx.tx.clone());
+                self.timer = self.timer.start(u64::from(*m) * MINUTE_MS, now_ms());
+                timer::wait(self.timer, ctx.tx.clone(), AppEvent::TimerEnded(self.timer.run));
             }
             WidgetAction::PauseOrGoOn => {
                 self.timer = self.timer.pause_or_go_on(now_ms());
-                timer::wait(self.timer, ctx.tx.clone());
+                timer::wait(self.timer, ctx.tx.clone(), AppEvent::TimerEnded(self.timer.run));
             }
             WidgetAction::Stop => self.timer = self.timer.stop(),
         }
@@ -323,7 +323,7 @@ impl Panel for WidgetsPanel {
             AppEvent::TimerEnded(run) => {
                 let Some(t) = self.timer.ended(*run) else { return false };
                 self.timer = t;
-                self.popups.push(PopupKind::Timer { minutes: t.minutes });
+                self.popups.push(PopupKind::Timer { minutes: (t.total / MINUTE_MS) as u32 });
                 unsafe {
                     let _ = MessageBeep(MB_ICONINFORMATION);
                 }
@@ -361,6 +361,10 @@ impl Panel for WidgetsPanel {
 
     fn countdown(&self) -> Option<String> {
         matches!(self.timer.state, State::Running { .. }).then(|| left_text(self.timer.left(now_ms()).unwrap_or(0)))
+    }
+
+    fn progress(&self) -> Option<f32> {
+        matches!(self.timer.state, State::Running { .. }).then(|| self.timer.fraction(now_ms()))
     }
 }
 

@@ -1,7 +1,8 @@
-//! Short popups (volume, mic, caps lock, brightness, Bluetooth, errors,
+//! Short popups (volume, mic, lock keys, brightness, Bluetooth, errors,
 //! notifications), one at a time: levels and single words in a small pill,
 //! the rest at `SizeClass::Popup`.
 
+pub mod lock_keys;
 pub mod osd;
 pub mod sources;
 pub mod volume_keys;
@@ -19,23 +20,33 @@ pub enum PopupKind {
     Volume { level: f32, muted: bool },
     Mic(bool),
     Caps(bool),
+    Num(bool),
+    Scroll(bool),
+    Insert(bool),
     Brightness(u8),
     Bluetooth { name: String, battery: Option<u8> },
     Error(String),
     /// The Widgets tab's timer ran out.
     Timer { minutes: u32 },
+    /// The Clock tab's alarm or timer. It rings until stopped there, or
+    /// only says what was missed.
+    Alarm { title: String, detail: String, rings: bool },
     /// A reminder from the Calendar tab.
     Reminder { what: String, when: String },
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
-    Notification { app: String, title: String, aumid: String },
+    Notification { app: String, title: String, body: String, aumid: String },
     /// Something the Tools tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
+    /// A copy or a download is over; a click shows `path`.
+    Done { title: String, detail: String, path: std::path::PathBuf },
 }
 
 const ERROR_MS: u64 = 5000;
 const TIMER_MS: u64 = 8000;
 const REMINDER_MS: u64 = 12_000;
 const LONG_MS: u64 = 3000;
+/// Time to reach it with the pointer.
+const DONE_MS: u64 = 5000;
 
 impl PopupKind {
     /// How long this kind shows; `configured` is `popups.duration_ms`.
@@ -43,8 +54,10 @@ impl PopupKind {
         match self {
             PopupKind::Error(_) => ERROR_MS,
             PopupKind::Timer { .. } => TIMER_MS,
-            PopupKind::Reminder { .. } => REMINDER_MS,
+            PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
+            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } => REMINDER_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
+            PopupKind::Done { .. } => DONE_MS,
             _ => configured,
         }
     }
@@ -52,8 +65,9 @@ impl PopupKind {
     /// The island's size for it.
     pub fn size(&self) -> SizeClass {
         match self {
-            PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) | PopupKind::Caps(_) => SizeClass::Level,
-            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => {
+            PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) => SizeClass::Level,
+            PopupKind::Caps(_) | PopupKind::Num(_) | PopupKind::Scroll(_) | PopupKind::Insert(_) => SizeClass::Level,
+            PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
                 SizeClass::Popup
             },
         }
@@ -66,7 +80,7 @@ impl PopupKind {
 
     /// Waits until it can be seen, when the island is hidden or open.
     pub fn can_wait(&self) -> bool {
-        matches!(self, PopupKind::Reminder { .. })
+        matches!(self, PopupKind::Reminder { .. } | PopupKind::Alarm { .. })
     }
 
     /// `other` takes its place; two reminders both show.
@@ -143,6 +157,17 @@ fn on_off(b: bool) -> String {
     if b { tr("On").into() } else { tr("Off").into() }
 }
 
+/// A notification's two lines: its title and what it says, on one line. The
+/// app's name only fills in for what is missing; its picture is beside them.
+fn notification_text(app: &str, title: &str, body: &str) -> (String, String) {
+    let body = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    match (title.is_empty(), body.is_empty()) {
+        (true, _) => (app.into(), body),
+        (false, true) => (title.into(), app.into()),
+        (false, false) => (title.into(), body),
+    }
+}
+
 pub fn popup_content(k: &PopupKind) -> PopupContent {
     let (glyph, title, detail, level) = match k {
         PopupKind::Volume { level, muted } => {
@@ -161,6 +186,9 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
             (glyph, tr("Microphone").into(), if *muted { tr("Muted").into() } else { tr("On").into() }, None)
         }
         PopupKind::Caps(on) => ('\u{E765}', tr("Caps Lock").into(), on_off(*on), None),
+        PopupKind::Num(on) => ('\u{E765}', tr("Num Lock").into(), on_off(*on), None),
+        PopupKind::Scroll(on) => ('\u{E765}', tr("Scroll Lock").into(), on_off(*on), None),
+        PopupKind::Insert(on) => ('\u{E765}', tr("Insert").into(), on_off(*on), None),
         PopupKind::Brightness(b) => ('\u{E706}', tr("Brightness").into(), format!("{b}%"), Some(*b as f32 / 100.0)),
         PopupKind::Bluetooth { name, battery } => {
             let detail = match battery {
@@ -171,9 +199,14 @@ pub fn popup_content(k: &PopupKind) -> PopupContent {
         }
         PopupKind::Error(msg) => ('\u{E783}', tr("Settings error").into(), msg.clone(), None),
         PopupKind::Timer { minutes } => ('\u{E916}', tr("Time's up").into(), trf("Your {} minute timer", &[minutes]), None),
+        PopupKind::Alarm { title, detail, .. } => ('\u{EA8F}', title.clone(), detail.clone(), None),
         PopupKind::Reminder { what, when } => ('\u{E787}', what.clone(), when.clone(), None),
-        PopupKind::Notification { app, title, .. } => ('\u{EA8F}', app.clone(), title.clone(), None),
+        PopupKind::Notification { app, title, body, .. } => {
+            let (title, detail) = notification_text(app, title, body);
+            ('\u{EA8F}', title, detail, None)
+        }
         PopupKind::Note { glyph, title, detail } => (*glyph, title.clone(), detail.clone(), None),
+        PopupKind::Done { title, detail, .. } => ('\u{E73E}', title.clone(), detail.clone(), None),
     };
     let muted = matches!(k, PopupKind::Volume { muted: true, .. });
     PopupContent { glyph, title, detail, level, muted }
@@ -193,7 +226,7 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
     match c.level {
         Some(level) => {
             let color = if c.muted { theme.subtext } else { theme.accent };
-            p.progress(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color);
+            p.level(RectF { y: r.y + (r.h - 5.0) / 2.0, h: 5.0, ..rest }, level, color, c.muted);
         }
         None => p.text(&c.title, rest, &TextStyle { align: Align::Left, ..word }),
     }
@@ -206,7 +239,7 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind) {
         return draw_small(p, r, &c);
     }
     let theme = p.theme.clone();
-    let accent = if matches!(k, PopupKind::Error(_)) { Rgba(0xFF, 0x6B, 0x6B, 0xFF) } else { theme.accent };
+    let accent = if matches!(k, PopupKind::Error(_)) { crate::ui::confirm::DANGER } else { theme.accent };
     let tile = RectF { x: r.x + 12.0, y: r.y + (r.h - 40.0) / 2.0, w: 40.0, h: 40.0 };
     // A notification shows its app's own picture once it is ready (#24).
     let app = match k {
@@ -254,6 +287,31 @@ mod tests {
         assert_eq!(popup_content(&PopupKind::Caps(true)).detail, "On");
         assert_eq!(popup_content(&PopupKind::Mic(true)).glyph, '\u{EC54}');
         assert_eq!(popup_content(&PopupKind::Brightness(70)).level, Some(0.7));
+    }
+
+    #[test]
+    fn a_notification_shows_its_title_and_what_it_says() {
+        let shown = |title: &str, body: &str| {
+            let c = popup_content(&PopupKind::Notification { app: "Chat".into(), title: title.into(), body: body.into(), aumid: String::new() });
+            (c.title, c.detail)
+        };
+        assert_eq!(shown("Anna", "Lunch?"), ("Anna".into(), "Lunch?".into()));
+        assert_eq!(shown("Anna", "Lunch?\r\nAt 1"), ("Anna".into(), "Lunch? At 1".into()), "one line");
+        assert_eq!(shown("Anna", ""), ("Anna".into(), "Chat".into()));
+        assert_eq!(shown("", ""), ("Chat".into(), String::new()));
+    }
+
+    #[test]
+    fn each_lock_key_has_its_name_and_state_in_the_small_pill() {
+        for (k, name, state) in [
+            (PopupKind::Num(true), "Num Lock", "On"),
+            (PopupKind::Scroll(false), "Scroll Lock", "Off"),
+            (PopupKind::Insert(true), "Insert", "On"),
+        ] {
+            let c = popup_content(&k);
+            assert_eq!((c.title.as_str(), c.detail.as_str(), c.level), (name, state, None));
+            assert_eq!(k.size(), SizeClass::Level);
+        }
     }
 
     #[test]
