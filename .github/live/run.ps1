@@ -4,14 +4,9 @@ Invoke-WebRequest "https://github.com/zen-browser/desktop/releases/latest/downlo
 Start-Process "$t\zen.exe" -ArgumentList "/S" -Wait
 $zen = "C:\Program Files\Zen Browser\zen.exe"
 $yt = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"; $other = "https://www.wikipedia.org/"
-$cases = [ordered]@{
-  "plain"     = @("$yt|$other", @())
-  "behind"    = @("$other|$yt", @())
-  "compact"   = @("$yt|$other", @('"zen.view.compact.enable-at-startup", true', '"zen.view.compact.hide-tabbar", true', '"zen.view.compact.hide-toolbar", true'))
-  "compact-behind" = @("$other|$yt", @('"zen.view.compact.enable-at-startup", true', '"zen.view.compact.hide-tabbar", true', '"zen.view.compact.hide-toolbar", true'))
-  "collapsed" = @("$other|$yt", @('"zen.view.sidebar-expanded", false'))
-  "toolbars"  = @("$yt|$other", @('"zen.view.use-single-toolbar", false'))
-}
+$hide = @('"zen.view.compact.enable-at-startup", true', '"zen.view.compact.hide-tabbar", true')
+$cases = [ordered]@{ "behind" = @("$yt|$other", @()); "compact-behind" = @("$yt|$other", $hide) }
+$sh = New-Object -ComObject WScript.Shell
 foreach ($c in $cases.Keys) {
   $p = "$t\p-$c"; mkdir $p -Force | Out-Null
   @('"media.autoplay.default", 0', '"media.autoplay.blocking_policy", 0', '"zen.welcome-screen.seen", true', '"browser.aboutwelcome.enabled", false', '"browser.shell.checkDefaultBrowser", false',
@@ -19,6 +14,9 @@ foreach ($c in $cases.Keys) {
   Start-Process $zen -ArgumentList "-no-remote", "-profile", $p
   Start-Sleep 22
   "######## $c"
+  # The song plays, then the other tab comes to the front.
+  $id = (Get-Process zen | Where-Object MainWindowTitle | Select-Object -First 1).Id
+  "activated: $($sh.AppActivate($id))"; Start-Sleep 1; $sh.SendKeys("^{TAB}"); Start-Sleep 5
   Get-Process zen | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle
   cargo test --locked live_tabs -- --ignored --nocapture --test-threads 1 2>$null
   Get-Process zen | Stop-Process -Force; Start-Sleep 2
