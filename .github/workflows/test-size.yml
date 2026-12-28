@@ -1,0 +1,23 @@
+# Temporary: tests closed-width and resize-grip together on Windows. Not part of any pull request.
+name: Test size
+on:
+  push:
+    branches: ["claude/project-thread-37rry0"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-fail-fast
+  drive:
+    strategy:
+      matrix:
+        part: [grip, wide]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked
+      - shell: pwsh
+        run: .github/drive.ps1 ${{ matrix.part }}
