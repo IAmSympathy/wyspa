@@ -60,7 +60,7 @@ Stop-It
 } else {
 Start-It "wide" "panels = [""clock""]`npanels_version = 3`n[island]`ncollapsed_w = 700`nexpanded_w = 700`nidle = ""pill""`n"
 Shot "wide"
-& $exe --settings; Start-Sleep 4; Shot "settings"
+& $exe --settings; Start-Sleep 4; Point 174 250; Down; Up; Point 700 500; 1..5 | % { [W]::mouse_event(0x800, 0, 0, -120, [IntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep 1; Shot "settings"
 "alive: $([bool](Get-Process wyspa -ErrorAction SilentlyContinue))"
 Stop-It
 }

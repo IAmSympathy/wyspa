@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-fail-fast
   drive:
     runs-on: windows-latest
     steps:
