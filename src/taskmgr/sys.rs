@@ -6,8 +6,9 @@ use std::ffi::c_void;
 
 use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ACCESS_DENIED, FILETIME, FreeLibrary, HMODULE, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
+    CloseHandle, ERROR_ACCESS_DENIED, FILETIME, FreeLibrary, HMODULE, LPARAM, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING,
 };
+use windows::Win32::Globalization::{LCMAP_SORTKEY, LCMapStringEx, NORM_IGNORECASE, SORT_DIGITSASNUMBERS};
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
 use windows::Win32::NetworkManagement::IpHelper::{FreeMibTable, GetIfTable2, MIB_IF_TABLE2};
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
@@ -366,6 +367,21 @@ fn first_string(text: &[u16]) -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
+/// Bytes that sort names as the user's language does: É beside E, 2 before
+/// 10, and upper case like lower case.
+pub fn name_key(name: &str) -> Vec<u8> {
+    let text: Vec<u16> = name.encode_utf16().collect();
+    let flags = LCMAP_SORTKEY | NORM_IGNORECASE.0 | SORT_DIGITSASNUMBERS.0;
+    let map = |out: Option<&mut [u16]>| unsafe { LCMapStringEx(PCWSTR::null(), flags, &text, out, None, None, LPARAM(0)) };
+    // (a sort key's length is in bytes, whatever the type says: this is twice the room it takes)
+    let len = if text.is_empty() { 0 } else { map(None).max(0) as usize };
+    let mut key = vec![0u16; len];
+    if len == 0 || map(Some(&mut key)) as usize != len {
+        return name.to_lowercase().into_bytes();
+    }
+    key.iter().flat_map(|u| u.to_le_bytes()).take(len).collect()
+}
+
 /// Path + description cache, keyed by the lowercase image name.
 #[derive(Default)]
 pub struct Names {
@@ -398,6 +414,15 @@ impl Names {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_sort_like_words_not_like_bytes() {
+        let mut names = ["Zen", "Éditeur", "discord", "Firefox", "App 10", "App 2", "edge"];
+        names.sort_by_cached_key(|n| name_key(n));
+        assert_eq!(names, ["App 2", "App 10", "discord", "edge", "Éditeur", "Firefox", "Zen"]);
+        assert_eq!(name_key("ZEN"), name_key("zen"));
+        assert!(name_key("").is_empty());
+    }
 
     #[test]
     fn a_name_ends_at_its_first_zero() {

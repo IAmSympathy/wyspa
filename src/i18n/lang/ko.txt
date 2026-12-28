@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	다른 웹사이트: 링�
 Answer what is running…	실행 중인 프로그램에 입력…
 App	앱
 Appearance	외관
-Apps listed in the Task Manager tab	작업 관리자 탭에 표시되는 앱
 Apps on each screen	화면별 앱
 Apps, Windows settings and your files, by name	앱, Windows 설정, 파일을 이름으로 검색
 Area	영역
@@ -277,6 +276,7 @@ Music websites	음악 웹사이트
 Muted	음소거됨
 Muted apps	음소거된 앱
 NET	네트워크
+Name	이름
 Narrator	내레이터
 Nature	자연
 Nearby sharing	근거리 공유
@@ -674,6 +674,7 @@ Keyboard language	키보드 언어
 Shown when you have more than one; a click switches	키보드 언어가 여러 개일 때 표시됩니다. 클릭하면 언어가 바뀝니다
 Start button	시작 단추
 The Windows logo in your accent colour, or in Windows' blue	Windows 로고를 강조 색 또는 Windows 파란색으로
+The busiest apps in the Task Manager tab; by name it lists them all	작업 관리자 탭에 표시되는 가장 바쁜 앱 수. 이름순에서는 모두 표시합니다
 Windows blue	Windows 파란색
 Keep room for the island	아일랜드 공간 확보
 Maximised and snapped windows stop below it	최대화하거나 스냅한 창은 그 아래에서 멈춥니다

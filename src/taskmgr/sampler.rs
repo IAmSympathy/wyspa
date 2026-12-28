@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
-use super::calc::{AppRow, ProcId, display_fallback, find_rows, group, top_n};
+use super::calc::{AppRow, ProcId, by_name, display_fallback, find_rows, group, top_n};
 use super::sys::{self, Names, Nvml, Pdh, ProcReader};
 use crate::config::SortBy;
 use crate::events::{AppEvent, EventSender};
@@ -31,7 +31,7 @@ pub struct SystemSample {
 
 enum Cmd {
     Sort(SortBy),
-    /// Rows for what was typed, from every app; empty: the top ones again.
+    /// Rows for what was typed, from every app; empty: the usual ones again.
     Find(String),
     Stop,
 }
@@ -171,8 +171,9 @@ impl State {
     /// The last machine totals with the rows re-sorted (after a sort change).
     fn resend(&mut self) -> SystemSample {
         let searching = !self.query.trim().is_empty();
-        // A search looks through every app, by the names people know them by.
-        let mut rows = if searching { self.all_rows.clone() } else { top_n(self.all_rows.clone(), self.sort, self.rows) };
+        let named = self.sort == SortBy::Name;
+        // A search and the order by name take every app, by the names people know them by.
+        let mut rows = if searching || named { self.all_rows.clone() } else { top_n(self.all_rows.clone(), self.sort, self.rows) };
         for row in &mut rows {
             let (path, desc) = self.names.resolve(&row.key, &row.procs);
             row.display = desc.unwrap_or_else(|| display_fallback(&row.display));
@@ -181,6 +182,8 @@ impl State {
         }
         if searching {
             rows = find_rows(rows, &self.query, self.rows);
+        } else if named {
+            rows = by_name(rows, sys::name_key);
         }
         SystemSample { apps: rows, ..self.last.clone() }
     }
@@ -191,6 +194,7 @@ impl State {
         let inst = pdh.gpu_instances();
         let disk = pdh.disk_bps();
         let gpu = super::calc::gpu_percent(&inst);
+        super::calc::add_gpu(&mut self.all_rows, &inst);
         // Only ask NVML while the NVIDIA GPU is already awake: querying a
         // sleeping laptop dGPU would wake it and cost battery.
         let awake = self.nvidia.is_some_and(|luid| super::calc::luid_busy(&inst, luid));

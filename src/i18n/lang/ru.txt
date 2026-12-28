@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	Другой сайт: с
 Answer what is running…	Ответьте запущенной программе…
 App	Приложение
 Appearance	Внешний вид
-Apps listed in the Task Manager tab	Приложения на вкладке «Диспетчер задач»
 Apps on each screen	Приложения на каждом экране
 Apps, Windows settings and your files, by name	Приложения, параметры Windows и ваши файлы по имени
 Area	Область
@@ -277,6 +276,7 @@ Music websites	Музыкальные сайты
 Muted	Без звука
 Muted apps	Заглушенные приложения
 NET	СЕТЬ
+Name	Имя
 Narrator	Экранный диктор
 Nature	Природа
 Nearby sharing	Обмен с устройствами поблизости
@@ -674,6 +674,7 @@ Keyboard language	Язык клавиатуры
 Shown when you have more than one; a click switches	Виден при нескольких языках ввода. Щелчок меняет язык
 Start button	Кнопка «Пуск»
 The Windows logo in your accent colour, or in Windows' blue	Логотип Windows в цвете акцента или в синем цвете Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Самые активные приложения на вкладке «Диспетчер задач»; по имени показаны все
 Windows blue	Синий Windows
 Keep room for the island	Оставлять место для острова
 Maximised and snapped windows stop below it	Развёрнутые и прикреплённые окна начинаются под ним

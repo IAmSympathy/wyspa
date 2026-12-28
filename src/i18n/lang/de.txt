@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	Andere Website: Link kopi
 Answer what is running…	Dem laufenden Programm antworten…
 App	App
 Appearance	Darstellung
-Apps listed in the Task Manager tab	Apps im Tab „Task-Manager“
 Apps on each screen	Apps auf jedem Bildschirm
 Apps, Windows settings and your files, by name	Apps, Windows-Einstellungen und Ihre Dateien nach Namen
 Area	Bereich
@@ -277,6 +276,7 @@ Music websites	Musik-Websites
 Muted	Stumm
 Muted apps	Stummgeschaltete Apps
 NET	NETZ
+Name	Name
 Narrator	Sprachausgabe
 Nature	Natur
 Nearby sharing	Umgebungsfreigabe
@@ -674,6 +674,7 @@ Keyboard language	Tastatursprache
 Shown when you have more than one; a click switches	Bei mehreren Tastatursprachen sichtbar. Zum Wechseln klicken
 Start button	Start-Schaltfläche
 The Windows logo in your accent colour, or in Windows' blue	Das Windows-Logo in Ihrer Akzentfarbe oder in Windows-Blau
+The busiest apps in the Task Manager tab; by name it lists them all	Die aktivsten Apps im Tab „Task-Manager“; nach Name zeigt er alle
 Windows blue	Windows-Blau
 Keep room for the island	Platz für die Insel freihalten
 Maximised and snapped windows stop below it	Maximierte und angedockte Fenster enden darunter

@@ -32,7 +32,6 @@ Another website: copy its link, then press Paste link.	Başka bir site: bağlant
 Answer what is running…	Çalışan programa yanıt verin…
 App	Uygulama
 Appearance	Görünüm
-Apps listed in the Task Manager tab	Görev Yöneticisi sekmesinde listelenen uygulamalar
 Apps on each screen	Her ekrandaki uygulamalar
 Apps, Windows settings and your files, by name	Uygulamalar, Windows ayarları ve dosyalarınız, ada göre
 Area	Alan
@@ -292,6 +291,7 @@ Music websites	Müzik siteleri
 Muted	Sessiz
 Muted apps	Sessize alınan uygulamalar
 NET	AĞ
+Name	Ad
 Narrator	Ekran Okuyucusu
 Nature	Doğa
 Nearby sharing	Yakındaki paylaşım
@@ -505,6 +505,7 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	Bu b
 That picture couldn't be written	Bu resim yazılamadı
 That time is over	Bu saat geçti
 The Windows logo in your accent colour, or in Windows' blue	Vurgu renginizde veya Windows mavisinde Windows logosu
+The busiest apps in the Task Manager tab; by name it lists them all	Görev Yöneticisi sekmesindeki en yoğun uygulamalar; ada göre hepsi listelenir
 The closed island stays a thin line; hover it to see the music	Kapalıyken ince bir çizgi görünür. Müzik bilgileri için işaretçiyi üzerine getirin
 Song title on the closed island	Kapalı adada şarkı adı
 Wider while music plays, with the title and artist beside the cover	Müzik çalarken daha geniş; kapağın yanında şarkı adı ve sanatçı

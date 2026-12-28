@@ -34,7 +34,6 @@ Another website: copy its link, then press Paste link.
 Answer what is running…
 App
 Appearance
-Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
 Apps show up here once they play something.
@@ -306,6 +305,7 @@ Music websites
 Muted
 Muted apps
 NET
+Name
 Narrator
 Nature
 Nearby sharing
@@ -556,6 +556,7 @@ That picture couldn't be written
 That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
+The busiest apps in the Task Manager tab; by name it lists them all
 The clipboard has no link or program path.
 The clipboard has no website link.
 The closed island stays a thin line; hover it to see the music

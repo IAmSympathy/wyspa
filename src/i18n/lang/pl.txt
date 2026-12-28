@@ -29,7 +29,6 @@ Another website: copy its link, then press Paste link.	Inna strona: skopiuj jej 
 Answer what is running…	Odpowiedz działającemu programowi…
 App	Aplikacja
 Appearance	Wygląd
-Apps listed in the Task Manager tab	Aplikacje widoczne w zakładce Menedżer zadań
 Apps not kept	Pomijane aplikacje
 Apps on each screen	Aplikacje na każdym ekranie
 Apps show up here once they play something.	Aplikacje pojawią się tu, gdy coś odtworzą.
@@ -302,6 +301,7 @@ Music websites	Strony z muzyką
 Muted	Wyciszono
 Muted apps	Wyciszone aplikacje
 NET	SIEĆ
+Name	Nazwa
 Narrator	Narrator
 Nature	Natura
 Nearby sharing	Udostępnianie w pobliżu
@@ -532,6 +532,7 @@ That picture couldn't be written	Nie udało się zapisać tego obrazu
 That time is over	Ta pora już minęła
 The AI tab is full: hide one to add another.	Zakładka AI jest pełna: ukryj coś, aby dodać kolejne.
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows w Twoim akcencie albo w niebieskim Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Najbardziej obciążające aplikacje w zakładce Menedżer zadań; według nazwy widać wszystkie
 The clipboard has no link or program path.	W schowku nie ma linku ani ścieżki programu.
 The clipboard has no website link.	W schowku nie ma linku do strony.
 The closed island stays a thin line; hover it to see the music	Zamknięta wyspa zostaje cienką kreską; najedź, aby zobaczyć muzykę

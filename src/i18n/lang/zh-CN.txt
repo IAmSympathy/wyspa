@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	其他网站：复制其�
 Answer what is running…	回应正在运行的程序…
 App	应用
 Appearance	外观
-Apps listed in the Task Manager tab	任务管理器标签页中显示的应用数
 Apps on each screen	每个屏幕上的应用
 Apps, Windows settings and your files, by name	按名称查找应用、Windows 设置和文件
 Area	区域
@@ -277,6 +276,7 @@ Music websites	音乐网站
 Muted	已静音
 Muted apps	已静音的应用
 NET	网络
+Name	名称
 Narrator	讲述人
 Nature	自然
 Nearby sharing	就近共享
@@ -674,6 +674,7 @@ Keyboard language	键盘语言
 Shown when you have more than one; a click switches	有多种键盘语言时显示，单击可切换语言
 Start button	开始按钮
 The Windows logo in your accent colour, or in Windows' blue	Windows 徽标使用你的主题色或 Windows 蓝色
+The busiest apps in the Task Manager tab; by name it lists them all	任务管理器标签页中最繁忙的应用数；按名称排序时列出全部应用
 Windows blue	Windows 蓝色
 Keep room for the island	为灵动岛预留空间
 Maximised and snapped windows stop below it	最大化和贴靠的窗口停在它下方
