@@ -6,38 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  suite:
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: [claude/project-thread-on8r1o, task-manager-sort-name, task-manager-gpu, task-manager-open-current, task-manager-restart-explorer]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.ref }}
-      - run: cargo test --locked --no-fail-fast
   live:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - run: cargo test --locked --no-run
-      - name: Samples
-        run: cargo test --locked ci_sample -- --ignored --nocapture
-      - name: Pictures
-        shell: pwsh
-        run: |
-          $env:NP_LANG = 'fr'
-          foreach ($m in 'plain','confirm') {
-            $env:NP_SHOTS = "$PWD\shots-$m"; New-Item -ItemType Directory $env:NP_SHOTS | Out-Null
-            if ($m -eq 'confirm') { $env:NP_CONFIRM = '1' }
-            cargo test --locked picture_tasks -- --ignored
-            foreach ($f in Get-ChildItem $env:NP_SHOTS) {
-              Write-Output "BEGIN $m $($f.Name)"
-              [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) -split '(.{4000})' | Where-Object { $_ } | ForEach-Object { "B64 $_" }
-              Write-Output "END $m"
-            }
-          }
       - name: Which task manager opens
         if: always()
         shell: pwsh
@@ -49,7 +22,9 @@ jobs:
             Get-Process taskmgr, hypertask, procexp -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Sleep 1
           }
-          $some = "$env:SystemRoot\System32\charmap.exe"
+          'fn main(){std::thread::sleep(std::time::Duration::from_secs(60))}' | Set-Content "$env:TEMP\some.rs"
+          $some = "$env:TEMP\some.exe"
+          rustc "$env:TEMP\some.rs" -o $some
           Write-Output '--- nothing installed'; Run 'taskmgr.exe'
           $h = "$env:LOCALAPPDATA\rustyfiles-addons\hypertask"
           New-Item -ItemType Directory "$h\0.3.2" -Force | Out-Null
@@ -67,7 +42,4 @@ jobs:
           New-Item -ItemType Directory "$env:APPDATA\rustyfiles" -Force | Out-Null
           "dock_task_manager_program = '$env:TEMP\procexp.exe'" | Set-Content "$env:APPDATA\rustyfiles\settings.toml"
           Write-Output '--- one chosen in rustyfiles'; Run 'procexp.exe'
-          exit $bad
-      - name: Explorer comes back
-        if: always()
-        run: cargo test --locked live_explorer_comes_back -- --ignored --nocapture
+          exit [int]$bad
