@@ -5,7 +5,7 @@ Start-Process "$t\zen.exe" -ArgumentList "/S" -Wait
 $zen = "C:\Program Files\Zen Browser\zen.exe"
 $yt = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"; $other = "https://www.wikipedia.org/"
 $hide = @('"zen.view.compact.enable-at-startup", true', '"zen.view.compact.hide-tabbar", true')
-$cases = [ordered]@{ "compact-behind" = @("$yt|https://example.com/", $hide) }
+$cases = [ordered]@{ "behind" = @("$yt|https://example.com/", @()); "compact-behind" = @("$yt|https://example.com/", $hide) }
 $sh = New-Object -ComObject WScript.Shell
 foreach ($c in $cases.Keys) {
   $p = "$t\p-$c"; mkdir $p -Force | Out-Null

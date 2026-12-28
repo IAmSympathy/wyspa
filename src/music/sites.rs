@@ -610,6 +610,35 @@ fn live_tabs() {
             }
         }
     }
+    // Everything that knows an address or says it is a page, in Windows' three views of the window.
+    fn docs(r: &Reader, w: &IUIAutomationTreeWalker, el: &IUIAutomationElement, path: &str, n: &mut usize) {
+        unsafe {
+            *n += 1;
+            let kind = el.CachedControlType().unwrap_or_default();
+            let class = words(&el.CachedClassName().unwrap_or_default());
+            let value = el.GetCachedPropertyValue(UIA_ValueValuePropertyId).ok().and_then(|v| BSTR::try_from(&v).ok()).map(|v| words(&v)).unwrap_or_default();
+            if kind == UIA_DocumentControlTypeId || class.contains("browserSidebarContainer") || class.contains("tabbrowser-tab") {
+                println!("DOC {path} {} {class:?} {:?} {value:?}", kind.0, words(&el.CachedName().unwrap_or_default()));
+            }
+            if kind == UIA_DocumentControlTypeId && !path.is_empty() || *n > 5000 {
+                return;
+            }
+            let mut next = w.GetFirstChildElementBuildCache(el, &r.cache).ok();
+            let mut i = 0;
+            while let Some(child) = next {
+                docs(r, w, &child, &format!("{path}/{i}"), n);
+                i += 1;
+                next = w.GetNextSiblingElementBuildCache(&child, &r.cache).ok();
+            }
+        }
+    }
+    for (h, _) in windows_of("F0DC299D809B9700") {
+        let root = unsafe { r.uia.ElementFromHandleBuildCache(h, &r.cache) }.unwrap();
+        for (name, w) in [("control", r.walker.clone()), ("raw", unsafe { r.uia.RawViewWalker() }.unwrap())] {
+            println!("DOC == {name}");
+            docs(&r, &w, &root, "", &mut 0);
+        }
+    }
     for (h, title) in windows_of("F0DC299D809B9700") {
         println!("WINDOW {title:?}");
         if let Ok(root) = unsafe { r.uia.ElementFromHandleBuildCache(h, &r.cache) } {
