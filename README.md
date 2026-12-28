@@ -25,7 +25,7 @@ add-on list and its folders keep that name.
 
 - **Looks like rustyfiles.** Its colours, accent, font, text size, language and HyperGlass, followed while it runs.
   With HyperGlass its sliders and music buttons are of glass too.
-- **Music**: cover, controls, volume and synced lyrics, for any player that tells Windows what it plays. While something
+- **Music**: cover, controls, volume (the wheel turns it too) and synced lyrics, for any player that tells Windows what it plays. While something
   plays, the closed island comes out a little: how far the song is, its
   cover and title, the lyrics flowing along as they are sung, and bars that move to that app's sound (nothing of it is kept).
   From a browser only music websites show (YouTube, YouTube Music, Spotify, Apple Music and 12 more), not films on Netflix or TikTok.
