@@ -5,7 +5,7 @@ use crate::i18n::{tr, trf};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use crate::layout::RectF;
-use crate::music::panel::{app_name, draw_cover};
+use crate::music::panel::{app_name, boxes, draw_cover};
 use crate::render::device::RenderDevice;
 use crate::taskbar::icons::{opens, shell_icon};
 use crate::taskbar::pins;
@@ -133,11 +133,10 @@ fn draw_pills(p: &mut Painter, r: RectF, places: &[Place], hits: &mut Vec<HitReg
 
 pub fn draw(p: &mut Painter, area: RectF, last: Option<&Last>, places: &[Place], hits: &mut Vec<HitRegion>) {
     let theme = p.theme.clone();
-    let cover = RectF { w: area.h, ..area };
+    let (cover, side) = boxes(area);
     draw_cover(p, cover, last.and_then(|l| l.art.as_ref()));
-    let x = cover.x + cover.w + 20.0;
     let cy = area.y + area.h / 2.0;
-    let text = RectF { x, y: cy, w: area.x + area.w - x, h: 0.0 };
+    let text = RectF { y: cy, h: 0.0, ..side };
     let title = TextStyle { size: 18.0, weight: 600, color: theme.text, ..TextStyle::default() };
     p.text(tr("Nothing playing"), RectF { y: cy - 50.0, h: 26.0, ..text }, &title);
     let sub = TextStyle { size: 12.5, color: theme.subtext, ..TextStyle::default() };

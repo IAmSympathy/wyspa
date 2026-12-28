@@ -47,6 +47,19 @@ const BUTTONS_H: f32 = 36.0;
 const BUTTON_W: f32 = 40.0;
 const PLAY_W: f32 = 48.0;
 const BUTTON_GAP: f32 = 0.0;
+/// Beside the cover at least: the buttons and a volume bar that can still be used.
+const SIDE_MIN: f32 = 290.0;
+/// Under the title: the artist, the quiet line, and the lyrics or the note that there are none.
+const ARTIST: (f32, f32) = (27.0, 20.0);
+const QUIET: (f32, f32) = (47.0, 18.0);
+const LYRICS_Y: f32 = 69.0;
+const NOTE_Y: f32 = 74.0;
+const NOTE_H: f32 = 18.0;
+/// From the seek bar's top to the buttons, with the times between them: at best, and where there is little room.
+const BAR_ABOVE: f32 = 42.0;
+const BAR_ABOVE_MIN: f32 = 30.0;
+/// The seek bar's thumb stands out of it by this, and stays this far from the text.
+const BAR_CLEAR: f32 = 6.0;
 const NO_LYRICS: &str = k!("No lyrics for this track");
 
 /// The note shown in place of lyrics once a lookup found none.
@@ -90,11 +103,39 @@ fn faint(c: Rgba, a: u8) -> Rgba {
     Rgba(c.0, c.1, c.2, a)
 }
 
-/// Where the cover goes, and what is beside it: the cover is as tall as the tab.
-fn boxes(area: RectF) -> (RectF, RectF) {
-    let cover = RectF { w: area.h, ..area };
+/// Where the cover goes, and what is beside it: the cover is as tall as the tab, but leaves room for the rest in a tall and narrow one.
+pub(super) fn boxes(area: RectF) -> (RectF, RectF) {
+    let size = area.h.min(area.w - COVER_GAP - SIDE_MIN).max(0.0);
+    let cover = RectF { y: area.y + (area.h - size) / 2.0, w: size, h: size, ..area };
     let x = cover.x + cover.w + COVER_GAP;
     (cover, RectF { x, w: area.x + area.w - x, ..area })
+}
+
+/// What fits between the title and the buttons of a tab `h` tall, from the side's top: nothing lies over something else.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Rows {
+    /// The album and the player.
+    quiet: bool,
+    /// Where the lyrics (or the note) begin, when there is room for them.
+    words: Option<f32>,
+    /// The seek bar's top.
+    bar: f32,
+}
+
+/// `quiet`: there is something to say on that line; `words`: where the lyrics or the note go at best, and how tall they are.
+fn rows(h: f32, quiet: bool, words: Option<(f32, f32)>) -> Rows {
+    let buttons = h - BUTTONS_H;
+    let room = buttons - BAR_ABOVE_MIN - BAR_CLEAR;
+    let artist = ARTIST.0 + ARTIST.1;
+    // The lyrics go up into the quiet line's place before they go away.
+    let words = words.and_then(|(y, tall)| [(y, quiet), (y - QUIET.1, false)].into_iter().find(|(y, _)| y + tall <= room).map(|(y, q)| (y, y + tall, q)));
+    let (quiet, end) = match words {
+        Some((_, end, quiet)) => (quiet, end),
+        None if quiet && QUIET.0 + QUIET.1 <= room => (true, QUIET.0 + QUIET.1),
+        None => (false, artist),
+    };
+    let bar = (buttons - BAR_ABOVE).max((end + BAR_CLEAR).min(buttons - BAR_ABOVE_MIN));
+    Rows { quiet, words: words.map(|(y, ..)| y), bar }
 }
 
 /// The buttons from the left: back, play or pause (wider), on.
@@ -470,16 +511,20 @@ impl Panel for MusicPanel {
         // Browsers often send no artist: then the next line moves up.
         let quiet = detail(&s);
         let (second, third) = if s.artist.is_empty() { (quiet.as_str(), "") } else { (s.artist.as_str(), quiet.as_str()) };
-        p.text(second, line(27.0, 20.0), &TextStyle { size: 13.5, color: theme.text, ..TextStyle::default() });
-        p.text(third, line(47.0, 18.0), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+        let words = if lyric.is_some() { Some((LYRICS_Y, 2.0 * row_h(LARGE))) } else { note.map(|_| (NOTE_Y, NOTE_H)) };
+        let rows = rows(side.h, !third.is_empty(), words);
+        p.text(second, line(ARTIST.0, ARTIST.1), &TextStyle { size: 13.5, color: theme.text, ..TextStyle::default() });
+        if rows.quiet {
+            p.text(third, line(QUIET.0, QUIET.1), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+        }
 
         self.sung = None;
-        if let Some(v) = lyric {
+        if let (Some(v), Some(y)) = (lyric, rows.words) {
             let st = style(LARGE);
             let widths = (p.text_width(&v.now, &st), p.text_width(&v.next, &st));
-            self.sung = Some((v, line(69.0, 2.0 * row_h(LARGE)), widths, LARGE));
-        } else if let Some(n) = note {
-            p.text(tr(n), line(74.0, 18.0), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+            self.sung = Some((v, line(y, 2.0 * row_h(LARGE)), widths, LARGE));
+        } else if let (Some(n), Some(y)) = (note, rows.words) {
+            p.text(tr(n), line(y, NOTE_H), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
         }
 
         let duration = s.duration_ms;
@@ -489,7 +534,7 @@ impl Panel for MusicPanel {
             (None, d) => pos as f32 / d as f32,
         };
         let buttons = RectF { y: side.y + side.h - BUTTONS_H, h: BUTTONS_H, ..side };
-        let bar = RectF { y: buttons.y - 42.0, h: 4.0, ..side };
+        let bar = RectF { y: side.y + rows.bar, h: 4.0, ..side };
         p.slider(RectF { y: bar.y - 4.0, h: 12.0, ..bar }, frac, theme.text);
         if duration > 0 {
             hits.push(HitRegion { rect: RectF { y: bar.y - 9.0, h: 22.0, ..bar }, action: Action::Music(MusicAction::Seek(0.0)), drag: true });
@@ -790,12 +835,62 @@ mod tests {
 
     #[test]
     fn everything_beside_the_cover_stays_in_the_tab_at_any_width() {
-        for w in [488.0, 528.0, 640.0, 760.0] {
-            let area = RectF { x: 16.0, y: 46.0, w, h: 198.0 };
+        // (the open island is 520 to 800 wide and 200 to 400 tall)
+        for (w, h) in [488.0, 528.0, 640.0, 760.0].into_iter().flat_map(|w| [130.0, 190.0, 260.0, 330.0].map(|h| (w, h))) {
+            let area = RectF { x: 16.0, y: 46.0, w, h };
             let (cover, side) = boxes(area);
+            assert!(cover.w == cover.h && cover.y >= area.y && cover.y + cover.h <= area.y + area.h, "{w} {h}");
             assert!(side.x >= cover.x + cover.w + COVER_GAP && side.x + side.w <= area.x + area.w, "{w}");
             let next = button_boxes(side)[2].1;
             assert!(side.x + side.w - (next.x + next.w) >= 100.0, "{w}: room for the volume");
+        }
+    }
+
+    #[test]
+    fn nothing_beside_the_cover_lies_over_something_else_at_any_height() {
+        let lyrics = Some((LYRICS_Y, 2.0 * row_h(LARGE)));
+        for h in 120..=330 {
+            let h = h as f32;
+            for (quiet, words) in [(true, lyrics), (true, Some((NOTE_Y, NOTE_H))), (true, None), (false, lyrics), (false, None)] {
+                let r = rows(h, quiet, words);
+                let mut end = ARTIST.0 + ARTIST.1;
+                if r.quiet {
+                    assert!(quiet && end <= QUIET.0, "{h}");
+                    end = QUIET.0 + QUIET.1;
+                }
+                if let Some((y, (_, tall))) = r.words.zip(words) {
+                    assert!(end <= y, "{h}: {r:?}");
+                    end = y + tall;
+                }
+                // The thumb is 4 above the bar, the times end 24 below its top.
+                assert!(end <= r.bar - 4.0 && r.bar + 24.0 <= h - BUTTONS_H, "{h}: {r:?}");
+            }
+        }
+        // As it always was in the usual height. In a lower one the lyrics take the album's place, then only the album stays, and in the
+        // lowest the title and the artist.
+        assert_eq!(rows(190.0, true, lyrics), Rows { quiet: true, words: Some(LYRICS_Y), bar: 112.0 });
+        assert_eq!(rows(160.0, true, lyrics), Rows { quiet: false, words: Some(LYRICS_Y - QUIET.1), bar: 93.0 });
+        assert_eq!(rows(150.0, true, lyrics), Rows { quiet: true, words: None, bar: 72.0 });
+        assert_eq!(rows(130.0, true, lyrics), Rows { quiet: false, words: None, bar: 53.0 });
+    }
+
+    /// The tab in the lowest, a low, and the tallest island.
+    #[test]
+    #[ignore = "a picture to look at"]
+    fn picture_music_heights() {
+        for h in [200.0, 220.0, 230.0, 260.0, 400.0] {
+            let mut m = playing();
+            m.snap.as_mut().unwrap().app_id = "Spotify.exe".into();
+            shot::clear(&format!("music-height-{h}"), 536, h as u32, |p| {
+                let mut hits = Vec::new();
+                m.art = Some(shot::landscape(p, 320, 320, 0));
+                m.draw(p, RectF { x: 16.0, y: 54.0, w: 504.0, h: h - 70.0 }, &mut hits);
+                if let Some((v, r, _, size)) = m.lyrics() {
+                    let row = |i: f32| RectF { y: r.y + i * row_h(size), h: row_h(size), ..r };
+                    p.text(&v.now, row(0.0), &TextStyle { color: p.theme.text, ..style(size) });
+                    p.text(&v.next, row(1.0), &TextStyle { color: p.theme.subtext, ..style(size) });
+                }
+            });
         }
     }
 
