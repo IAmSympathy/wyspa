@@ -1,4 +1,6 @@
 pub mod app_icons;
+pub mod confirm;
+pub mod cursor;
 pub mod edit;
 pub mod field;
 pub mod hit;

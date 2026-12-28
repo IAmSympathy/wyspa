@@ -17,9 +17,10 @@ use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
 use crate::taskbar::clock::{clock_text, time_of};
+use crate::ui::confirm::{Confirm, question};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Align, Painter, TextStyle};
+use crate::ui::painter::{Align, Painter, TextStyle, ink_on};
 
 /// The day's column, and the space between it and the month (DIP).
 const DAY_W: f32 = 196.0;
@@ -70,6 +71,7 @@ pub struct CalendarPanel {
     wheel: i32,
     reminders: Reminders,
     field: Field,
+    confirm: Confirm<CalAction>,
     /// Rows of the day's reminders scrolled past, and whether the wheel is
     /// over them.
     first: usize,
@@ -90,6 +92,7 @@ impl CalendarPanel {
             wheel: 0,
             reminders: Reminders::default(),
             field: Field::default(),
+            confirm: Confirm::default(),
             first: 0,
             over_day: false,
             day_area: RectF::default(),
@@ -174,10 +177,16 @@ impl CalendarPanel {
             let at = RectF { y, h: *h, ..r };
             match (item, row) {
                 (Item::Mine(one), Some(row)) => {
-                    row.draw(p, at, one);
                     let x = RectF { x: r.x + r.w - 22.0, w: 22.0, h: ROW_H, ..at };
-                    p.icon(GLYPH_REMOVE, x, 9.0, theme.subtext);
-                    hits.push(HitRegion { rect: x, action: Action::Cal(CalAction::Remove(one.at, one.what.clone())), drag: false });
+                    let remove = CalAction::Remove(one.at, one.what.clone());
+                    let x = if self.confirm.asks(&remove) {
+                        question(p, x, tr("Delete it?"))
+                    } else {
+                        p.icon(GLYPH_REMOVE, x, 9.0, theme.subtext);
+                        x
+                    };
+                    row.draw(p, at, one, x.x - 2.0);
+                    hits.push(HitRegion { rect: x, action: Action::Cal(remove), drag: false });
                 }
                 (Item::Event(colour, e), _) => draw_event(p, at, *colour, e, self.picked),
                 (Item::Mine(_), None) => {}
@@ -194,7 +203,7 @@ impl CalendarPanel {
     /// The box for a new one, and above it what is understood so far.
     fn draw_write(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        p.round_rect(r, r.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, if self.field.active() { 0x2A } else { 0x17 }));
+        p.field(r, self.field.active());
         p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
         self.field.draw(p, RectF { x: r.x + 31.0, w: r.w - 43.0, ..r }, tr("Add a reminder, e.g. Meeting 15:30"), 12.5);
         hits.push(HitRegion { rect: r, action: Action::Cal(CalAction::Write), drag: false });
@@ -226,7 +235,7 @@ impl CalendarPanel {
             // As wide as its word needs, at least as before.
             let w = (p.text_width(tr("Today"), &st).ceil() + 20.0).max(54.0);
             let b = RectF { x: back.x - 4.0 - w, y: r.y + 2.0, w, h: r.h - 4.0 };
-            p.round_rect(b, b.h / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x1F));
+            p.button(b);
             p.text(tr("Today"), b, &st);
             hits.push(HitRegion { rect: b, action: Action::Cal(CalAction::Today), drag: false });
         }
@@ -246,7 +255,7 @@ impl CalendarPanel {
             let ours = Month::of(*d) == self.month;
             let color = if *d == today {
                 p.round_rect(mark, MARK / 2.0, theme.accent);
-                on_accent(theme.accent)
+                ink_on(theme.accent)
             } else {
                 if *d == self.picked {
                     p.round_rect(mark, MARK / 2.0, Rgba(theme.text.0, theme.text.1, theme.text.2, 0x2E));
@@ -257,7 +266,7 @@ impl CalendarPanel {
             let weight = if *d == today || *d == self.picked { 700 } else { 400 };
             let mine = self.reminders.on(*d).iter().any(|r| !r.said).then_some(theme.accent);
             let dots: Vec<Rgba> = mine.into_iter().chain(feeds::colours_on(*d)).take(MOST_DOTS).collect();
-            let dots: Vec<Rgba> = if *d == today { dots.iter().map(|_| on_accent(theme.accent)).collect() } else { dots };
+            let dots: Vec<Rgba> = if *d == today { dots.iter().map(|_| ink_on(theme.accent)).collect() } else { dots };
             for (k, c) in dots.iter().enumerate() {
                 let x = cell.x + cw / 2.0 + (k as f32 - (dots.len() as f32 - 1.0) / 2.0) * DOT_GAP;
                 p.circle(x, mark.y + MARK - 3.5, 1.8, *c);
@@ -355,7 +364,8 @@ impl Row {
         }
     }
 
-    fn draw(&self, p: &mut Painter, r: RectF, one: &Reminder) {
+    /// Its first line ends at `right`.
+    fn draw(&self, p: &mut Painter, r: RectF, one: &Reminder, right: f32) {
         let theme = p.theme.clone();
         let line = RectF { h: ROW_H, ..r };
         let (glyph, color) = if one.said { (GLYPH_DONE, theme.subtext) } else { (GLYPH_BELL, theme.accent) };
@@ -365,19 +375,13 @@ impl Row {
         p.text(&at, RectF { x: r.x + 20.0, w: tw, ..line }, &time);
         let Some(l) = &self.lines else {
             let x = r.x + 20.0 + tw + 7.0;
-            p.text(&one.what, RectF { x, w: r.x + r.w - 24.0 - x, ..line }, &TextStyle { weight: 400, ..time });
+            p.text(&one.what, RectF { x, w: (right - x).max(0.0), ..line }, &TextStyle { weight: 400, ..time });
             return;
         };
         p.push_clip(RectF { y: r.y + ROW_H - 4.0, h: r.h - ROW_H + 3.0, ..r });
         p.draw_lines(l, r.x + 20.0, r.y + ROW_H - 4.0, time.color);
         p.pop_clip();
     }
-}
-
-/// Black or white, whichever reads better on the accent.
-fn on_accent(c: Rgba) -> Rgba {
-    let light = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
-    if light > 140.0 { Rgba(0x10, 0x10, 0x12, 0xFF) } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
 }
 
 impl Panel for CalendarPanel {
@@ -394,10 +398,12 @@ impl Panel for CalendarPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.field.release();
+        self.confirm.forget();
         self.reminders.see();
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
+        self.confirm.look();
         let today = Day::today();
         let left = RectF { w: DAY_W, ..area };
         self.day_area = left;
@@ -421,6 +427,10 @@ impl Panel for CalendarPanel {
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Cal(a) = a else { return false };
+        match a {
+            CalAction::Remove(..) if !self.confirm.click(a.clone()) => return true,
+            _ => self.confirm.forget(),
+        }
         match a {
             CalAction::Move(by) => self.month = self.month.moved(*by),
             CalAction::Pick(d) => self.go_to(*d),
@@ -549,8 +559,8 @@ mod tests {
 
     #[test]
     fn numbers_stay_readable_on_any_accent() {
-        assert_eq!(on_accent(Rgba(0x2B, 0xE4, 0xEA, 0xFF)).0, 0x10);
-        assert_eq!(on_accent(Rgba(0x10, 0x20, 0x90, 0xFF)).0, 0xFF);
+        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)).0, 0x10);
+        assert_eq!(ink_on(Rgba(0x10, 0x20, 0x90, 0xFF)).0, 0xFF);
     }
 
     /// Its other looks: typing with a full day, and an empty day.

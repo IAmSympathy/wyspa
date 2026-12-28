@@ -3,7 +3,7 @@
 
 use windows::core::{HSTRING, PCWSTR, w};
 
-use crate::controls::registry::read_number;
+use crate::controls::registry::{read_number, read_text};
 
 /// Where Windows keeps them, one key per app under it.
 const SETTINGS: &str = r"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings";
@@ -48,6 +48,23 @@ pub fn for_app(aumid: &str) -> Allowed {
     allowed(all, number(&key, w!("Enabled")), number(&key, w!("ShowBanner")))
 }
 
+/// From Windows' values: sounds for every notification, and the app's own
+/// sound file, which is empty when its sound is turned off.
+pub fn sounds(all: Option<u32>, file: Option<&str>) -> bool {
+    all != Some(0) && file != Some("")
+}
+
+/// Whether Windows lets the app with this id make a sound. As above, an app
+/// id that isn't sound reads as allowed.
+pub fn sounds_for_app(aumid: &str) -> bool {
+    let all = number(&HSTRING::from(SETTINGS), w!("NOC_GLOBAL_SETTING_ALLOW_NOTIFICATION_SOUND"));
+    if !crate::taskbar::pins::valid_app_id(aumid) {
+        return sounds(all, None);
+    }
+    let key = HSTRING::from(format!(r"{SETTINGS}\{aumid}"));
+    sounds(all, read_text(PCWSTR(key.as_ptr()), w!("SoundFile")).as_deref())
+}
+
 fn number(key: &HSTRING, name: PCWSTR) -> Option<u32> {
     read_number(PCWSTR(key.as_ptr()), name)
 }
@@ -73,6 +90,14 @@ mod tests {
         assert!(!pops(Allowed::ListOnly, false));
         assert!(pops(Allowed::ListOnly, true));
         assert!(!pops(Allowed::Nothing, true), "turned off in Windows stays off");
+    }
+
+    #[test]
+    fn a_sound_turned_off_in_windows_stays_off() {
+        assert!(sounds(None, None));
+        assert!(sounds(Some(1), Some("ms-winsoundevent:Notification.IM")));
+        assert!(!sounds(Some(0), None), "off for every app");
+        assert!(!sounds(None, Some("")), "off for this one");
     }
 
     #[test]

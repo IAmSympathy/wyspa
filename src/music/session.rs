@@ -4,7 +4,9 @@
 //! All WinRT work happens on threadpool/MTA threads; the UI thread only gets
 //! `AppEvent::Media` snapshots and calls `act` for buttons (non-blocking).
 
+use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, Weak};
+use std::time::Duration;
 
 use windows::Foundation::TypedEventHandler;
 use windows::Media::Control::{
@@ -38,15 +40,7 @@ pub fn set_player(player: &str) {
     });
     let live = LIVE.lock().ok().and_then(|l| l.clone());
     if let (true, Some(weak)) = (changed, live) {
-        let spawned = std::thread::Builder::new().name("music-pick".into()).spawn(move || {
-            unsafe {
-                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-            }
-            refresh(&weak);
-        });
-        if let Err(e) = spawned {
-            log::debug(&format!("music: {e}"));
-        }
+        poke(&weak);
     }
 }
 
@@ -95,8 +89,30 @@ struct Shown {
 
 struct Shared {
     tx: EventSender,
+    /// Wakes the thread that looks at the sessions.
+    wake: Sender<()>,
     state: Mutex<State>,
     shown: Mutex<Shown>,
+}
+
+/// The sessions are looked at no more often than this: some players tell their position many times a second, and each look asks them
+/// for everything they have.
+const LOOK_GAP: Duration = Duration::from_millis(200);
+
+/// Something changed: the sessions are looked at soon, once for all that changed meanwhile.
+fn poke(weak: &Weak<Shared>) {
+    if let Some(shared) = weak.upgrade() {
+        let _ = shared.wake.send(());
+    }
+}
+
+/// Runs `look` for the calls that come, `gap` apart at least; the last call is always followed by a look.
+fn paced(calls: &Receiver<()>, gap: Duration, mut look: impl FnMut()) {
+    while calls.recv().is_ok() {
+        while calls.try_recv().is_ok() {}
+        look();
+        std::thread::sleep(gap);
+    }
 }
 
 pub struct MusicService {
@@ -120,7 +136,8 @@ fn datetime_to_tick_ms(universal: i64) -> u64 {
 
 impl MusicService {
     pub fn start(tx: EventSender) -> Self {
-        let shared = Arc::new(Shared { tx, state: Mutex::new(State::default()), shown: Mutex::new(Shown::default()) });
+        let (wake, calls) = std::sync::mpsc::channel();
+        let shared = Arc::new(Shared { tx, wake, state: Mutex::new(State::default()), shown: Mutex::new(Shown::default()) });
         let weak = Arc::downgrade(&shared);
         if let Ok(mut live) = LIVE.lock() {
             *live = Some(weak.clone());
@@ -131,7 +148,9 @@ impl MusicService {
             }
             if let Err(e) = init(&weak) {
                 log::debug(&format!("media sessions unavailable: {e}"));
+                return;
             }
+            paced(&calls, LOOK_GAP, || refresh(&weak));
         });
         if let Err(e) = spawned {
             log::debug(&format!("music thread failed: {e}"));
@@ -175,12 +194,12 @@ fn init(weak: &Weak<Shared>) -> Result<()> {
     let manager = Manager::RequestAsync()?.join()?;
     let w = weak.clone();
     manager.SessionsChanged(&TypedEventHandler::new(move |_, _| {
-        refresh(&w);
+        poke(&w);
         Ok(())
     }))?;
     let w = weak.clone();
     manager.CurrentSessionChanged(&TypedEventHandler::new(move |_, _| {
-        refresh(&w);
+        poke(&w);
         Ok(())
     }))?;
     if let Some(shared) = weak.upgrade() {
@@ -188,14 +207,14 @@ fn init(weak: &Weak<Shared>) -> Result<()> {
             st.manager = Some(manager);
         }
     }
-    refresh(weak);
+    poke(weak);
     Ok(())
 }
 
 fn subscribe(session: &Session, weak: &Weak<Shared>) -> [i64; 3] {
     let mk = || {
         let w = weak.clone();
-        move || refresh(&w)
+        move || poke(&w)
     };
     let a = mk();
     let b = mk();
@@ -408,4 +427,36 @@ fn read_thumbnail(props: &windows::Media::Control::GlobalSystemMediaTransportCon
     let mut buf = vec![0u8; n as usize];
     reader.ReadBytes(&mut buf).ok()?;
     Some(buf)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_player_that_never_stops_talking_is_looked_at_now_and_then() {
+        let (wake, calls) = std::sync::mpsc::channel();
+        let looks = Arc::new(Mutex::new(0));
+        let seen = looks.clone();
+        let t = std::thread::spawn(move || paced(&calls, Duration::from_millis(50), || *seen.lock().unwrap() += 1));
+        for _ in 0..200 {
+            wake.send(()).unwrap();
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        drop(wake);
+        t.join().unwrap();
+        let n = *looks.lock().unwrap();
+        assert!((2..=20).contains(&n), "{n} looks for 200 calls");
+    }
+
+    #[test]
+    fn the_last_call_is_always_followed_by_a_look() {
+        let (wake, calls) = std::sync::mpsc::channel();
+        wake.send(()).unwrap();
+        wake.send(()).unwrap();
+        drop(wake);
+        let mut looks = 0;
+        paced(&calls, Duration::ZERO, || looks += 1);
+        assert_eq!(looks, 1);
+    }
 }

@@ -8,8 +8,11 @@ use crate::layout::{RectI, SizeClass};
 pub enum Presence {
     /// Not shown at all (fullscreen app, with `hide_in_fullscreen`).
     Hidden,
-    /// A thin line at the top edge (a maximized window is under the island).
+    /// A thin line at the top edge (a fullscreen window is under the island);
+    /// with `always_hide` that line isn't drawn, but still catches the pointer.
     Slim,
+    /// A maximised window is under the island: a thin line, but a small island while music plays.
+    Tucked,
     Normal,
 }
 
@@ -18,10 +21,20 @@ pub fn presence(fullscreen: bool, maximized: bool, cfg: &IslandCfg) -> Presence 
     if fullscreen && cfg.hide_in_fullscreen {
         return Presence::Hidden;
     }
-    if (fullscreen || maximized) && cfg.dodge == Dodge::Slim {
+    if cfg.always_hide {
         return Presence::Slim;
     }
+    if (fullscreen || maximized) && cfg.dodge == Dodge::Slim {
+        return if fullscreen { Presence::Slim } else { Presence::Tucked };
+    }
     Presence::Normal
+}
+
+/// Whether the island's window is on the screen. `can_open`: neither paused
+/// nor hidden for a fullscreen app. With `always_hide` only the open island
+/// and popups are seen.
+pub fn seen(can_open: bool, always_hide: bool, size: SizeClass) -> bool {
+    can_open && (!always_hide || size == SizeClass::Expanded || size.is_popup())
 }
 
 /// The size the island takes while closed; `live` is whether something
@@ -31,6 +44,8 @@ pub fn rest_size(presence: Presence, live: bool, idle: Idle, music_line: bool, m
         (Presence::Slim, _, _) | (_, false, Idle::Line) => SizeClass::Slim,
         (_, true, _) if music_line => SizeClass::Slim,
         (_, true, _) if music_title => SizeClass::Music,
+        (Presence::Tucked, true, _) => SizeClass::Collapsed,
+        (Presence::Tucked, false, _) => SizeClass::Slim,
         (_, false, Idle::Clock) => SizeClass::Idle,
         _ => SizeClass::Collapsed,
     }
@@ -69,7 +84,26 @@ impl HoverDwell {
     pub fn block_until_leave(&mut self) {
         self.blocked = true;
     }
+
+    /// The island has closed. `inside`: the pointer rests on the closed one and has to leave first. One that is already off it may come
+    /// back at once, also between two looks at it.
+    pub fn closed(&mut self, inside: bool) {
+        *self = Self { blocked: inside, ..Self::default() };
+    }
 }
+
+/// How often the pointer is looked at (ms), 0 for not at all. Hidden for a fullscreen app it is still looked at, less often: the
+/// pointer may go to another screen, and not every end of fullscreen is told.
+pub fn poll_every(paused: bool, hidden: bool, on_every_screen: bool) -> u32 {
+    match (paused, hidden && !on_every_screen) {
+        (true, _) => 0,
+        (_, true) => HIDDEN_POLL_MS,
+        _ => POLL_MS,
+    }
+}
+
+pub const POLL_MS: u32 = 50;
+pub const HIDDEN_POLL_MS: u32 = 500;
 
 /// The area that counts as "on the island" while it is open: its window
 /// plus the strip above it up to the monitor's top edge (where the slim line
@@ -122,12 +156,32 @@ mod tests {
     }
 
     #[test]
+    fn always_hidden_the_closed_island_is_not_seen_but_can_open() {
+        let always = IslandCfg { always_hide: true, ..cfg(true, Dodge::Off) };
+        assert_eq!(presence(false, false, &always), Presence::Slim, "the thin line's place catches the pointer");
+        assert_eq!(presence(true, false, &always), Presence::Hidden, "fullscreen apps still keep it from opening");
+        for size in SizeClass::ALL {
+            let opened = size == SizeClass::Expanded || size.is_popup();
+            assert_eq!(seen(true, true, size), opened, "{size:?}");
+            assert!(seen(true, false, size) && !seen(false, true, size) && !seen(false, false, size), "{size:?}");
+        }
+    }
+
+    #[test]
     fn with_nothing_going_on_the_empty_pill_goes() {
         assert_eq!(rest_size(Presence::Normal, false, Idle::Clock, false, false), SizeClass::Idle);
         assert_eq!(rest_size(Presence::Normal, false, Idle::Line, false, false), SizeClass::Slim);
         assert_eq!(rest_size(Presence::Normal, false, Idle::Pill, false, false), SizeClass::Collapsed);
         assert_eq!(rest_size(Presence::Normal, true, Idle::Line, false, false), SizeClass::Collapsed);
         assert_eq!(rest_size(Presence::Slim, true, Idle::Clock, false, false), SizeClass::Slim);
+    }
+
+    #[test]
+    fn music_shows_itself_over_a_maximised_window() {
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, true), SizeClass::Music);
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, false, false), SizeClass::Collapsed);
+        assert_eq!(rest_size(Presence::Tucked, false, Idle::Clock, false, true), SizeClass::Slim);
+        assert_eq!(rest_size(Presence::Tucked, true, Idle::Clock, true, true), SizeClass::Slim, "unless a line is wanted");
     }
 
     #[test]
@@ -151,9 +205,32 @@ mod tests {
 
     #[test]
     fn maximized_goes_slim_unless_dodge_off() {
-        assert_eq!(presence(false, true, &cfg(true, Dodge::Slim)), Presence::Slim);
+        assert_eq!(presence(false, true, &cfg(true, Dodge::Slim)), Presence::Tucked);
+        assert_eq!(presence(true, true, &cfg(false, Dodge::Slim)), Presence::Slim, "a game stays free of it");
         assert_eq!(presence(false, true, &cfg(true, Dodge::Off)), Presence::Normal);
         assert_eq!(presence(false, false, &cfg(true, Dodge::Slim)), Presence::Normal);
+    }
+
+    #[test]
+    fn a_pointer_back_at_once_opens_it_again() {
+        let mut d = HoverDwell::default();
+        assert!(d.update(true, 0, 0));
+        // Closed with the pointer off it, and back before the next look.
+        d.closed(false);
+        assert!(d.update(true, 90, 0));
+        // Closed under the pointer: it has to leave first.
+        d.closed(true);
+        assert!(!d.update(true, 200, 0));
+        assert!(!d.update(false, 300, 0));
+        assert!(d.update(true, 400, 0));
+    }
+
+    #[test]
+    fn hidden_for_a_fullscreen_app_it_still_looks_where_the_pointer_is() {
+        assert_eq!(poll_every(false, false, false), POLL_MS);
+        assert_eq!(poll_every(false, true, false), HIDDEN_POLL_MS);
+        assert_eq!(poll_every(false, true, true), POLL_MS);
+        assert_eq!(poll_every(true, true, true), 0);
     }
 
     #[test]

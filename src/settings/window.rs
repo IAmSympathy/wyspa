@@ -28,7 +28,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
     SM_CXSMICON, SM_CYSMICON, RegisterClassExW, SW_RESTORE, SW_SHOWNORMAL,
     SWP_NOACTIVATE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, SetWindowTextW, ShowWindow, WM_ACTIVATE, WM_CAPTURECHANGED,
-    WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY,
+    WM_CLOSE, WM_DPICHANGED, WM_GETMINMAXINFO, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_NCDESTROY, WM_SETCURSOR,
     WM_SIZE, WNDCLASSEXW, WS_EX_NOREDIRECTIONBITMAP, WS_OVERLAPPEDWINDOW,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
@@ -37,7 +37,8 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, shown_pages, slider_toml, slider_value, toggle_panel};
+use crate::music::sites::{self, Paste};
+use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -45,7 +46,9 @@ use crate::layout::RectF;
 use crate::log;
 use crate::render::device::RenderDevice;
 use crate::update::Status;
+use crate::ui::confirm::{ASKING_MS, Confirm};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
+use crate::ui::cursor::{self, Cursor};
 use crate::ui::touch;
 
 const CLASS: PCWSTR = w!("WyspaIslandSettings");
@@ -77,9 +80,6 @@ const NAV_X: f32 = 8.0;
 const NAV_ICON: f32 = 16.0;
 const NAV_BAR_W: f32 = 3.0;
 const NAV_BAR_H: f32 = 16.0;
-/// The Support link's gap from the sidebar's foot, and its heart's colour.
-const SUPPORT_FOOT: f32 = 16.0;
-const SUPPORT_PINK: Rgba = Rgba(0xE0, 0x4F, 0x8A, 0xFF);
 /// The island preview at the top of Appearance.
 const PREVIEW_H: f32 = 122.0;
 /// Windows' message when the pointer leaves the window.
@@ -92,14 +92,18 @@ thread_local! {
     static OPEN: Cell<isize> = const { Cell::new(0) };
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 enum Hit {
     Nav(usize),
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
+    /// A preset of `TEMPOS`.
+    Tempo(usize),
     Language(&'static str),
     Slider(usize, RectF),
     Panel(&'static str, bool),
+    /// The grip of a tab that is on: only drags it.
+    Grip(&'static str),
     Theme(String),
     Unmute(String),
     /// Keep the clipboard copies of this app again.
@@ -107,11 +111,19 @@ enum Hit {
     OpenData,
     OpenConfig,
     Project,
-    Support,
+    /// A page of our own choosing, in the browser.
+    Web(&'static str),
     CheckUpdate,
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
+}
+
+impl Hit {
+    /// Takes something off a list: only a second click does it.
+    fn removes(&self) -> bool {
+        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
+    }
 }
 
 /// Looks again while a calendar link is being checked.
@@ -122,6 +134,16 @@ const CHECK_MS: u32 = 250;
 /// Redraws a switch while it slides.
 const TIMER_SLIDE: usize = 3;
 const SLIDE_FRAME_MS: u32 = 15;
+/// Takes back the question the first click on a × asked.
+const TIMER_ASKED: usize = 4;
+/// Scrolls the page while a tab is dragged near its top or bottom.
+const TIMER_TAB: usize = 5;
+const TAB_FRAME_MS: u32 = 15;
+/// How near, and how far each time.
+const TAB_EDGE: f32 = 36.0;
+const TAB_SCROLL: f32 = 7.0;
+/// How far a pressed tab must move to be dragged.
+const TAB_SLACK: f32 = 6.0;
 
 struct Win {
     hwnd: HWND,
@@ -139,6 +161,21 @@ struct Win {
     scale: f32,
 }
 
+/// A tab pressed in the list of those that are on, to drag it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct TabDrag {
+    name: &'static str,
+    /// Where it was pressed, and the pointer's height now.
+    start: (f32, f32),
+    y: f32,
+    /// From the row's top to where it was pressed.
+    grab: f32,
+    /// Dragged, not just pressed.
+    moved: bool,
+    /// Letting go without dragging flips its switch.
+    flips: bool,
+}
+
 /// What the window shows, and everything needed to draw it.
 struct View {
     pages: Vec<Page>,
@@ -147,10 +184,14 @@ struct View {
     scroll: f32,
     /// Slider being dragged: (row index, track, value shown).
     drag: Option<(usize, RectF, f32)>,
+    /// Tab being put elsewhere in the list.
+    tab_drag: Option<TabDrag>,
     /// Whose steps "Your calendars" shows.
     provider: usize,
     /// What the last Paste link found wrong.
     apps_said: Option<&'static str>,
+    /// What the first click on a × asks about.
+    confirm: Confirm<Hit>,
     /// The mouse, for what lights up under it.
     ptr: Pointer,
     /// The client area in DIPs.
@@ -187,7 +228,7 @@ pub fn refresh() {
 /// The settings themselves mean something else now.
 pub fn reread() {
     if let Some(w) = state(HWND(OPEN.get() as *mut _)) {
-        w.view.cfg = read_config();
+        w.view.set_cfg(read_config());
         w.retitle();
         w.redraw();
     }
@@ -214,7 +255,7 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("Wyspa Settings")),
+            &HSTRING::from(tr("Ripple Island Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -314,6 +355,8 @@ impl Win {
         let content = c.CreateSpriteVisual()?;
         root.Children()?.InsertAtTop(&content)?;
         let surface = dev.create_surface(1.0, 1.0)?;
+        let mut view = View { pages: shown_pages(), page: 0, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr: Pointer::default(), size: (0.0, 0.0), flip: None };
+        view.set_cfg(read_config());
         Ok(Win {
             hwnd,
             dev,
@@ -321,7 +364,7 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: shown_pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
+            view,
             hits: Vec::new(),
             finger: None,
             tracking: false,
@@ -342,7 +385,7 @@ impl Win {
             }
             WM_ACTIVATE => {
                 // Pick up edits made in the file or the island meanwhile.
-                self.view.cfg = read_config();
+                self.view.set_cfg(read_config());
                 self.redraw();
                 return None;
             }
@@ -352,12 +395,15 @@ impl Win {
                 self.finger = None;
                 self.view.ptr = Pointer { at: Some(at), down: true };
                 // A finger may be scrolling: its tap counts when it lifts.
-                if touch::from_finger() && !matches!(self.hit_at(at), Some(Hit::Slider(..))) {
+                if touch::from_finger() && !matches!(self.hit_at(at), Some(Hit::Slider(..) | Hit::Grip(_))) {
                     self.finger = Some((at, at.1, false));
                     unsafe {
                         SetCapture(self.hwnd);
                     }
                     self.redraw();
+                } else if let Some(Hit::Panel(name, false)) = self.hit_at(at) {
+                    // It flips when let go, unless it is dragged first.
+                    self.press_tab(name, at, true);
                 } else {
                     self.on_down(at);
                 }
@@ -394,7 +440,10 @@ impl Win {
                 if self.view.drag.is_some() {
                     self.on_drag_end();
                 }
+                self.drop_tab(false);
             }
+            WM_MOUSEMOVE if self.view.tab_drag.is_some() => self.on_tab_drag(self.dip(lparam)),
+            WM_LBUTTONUP if self.view.tab_drag.is_some() => self.drop_tab(true),
             WM_MOUSEMOVE if self.view.drag.is_some() => self.on_drag(self.dip(lparam).0),
             WM_LBUTTONUP if self.view.drag.is_some() => self.on_drag_end(),
             WM_MOUSEMOVE => self.on_hover(self.dip(lparam), wparam.0 & MK_LBUTTON != 0),
@@ -404,11 +453,22 @@ impl Win {
                     self.redraw();
                 }
             }
+            WM_SETCURSOR => {
+                let s = self.scale;
+                return cursor::answer(self.hwnd, lparam, |x, y| Cursor::over(self.hit_at((x as f32 / s, y as f32 / s)).is_some()));
+            }
             WM_MOUSELEAVE => self.on_leave(),
             WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32;
                 self.view.scroll -= delta / 120.0 * WHEEL_STEP;
+                // A dragged tab stays under the pointer.
+                self.view.move_tab();
                 self.redraw();
+            }
+            WM_TIMER if wparam.0 == TIMER_TAB => {
+                if self.view.scroll_for_tab() {
+                    self.redraw();
+                }
             }
             WM_TIMER if wparam.0 == TIMER_APPS => {
                 if !apps::looking() {
@@ -417,6 +477,15 @@ impl Win {
                     }
                 }
                 self.redraw();
+            }
+            WM_TIMER if wparam.0 == TIMER_ASKED => {
+                self.view.confirm.look();
+                if !self.view.confirm.asking() {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd), TIMER_ASKED);
+                    }
+                    self.redraw();
+                }
             }
             WM_TIMER if wparam.0 == TIMER_SLIDE => {
                 let done = self.view.flip.is_none_or(|(.., at)| at.elapsed() >= Duration::from_millis(widgets::SWITCH_MS));
@@ -541,6 +610,15 @@ impl Win {
         let Some(hit) = self.hit_at((x, y)) else {
             return;
         };
+        if !hit.removes() {
+            self.view.confirm.forget();
+        } else if !self.view.confirm.click(hit.clone()) {
+            unsafe {
+                SetTimer(Some(self.hwnd), TIMER_ASKED, ASKING_MS, None);
+            }
+            self.redraw();
+            return;
+        }
         match hit {
             Hit::Nav(i) => {
                 self.view.page = i;
@@ -559,15 +637,14 @@ impl Win {
                 self.write(t, k, &on.to_string());
             }
             Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
-            Hit::Panel(name, on) => {
-                let list = toggle_panel(&self.view.cfg.panels, name, on);
-                if list.is_empty() {
-                    // At least one tab stays.
-                    self.redraw();
-                    return;
-                }
-                self.start_slide("panels", name, on);
-                self.write_all("", &[("panels", &toml_array(&list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
+            Hit::Tempo(i) => {
+                let keys = tempo_keys(i);
+                self.write_all("island", &keys.each_ref().map(|(k, v)| (*k, v.as_str())));
+            }
+            Hit::Panel(name, on) => self.flip_tab(name, on),
+            Hit::Grip(name) => {
+                self.press_tab(name, (x, y), false);
+                return;
             }
             Hit::Theme(name) => self.write("", "theme", &toml_string(&name)),
             Hit::Language(code) => self.write("general", "language", &toml_string(code)),
@@ -582,7 +659,7 @@ impl Win {
             Hit::OpenData => shell_open(&config::data_dir().to_string_lossy()),
             Hit::OpenConfig => shell_open(&config::config_path().to_string_lossy()),
             Hit::Project => shell_open(crate::update::PAGE),
-            Hit::Support => shell_open(crate::update::SPONSOR),
+            Hit::Web(page) => shell_open(page),
             Hit::CheckUpdate => crate::update::check_now(),
             Hit::InstallUpdate => crate::update::ask_install(),
             Hit::Slider(i, track) => {
@@ -595,6 +672,75 @@ impl Win {
             }
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
+        }
+        self.redraw();
+    }
+
+    /// Switches a tab on or off.
+    fn flip_tab(&mut self, name: &'static str, on: bool) {
+        let list = toggle_panel(&self.view.cfg.panels, name, on);
+        // At least one tab stays.
+        if !list.is_empty() {
+            self.start_slide("panels", name, on);
+            self.write_tabs(&list);
+        }
+    }
+
+    /// Saves which tabs are on, in their order: the island follows.
+    fn write_tabs(&mut self, list: &[String]) {
+        self.write_all("", &[("panels", &toml_array(list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
+    }
+
+    /// Takes hold of a tab that is on.
+    fn press_tab(&mut self, name: &'static str, at: (f32, f32), flips: bool) {
+        let Some(r) = self.hits.iter().find_map(|(r, h)| matches!(h, Hit::Panel(n, _) if *n == name).then_some(*r)) else { return };
+        unsafe {
+            SetCapture(self.hwnd);
+        }
+        self.view.tab_drag = Some(TabDrag { name, start: at, y: at.1, grab: at.1 - r.y, moved: false, flips });
+        self.redraw();
+    }
+
+    fn on_tab_drag(&mut self, (x, y): (f32, f32)) {
+        let Some(d) = self.view.tab_drag.as_mut() else { return };
+        d.y = y;
+        if !d.moved {
+            // A shaky click is still a click.
+            if (x - d.start.0).hypot(y - d.start.1) < TAB_SLACK {
+                return;
+            }
+            d.moved = true;
+            // Nothing lights up under it on its way.
+            self.view.ptr = Pointer::default();
+            unsafe {
+                SetTimer(Some(self.hwnd), TIMER_TAB, TAB_FRAME_MS, None);
+            }
+        }
+        self.view.move_tab();
+        self.redraw();
+    }
+
+    /// Lets go of a tab: saves the new order, or flips it when it was only
+    /// pressed and the button came `up`.
+    fn drop_tab(&mut self, up: bool) {
+        // Taken before letting go, which runs WM_CAPTURECHANGED at once.
+        let Some(d) = self.view.tab_drag.take() else { return };
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd), TIMER_TAB);
+            if up {
+                let _ = ReleaseCapture();
+            }
+        }
+        self.view.ptr.down = false;
+        if d.moved {
+            let list = self.view.cfg.panels.clone();
+            self.write_tabs(&list);
+        } else if up && d.flips {
+            self.flip_tab(d.name, false);
+        }
+        if touch::from_finger() {
+            // A finger leaves nothing under it to light up.
+            self.view.ptr = Pointer::default();
         }
         self.redraw();
     }
@@ -628,6 +774,26 @@ impl Win {
                 }
             }
             AppsHit::Player(id) => self.write("music", "player", &toml_string(&id)),
+            AppsHit::Site(host, on) => {
+                let off = sites::off_after(&cfg.music, host, on);
+                self.write("music", "sites_off", &toml_array(&off));
+            }
+            AppsHit::RemoveSite(i) => {
+                let list: Vec<String> = cfg.music.sites.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s.clone()).collect();
+                self.write("music", "sites", &toml_array(&list));
+            }
+            AppsHit::PasteSite => {
+                // Only on a press: the clipboard is read once and not kept.
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                self.view.apps_said = None;
+                match sites::paste(&self.view.cfg.music, &text) {
+                    Paste::Own(list) => self.write("music", "sites", &toml_array(&list)),
+                    Paste::On(off) => self.write("music", "sites_off", &toml_array(&off)),
+                    Paste::There => self.view.apps_said = Some(k!("It is on the list already.")),
+                    Paste::Full => self.view.apps_said = Some(k!("The list is full: take one off first.")),
+                    Paste::NotALink => self.view.apps_said = Some(k!("The clipboard has no website link.")),
+                }
+            }
         }
     }
 
@@ -678,7 +844,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Wyspa Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("Ripple Island Settings")));
         }
     }
 
@@ -689,7 +855,7 @@ impl Win {
                 if crate::i18n::apply(&c.general.language) {
                     self.retitle();
                 }
-                self.view.cfg = c;
+                self.view.set_cfg(c);
             }
             Err(e) => log::debug(&format!("settings: {e}")),
         }
@@ -697,32 +863,82 @@ impl Win {
 }
 
 impl View {
+    /// Shows these settings, with the tabs listed as they have them.
+    fn set_cfg(&mut self, cfg: Config) {
+        self.cfg = cfg;
+        self.arrange();
+    }
+
+    fn arrange(&mut self) {
+        for page in &mut self.pages {
+            arrange_tabs(&mut page.rows, &self.cfg.panels);
+        }
+    }
+
+    /// The tabs that are on, as rows of the page (they are its first).
+    fn tabs_on(&self) -> usize {
+        self.pages[self.page].rows.iter().take_while(|r| matches!(r.control, Control::Panel(n) if panel_on(&self.cfg.panels, n))).count()
+    }
+
+    /// The top of the dragged tab's row, from the top of the page's first
+    /// card, kept within its list.
+    fn dragged_top(&self, d: &TabDrag, heights: &[f32], h: f32) -> f32 {
+        let end: f32 = heights.iter().sum();
+        (d.y - d.grab - (TOP - self.scroll + HEADING_H)).clamp(0.0, (end - h).max(0.0))
+    }
+
+    /// Puts the dragged tab where the pointer has it.
+    fn move_tab(&mut self) {
+        let Some(d) = self.tab_drag.filter(|d| d.moved) else { return };
+        self.clamp_scroll();
+        let rows = &self.pages[self.page].rows[..self.tabs_on()];
+        let Some(from) = rows.iter().position(|r| matches!(r.control, Control::Panel(n) if n == d.name)) else { return };
+        let heights: Vec<f32> = rows.iter().map(|r| self.row_height(r)).collect();
+        let to = dragged_to(&heights, from, self.dragged_top(&d, &heights, heights[from]));
+        if to == from {
+            return;
+        }
+        let mut shown = crate::panels::panel_order(&self.cfg.panels);
+        let id = shown.remove(from);
+        shown.insert(to, id);
+        self.cfg.panels = crate::panels::reordered(&self.cfg.panels, &shown);
+        self.arrange();
+    }
+
+    /// Scrolls the list of tabs along while one is dragged near the edge of
+    /// what shows of it; whether it moved.
+    fn scroll_for_tab(&mut self) -> bool {
+        let Some(d) = self.tab_drag.filter(|d| d.moved) else { return false };
+        let list: f32 = HEADING_H + self.pages[self.page].rows[..self.tabs_on()].iter().map(|r| self.row_height(r)).sum::<f32>();
+        let was = self.scroll;
+        if d.y < TOP + TAB_EDGE {
+            self.scroll -= TAB_SCROLL;
+        } else if d.y > self.size.1 - TAB_EDGE {
+            // No further than the end of the list.
+            self.scroll = (self.scroll + TAB_SCROLL).min((list + BOTTOM_ROOM - (self.size.1 - TOP)).max(was));
+        }
+        self.clamp_scroll();
+        self.move_tab();
+        self.scroll != was
+    }
+
     /// The whole window; `backdrop` when Windows paints no glass behind it.
     fn draw(&self, p: &mut Painter, backdrop: bool, hits: &mut Vec<(RectF, Hit)>) {
         let (w, h) = self.size;
         if backdrop {
             p.round_rect(RectF { x: 0.0, y: 0.0, w, h }, 0.0, SOLID);
         }
-        self.draw_sidebar(p, h, hits);
+        self.draw_sidebar(p, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
     }
 
-    fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_sidebar(&self, p: &mut Painter, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
         for (i, page) in self.pages.iter().enumerate() {
             let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
             self.draw_nav(p, r, page, i == self.page);
             hits.push((r, Hit::Nav(i)));
         }
-        if let Some(r) = support_spot(h, self.pages.len()) {
-            self.draw_support(p, r);
-            hits.push((r, Hit::Support));
-        }
-    }
-
-    /// The sidebar's Support link: a heart and its words, lit on hover.
-    fn draw_support(&self, p: &mut Painter, r: RectF) {
-        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPerch"));
     }
 
     /// One page in the sidebar: its icon in its colour and its name, on a
@@ -746,9 +962,9 @@ impl View {
         if page.rows.iter().any(|r| matches!(r.control, Control::Themes)) { PREVIEW_H + CARD_GAP } else { 0.0 }
     }
 
-    /// How tall each row of the page is.
+    /// How tall each row of the page is, with the heading over it.
     fn row_heights(&self) -> Vec<f32> {
-        self.pages[self.page].rows.iter().map(|r| self.row_height(r)).collect()
+        self.pages[self.page].rows.iter().map(|r| heading_h(r) + self.row_height(r)).collect()
     }
 
     /// Keeps the page's scroll within its content.
@@ -779,6 +995,8 @@ impl View {
         let groups = cards(&page.rows);
         let (ys, _) = stack(&heights, &groups);
         let shows = |r: RectF| r.y + r.h > view.y && r.y < view.y + view.h;
+        let dragged = self.tab_drag.filter(|d| d.moved);
+        let mut lifted = None;
         for g in groups {
             let last = g.end - 1;
             for i in g.clone() {
@@ -786,14 +1004,34 @@ impl View {
                 if !shows(r) {
                     continue;
                 }
+                let row = &page.rows[i];
+                let head = heading_h(row);
+                if let Some((title, hint)) = row.heading {
+                    draw_heading(p, r, title, hint);
+                }
+                let r = RectF { y: r.y + head, h: r.h - head, ..r };
                 // Each setting on a card of its own, a little apart.
                 let c = row_card(r, i == g.start, i == last);
+                if matches!((&row.control, &dragged), (Control::Panel(n), Some(d)) if *n == d.name) {
+                    // Its place, while the tab itself is under the pointer.
+                    p.round_rect(c, R_CARD, faint(0x06));
+                    lifted = Some((i, r.h));
+                    continue;
+                }
                 widgets::card(p, c);
                 if page.rows[i].control.flips() {
                     widgets::card_lit(p, c, self.ptr.look(r));
                 }
                 self.draw_row(p, r, i, &page.rows[i], hits);
             }
+        }
+        if let (Some(d), Some((i, h))) = (dragged, lifted) {
+            let on: Vec<f32> = page.rows[..self.tabs_on()].iter().map(|r| self.row_height(r)).collect();
+            let r = RectF { x, y: y + HEADING_H + self.dragged_top(&d, &on, h), w, h };
+            let c = row_card(r, false, false);
+            p.round_rect(c, R_CARD, LIFTED);
+            p.round_rect_stroke(c, R_CARD, 1.5, p.theme.accent);
+            self.draw_row(p, r, i, &page.rows[i], hits);
         }
         p.pop_clip();
         hits.retain(|(r, h)| matches!(h, Hit::Nav(_)) || shows(*r));
@@ -826,6 +1064,7 @@ impl View {
                 widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
             }
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
+            Control::Tempo => widgets::segments_width(p, &TEMPOS.map(|t| tr(t.0))),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
             _ => 0.0,
         }
@@ -858,10 +1097,15 @@ impl View {
                 hits.push((r, Hit::Toggle(table, key, !on)));
             }
             Control::Panel(name) => {
-                let on = self.cfg.panels.iter().any(|p| p == name);
+                let on = panel_on(&self.cfg.panels, name);
                 widgets::switch_at(p, right, cy, self.slid("panels", name, on), look);
                 widgets::switch_words(p, right, cy, tr(if on { "On" } else { "Off" }));
                 hits.push((r, Hit::Panel(name, !on)));
+                if on {
+                    let grip = RectF { w: INSET + GRIP_W, ..r };
+                    p.icon('\u{E76F}', RectF { x: r.x + INSET, w: GRIP_ICON, ..r }, GRIP_ICON, faint(if self.ptr.look(grip) == Look::Idle { 0x80 } else { 0xE0 }));
+                    hits.push((grip, Hit::Grip(name)));
+                }
             }
             Control::Choice { table, key, options, get } => {
                 let names = labels(options);
@@ -870,6 +1114,12 @@ impl View {
                 let x = right - widgets::segments_width(p, &names);
                 let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
+            }
+            Control::Tempo => {
+                let names = TEMPOS.map(|t| tr(t.0));
+                let x = right - widgets::segments_width(p, &names);
+                let segs = widgets::segments(p, &self.ptr, x, cy, &names, tempo_of(&self.cfg));
+                hits.extend(segs.into_iter().enumerate().map(|(i, s)| (s, Hit::Tempo(i))));
             }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::Themes => self.draw_themes(p, r, hits),
@@ -883,17 +1133,26 @@ impl View {
             }
             Control::DataFolder => draw_data(p, &self.ptr, r, hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
+            Control::Support => draw_support(p, &self.ptr, r, crate::update::SUPPORT, hits),
             Control::Language => self.draw_languages(p, r, hits),
             Control::Calendars => {
                 let mut cal = Vec::new();
-                calendars::draw(p, &self.ptr, r, self.provider, &mut cal);
+                let asked = (0..crate::calendar::feeds::feeds().len()).find(|i| self.confirm.asks(&Hit::Cal(CalHit::Remove(*i))));
+                calendars::draw(p, &self.ptr, r, self.provider, asked, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player => {
+            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites => {
                 let mut got = Vec::new();
                 match row.control {
-                    Control::AiAssistants => apps::draw_assistants(p, &self.ptr, r, &self.cfg, &mut got),
+                    Control::AiAssistants => {
+                        let asked = (0..self.cfg.ai.apps.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::Remove(*i))));
+                        apps::draw_assistants(p, &self.ptr, r, &self.cfg, asked, &mut got);
+                    }
                     Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
+                    Control::Sites => {
+                        let asked = (0..self.cfg.music.sites.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveSite(*i))));
+                        apps::draw_sites(p, &self.ptr, r, &self.cfg, asked, self.apps_said.map(tr), &mut got);
+                    }
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
@@ -904,14 +1163,17 @@ impl View {
     /// The row's name, and what it does under it; a block's sit at its top.
     fn draw_label(&self, p: &mut Painter, r: RectF, row: &Row) {
         let room = self.control_w(p, row);
-        let w = r.w - 2.0 * INSET - if room > 0.0 { room + 16.0 } else { 0.0 };
+        // A tab that can be dragged has its grip first.
+        let grip = if matches!(row.control, Control::Panel(n) if panel_on(&self.cfg.panels, n)) { GRIP_W } else { 0.0 };
+        let x = r.x + INSET + grip;
+        let w = r.w - 2.0 * INSET - grip - if room > 0.0 { room + 16.0 } else { 0.0 };
         let has_desc = !row.desc.is_empty();
         let top = if row.control.is_block() || has_desc { r.y + 12.0 } else { r.y + (r.h - 20.0) / 2.0 };
         let label = TextStyle { size: 14.0, color: WHITE, ..TextStyle::default() };
-        p.text(tr(row.label), RectF { x: r.x + INSET, y: top, w, h: 20.0 }, &label);
+        p.text(tr(row.label), RectF { x, y: top, w, h: 20.0 }, &label);
         if has_desc {
             let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
-            p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
+            p.text(tr(row.desc), RectF { x, y: top + 21.0, w, h: 18.0 }, &d);
         }
     }
 
@@ -986,12 +1248,19 @@ impl View {
         let st = TextStyle { size: 12.0, color: WHITE, ..TextStyle::default() };
         let mut x = r.x + INSET;
         for app in list {
-            let w = p.text_width(app, &st).ceil() + 40.0;
+            let w = p.text_width(app, &st).ceil().max(p.text_width(tr("Remove?"), &TextStyle { weight: 600, ..st }).ceil()) + 40.0;
             let chip = RectF { x, y, w, h: 28.0 };
+            let x_btn = RectF { x: chip.x + chip.w - 26.0, w: 24.0, ..chip };
+            if self.confirm.asks(&off(app.clone())) {
+                widgets::asked_chip(p, chip, 12.0);
+                widgets::cross(p, &self.ptr, x_btn, 9.0);
+                hits.push((chip, off(app.clone())));
+                x += w + 8.0;
+                continue;
+            }
             p.round_rect(chip, R_CONTROL, faint(0x14));
             p.round_rect_stroke(chip, R_CONTROL, 1.0, faint(0x14));
             p.text(app, RectF { x: chip.x + 12.0, w: chip.w - 34.0, ..chip }, &st);
-            let x_btn = RectF { x: chip.x + chip.w - 26.0, w: 24.0, ..chip };
             widgets::cross(p, &self.ptr, x_btn, 9.0);
             hits.push((x_btn, off(app.clone())));
             x += w + 8.0;
@@ -1007,14 +1276,6 @@ impl View {
 }
 
 /// A tiny island as the logo, the app's name and "Settings".
-/// Where the Support link sits: at the sidebar's foot, when that is
-/// clear of the pages above it; otherwise only the About card has it.
-fn support_spot(h: f32, pages: usize) -> Option<RectF> {
-    let y = h - SUPPORT_FOOT - NAV_H;
-    let below_pages = NAV_TOP + pages as f32 * NAV_STEP;
-    (y >= below_pages).then_some(RectF { x: NAV_X, y, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H })
-}
-
 /// A sidebar line, as Windows' navigation draws it: lit under the pointer;
 /// when chosen, on a lighter layer with a short accent bar at its start.
 fn nav_item(p: &mut Painter, r: RectF, look: Look, on: bool, colour: Rgba, glyph: char, name: &str) {
@@ -1042,7 +1303,7 @@ fn draw_brand(p: &mut Painter) {
     p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
     p.circle(41.0, 37.0, 2.0, accent);
     let title = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text("Wyspa", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
+    p.text("Ripple Island", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
 }
@@ -1064,6 +1325,30 @@ fn row_card(r: RectF, first: bool, last: bool) -> RectF {
     let bottom = if last { 0.0 } else { ROW_GAP / 2.0 };
     RectF { y: r.y + top, h: r.h - top - bottom, ..r }
 }
+
+/// The words over a card, with the gap down to it.
+const HEADING_H: f32 = 32.0;
+
+fn heading_h(r: &Row) -> f32 {
+    if r.heading.is_some() { HEADING_H } else { 0.0 }
+}
+
+/// A list's title at the top of `r`, and a line about it beside it.
+fn draw_heading(p: &mut Painter, r: RectF, title: &str, hint: &str) {
+    let st = TextStyle { size: 14.0, weight: 600, color: WHITE, ..TextStyle::default() };
+    p.text(tr(title), RectF { h: 20.0, ..r }, &st);
+    if !hint.is_empty() {
+        let x = p.text_width(tr(title), &st).ceil() + 12.0;
+        let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
+        p.text(tr(hint), RectF { x: r.x + x, w: r.w - x, h: 21.0, ..r }, &sub);
+    }
+}
+
+/// The grip of a tab that can be dragged, and the room it takes from the words.
+const GRIP_ICON: f32 = 14.0;
+const GRIP_W: f32 = 28.0;
+/// The card of a dragged tab: nothing shows through it.
+const LIFTED: Rgba = Rgba(0x34, 0x34, 0x34, 0xFF);
 
 /// A row: without a description, and with one.
 const ROW_H: f32 = 50.0;
@@ -1106,9 +1391,11 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
+        Control::Sites => apps::sites_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
+        Control::Support => support_height(w),
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1166,6 +1453,33 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     }
 }
 
+/// From this width on both authors fit beside each other; below, the second is this much lower. Who helped comes under them.
+const SUPPORT_BESIDE: f32 = 520.0;
+const SUPPORT_STEP: f32 = 72.0;
+
+fn support_height(w: f32) -> f32 {
+    112.0 + SUPPORT_STEP * if w < SUPPORT_BESIDE { 2.0 } else { 1.0 }
+}
+
+/// This program and its author's support page (when there is one), and beside it whose code it is built on, with theirs.
+fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static str>, hits: &mut Vec<(RectF, Hit)>) {
+    let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
+    let beside = r.w >= SUPPORT_BESIDE;
+    let w = if beside { (r.w - 3.0 * INSET) / 2.0 } else { r.w - 2.0 * INSET };
+    let (x, y) = if beside { (r.x + 2.0 * INSET + w, r.y) } else { (r.x + INSET, r.y + SUPPORT_STEP) };
+    p.text(&format!("Ripple Island {} · DrQwerciaks", env!("CARGO_PKG_VERSION")), RectF { x: r.x + INSET, y: r.y + 40.0, w, h: 18.0 }, &st);
+    let own = (tr("Project page"), Hit::Project);
+    match mine {
+        Some(page) => draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(tr("Support me"), Hit::Web(page)), own], hits),
+        None => draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [own], hits),
+    }
+    p.text(&trf("Built on the code of {}", &[&"PixelPerch (MIT)"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
+    draw_buttons(p, ptr, x, y + 68.0, [(trf("Support {}", &[&"Rover1218"]).as_str(), Hit::Web(crate::update::SUPPORT_FIRST))], hits);
+    let (x, y) = (r.x + INSET, r.y + support_height(r.w) - 112.0);
+    p.text(&trf("Ideas and testing: {}", &[&"IAmSympathy"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
+    draw_buttons(p, ptr, x, y + 68.0, [("GitHub", Hit::Web(crate::update::HELPER))], hits);
+}
+
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
     let (words, label, hit) = update_words(status);
     let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
@@ -1175,7 +1489,7 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
         None => version,
     };
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
-    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
+    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project)], hits);
 }
 
 /// What a theme card says: the built-in ones in the current language,
@@ -1251,7 +1565,8 @@ mod tests {
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, tab_drag: None, provider: 0, apps_said: None, confirm: Confirm::default(), ptr, size: (W, H), flip: None };
+        v.arrange();
         v.clamp_scroll();
         v
     }
@@ -1260,15 +1575,6 @@ mod tests {
         let mut hits = Vec::new();
         crate::ui::painter::shot::take(name, W as u32, H as u32, |p| v.draw(p, true, &mut hits));
         hits
-    }
-
-    #[test]
-    fn support_sits_at_the_sidebar_foot_only_when_it_fits_under_the_pages() {
-        let n = pages().len();
-        let r = support_spot(H, n).expect("room at the first size");
-        assert!(r.y >= NAV_TOP + n as f32 * NAV_STEP, "under the last page");
-        assert!(r.y + r.h <= H, "inside the window");
-        assert_eq!(support_spot(NAV_TOP + n as f32 * NAV_STEP, n), None, "no room, no link");
     }
 
     #[test]
@@ -1300,6 +1606,69 @@ mod tests {
         assert!(r.w > W - SIDEBAR_W - 2.0 * PAD - 1.0 && r.h >= ROW_H, "{r:?}");
     }
 
+    /// The Tabs page with these on.
+    fn tabs_view(panels: &[&str]) -> View {
+        let mut v = view("Tabs", Pointer::default());
+        v.set_cfg(Config { panels: panels.iter().map(|p| p.to_string()).collect(), ..Config::default() });
+        v
+    }
+
+    /// Takes hold of `name` in the middle of its row and moves the pointer to `y`.
+    fn drag_to(v: &mut View, name: &'static str, y: f32) {
+        let hits = drawn("settings-any", v);
+        let (r, _) = hits.iter().find(|(_, h)| matches!(h, Hit::Panel(n, false) if *n == name)).expect("its row");
+        let at = r.y + r.h / 2.0;
+        v.tab_drag = Some(TabDrag { name, start: (r.x + 40.0, at), y, grab: at - r.y, moved: true, flips: true });
+        v.move_tab();
+    }
+
+    #[test]
+    fn a_dragged_tab_changes_the_order_of_those_that_are_on() {
+        let mut v = tabs_view(&["music", "files", "nonsense", "notes", "controls"]);
+        drag_to(&mut v, "music", TOP + HEADING_H + 1.5 * ROW_H + 10.0);
+        assert_eq!(v.cfg.panels, ["files", "music", "nonsense", "notes", "controls"]);
+        v.tab_drag = None;
+        drag_to(&mut v, "controls", 0.0);
+        assert_eq!(v.cfg.panels, ["controls", "files", "nonsense", "music", "notes"], "stops at the top");
+        v.tab_drag = None;
+        drag_to(&mut v, "controls", H);
+        assert_eq!(v.cfg.panels, ["files", "music", "nonsense", "notes", "controls"], "not among those that are off");
+    }
+
+    #[test]
+    fn a_long_list_scrolls_along_with_the_dragged_tab() {
+        let mut v = tabs_view(&config::PANELS);
+        drag_to(&mut v, "music", H - 5.0);
+        for _ in 0..500 {
+            v.scroll_for_tab();
+        }
+        assert_eq!(v.cfg.panels.last().map(String::as_str), Some("music"), "reached the end");
+        v.tab_drag.as_mut().expect("held").y = TOP;
+        for _ in 0..500 {
+            v.scroll_for_tab();
+        }
+        assert_eq!((v.scroll, v.cfg.panels[0].as_str()), (0.0, "music"), "and back");
+    }
+
+    #[test]
+    fn only_tabs_that_are_on_have_a_grip() {
+        let v = tabs_view(&["music", "files"]);
+        let hits = drawn("settings-any", &v);
+        let grips: Vec<&str> = hits.iter().filter_map(|(_, h)| if let Hit::Grip(n) = h { Some(*n) } else { None }).collect();
+        assert_eq!(grips, ["music", "files"]);
+        assert!(hits.iter().any(|(_, h)| matches!(h, Hit::Panel(_, true))), "the others are below");
+    }
+
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_settings_tab_lists() {
+        let on = ["music", "files", "shelf", "clipboard", "calendar"];
+        drawn("settings-tab-lists", &tabs_view(&on));
+        let mut v = tabs_view(&on);
+        drag_to(&mut v, "files", TOP + HEADING_H + 3.1 * ROW_H);
+        drawn("settings-tab-drag", &v);
+    }
+
     /// Run with NP_SHOTS set to look at them.
     /// Long and non-Latin text in the Settings window. Run alone with NP_SHOTS
     /// set: it changes the app's language while it draws.
@@ -1312,6 +1681,20 @@ mod tests {
             drawn(&format!("settings-taskbar-{name}"), &view("Taskbar", Pointer::default()));
         }
         set(Lang::En);
+    }
+
+    #[test]
+    fn the_support_card_has_a_button_for_us_only_when_there_is_a_page() {
+        for (w, mine, count) in [(700.0, None, 3), (700.0, Some("https://example.com"), 4), (400.0, Some("https://example.com"), 4)] {
+            let mut hits = Vec::new();
+            let r = RectF { x: 0.0, y: 0.0, w, h: support_height(w) };
+            crate::ui::painter::shot::take(&format!("support-{w}-{count}"), 700, 260, |p| draw_support(p, &Pointer::default(), r, mine, &mut hits));
+            assert_eq!(hits.len(), count);
+            assert!(hits.iter().all(|(b, _)| b.x + b.w <= r.w && b.y + b.h <= r.h));
+            for page in [crate::update::SUPPORT_FIRST, crate::update::HELPER] {
+                assert_eq!(hits.iter().filter(|(_, h)| matches!(h, Hit::Web(p) if *p == page)).count(), 1);
+            }
+        }
     }
 
     #[test]
@@ -1332,7 +1715,7 @@ mod tests {
         v.apps_said = Some("The clipboard has no link or program path.");
         drawn("settings-ai", &v);
         v.scroll = f32::MAX;
-        v.clamp_scroll();
+       v.clamp_scroll();
         drawn("settings-ai-end", &v);
         let mut m = view("Music", Pointer::default());
         m.cfg.music.player = "Spotify.exe".into();

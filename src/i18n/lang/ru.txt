@@ -27,6 +27,8 @@ Alt+Space	Alt+Пробел
 Always	Всегда
 Animation speed	Скорость анимации
 Anime	Аниме
+Another website: copy its link, then press Paste link.	Другой сайт: скопируйте его ссылку и нажмите «Вставить ссылку».
+Answer what is running…	Ответьте запущенной программе…
 App	Приложение
 Appearance	Внешний вид
 Apps listed in the Task Manager tab	Приложения на вкладке «Диспетчер задач»
@@ -46,8 +48,12 @@ Bluetooth is off	Bluetooth выключен
 Bottom	Снизу
 Brightness	Яркость
 Built-in screen	Встроенный экран
+Commands run with your account's rights	Команды выполняются с правами вашей учётной записи
+Couldn't start {}: {}	Не удалось запустить {}: {}
+Ideas and testing: {}	Идеи и тестирование: {}
 Screen {}	Экран {}
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
+Built on the code of {}	Создано на основе кода {}
 Busy	Занят
 CPU	ЦП
 Calendar	Календарь
@@ -56,6 +62,12 @@ Camera	Камера
 Can't be read	Не удается прочитать
 Cancel	Отмена
 Caps Lock	Caps Lock
+Num Lock	Num Lock
+Scroll Lock	Scroll Lock
+Insert	Insert
+Only in a text field	Только в текстовом поле
+Only music	Только музыка
+Only music, or films and videos from any app too	Только музыка или также фильмы и видео из любых приложений
 Cast	Трансляция
 Changing…	Изменение…
 Check for updates	Проверить обновления
@@ -90,12 +102,15 @@ Connected, secured	Подключено, защищено
 Convert	Преобразовать
 Convert files	Преобразовать файлы
 Converted	Преобразовано
+Copied to {}	Скопировано в {}
 Copied, and kept in the Tools tab	Скопировано и сохранено на вкладке «Инструменты»
+Copies and downloads	Копирование и загрузки
 Copy	Копировать
 Copy screenshots	Копировать снимки экрана
 Copy text, links, pictures or files and they show up here	Скопируйте текст, ссылки, изображения или файлы — они появятся здесь
 Copy the ICS link, then press Paste link.	Скопируйте ссылку ICS и нажмите «Вставить ссылку».
 Copy the link, then press Paste link.	Скопируйте ссылку и нажмите «Вставить ссылку».
+Copy to {}	Копировать в {}
 Copy “Secret address in iCal format”, then press Paste link.	Скопируйте «Закрытый адрес в формате iCal» и нажмите «Вставить ссылку».
 Couldn't be opened	Не удалось открыть
 Couldn't keep a copy of your own wallpaper, so nothing was changed	Не удалось сохранить копию ваших обоев, поэтому ничего не изменено
@@ -113,22 +128,29 @@ Data usage	Использование данных
 Date and time	Дата и время
 Default apps	Приложения по умолчанию
 Delete it?	Удалить?
+Remove?	Убрать?
+Skip this app?	Пропускать?
+Smooth	Плавно
 Disconnect	Отключиться
 Display	Дисплей
 Drag all	Перетащить все
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Выделите область или щелкните окно  ·  Enter — весь экран  ·  Esc
+Drag them into the order you want on the island	Перетащите их, чтобы задать порядок на острове
 Drives	Диски
 Drizzle	Морось
 Drop files here	Перетащите файлы сюда
 Drop pictures, videos or documents here	Перетащите сюда изображения, видео или документы
 Duplicate	Повторяющийся
 Empty pill	Пустая капсула
+Enabled	Включённые
 End	Завершить
 Energy saver	Экономия энергии
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter — открыть  ·  Ctrl+Enter — показать папку  ·  Esc — закрыть
 Events from the calendars you use	События из ваших календарей
 Every screen	Все экраны
+Everything	Всё
 Extend	Расширить
+Fast	Быстро
 Fetched from LRCLIB using only the song title and artist	Загружается из LRCLIB только по названию песни и исполнителю
 File shelf	Полка файлов
 Files	Файлы
@@ -142,7 +164,7 @@ Folder with 10,000 items or more	Папка: 10 000 элементов и бол
 Folder with {} items	Папка, элементов: {}
 Follow mouse	Следовать за мышью
 Fonts	Шрифты
-For the weather in the Widgets tab	Для погоды на вкладке «Виджеты»
+For the weather in the Widgets and Clock tabs	Для погоды на вкладках «Виджеты» и «Часы»
 Force end	Завершить принудительно
 Forest	Лес
 Found 1 event in {} ✓	Найдено 1 событие в «{}» ✓
@@ -167,6 +189,8 @@ Hanging joins the top edge like a laptop notch	Подвесной примыка
 Heavy rain	Ливень
 Hidden (password). Click to copy it again.	Скрыто (пароль). Щелкните, чтобы скопировать снова.
 Hidden on screen and encrypted for your Windows account	Скрыто на экране и зашифровано для вашей учетной записи Windows
+Always hide the island	Всегда скрывать остров
+Nothing shows until the pointer rests at the top edge, or a popup comes	Ничего не видно, пока указатель не задержится у верхнего края или не появится всплывающее окно
 Hide in fullscreen	Скрывать в полноэкранном режиме
 Hide the dock	Скрывать док
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Скрывает панель задач Windows. Вернуть: правый щелчок по доку › «Показать панель задач Windows».
@@ -188,6 +212,7 @@ Install and restart	Установить и перезапустить
 Install update	Установить обновление
 Installed apps	Установленные приложения
 Into Word it needs Office or LibreOffice	Для Word нужен Office или LibreOffice
+Into a folder	В папку
 Into another format	В другой формат
 Island	Остров
 Island in the music's colour	Остров в цвет музыки
@@ -243,8 +268,12 @@ More files	Другие файлы
 Mostly clear	Преимущественно ясно
 Mouse	Мышь
 Move	Переместить
+Move to {}	Переместить в {}
+Moved to {}	Перемещено в {}
 Multitasking	Многозадачность
 Music	Музыка
+Music on the closed island	Музыка на закрытом острове
+Music websites	Музыкальные сайты
 Muted	Без звука
 Muted apps	Заглушенные приложения
 NET	СЕТЬ
@@ -310,12 +339,12 @@ On GitHub, every 10 minutes; they are installed when you say so	На GitHub, к�
 On the island, 10 minutes before each one starts	На острове, за 10 минут до начала каждого
 On the left, under “Settings for my calendars”, pick a calendar.	Слева в разделе «Настройки моих календарей» выберите календарь.
 Only icons on the buttons	Только значки на кнопках
-Only read: Wyspa never changes your calendar.	Только чтение: Wyspa никогда не изменяет ваш календарь.
+Only read: Ripple never changes your calendar.	Только чтение: Ripple никогда не изменяет ваш календарь.
 Only that screen's	Только этого экрана
 Open	Открыть
 Open Google Calendar's settings with the button below.	Откройте настройки Google Календаря кнопкой ниже.
 Open Outlook's shared calendar settings with the button below.	Откройте параметры общих календарей Outlook кнопкой ниже.
-Open Wyspa when you sign in	Открывать Wyspa при входе в систему
+Open Ripple when you sign in	Открывать Ripple при входе в систему
 Open Todoist's integration settings with the button below.	Откройте настройки интеграций Todoist кнопкой ниже.
 Open after hovering	Открывать после наведения
 Open config file	Открыть файл конфигурации
@@ -339,12 +368,18 @@ Photos	Фотографии
 Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 Pinned items are always kept	Закрепленные элементы сохраняются всегда
-Wyspa Settings	Параметры Wyspa
-Wyspa's controls on the island, or Windows' quick settings	Элементы управления Wyspa на острове или быстрые параметры Windows
-Wyspa's own dock	Собственный док Wyspa
+Stopped	Остановлено
+Terminal	Терминал
+Terminal shell	Оболочка терминала
+Type a command…	Введите команду…
+What the commands in the Terminal tab run in	В чём выполняются команды вкладки «Терминал»
+Ripple Island Settings	Параметры Ripple Island
+Ripple's controls on the island, or Windows' quick settings	Элементы управления Ripple на острове или быстрые параметры Windows
+Ripple's own dock	Собственный док Ripple
 Popup time	Время показа окон
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
+Preset	Готовый набор
 Press Enter to save	Нажмите Enter, чтобы сохранить
 Preview files with Space	Просмотр файлов клавишей Пробел
 Printers and scanners	Принтеры и сканеры
@@ -369,6 +404,7 @@ Saved as {}	Сохранено как {}
 Saved just now	Сохранено только что
 Saved {} ago	Сохранено {} назад
 Say Yes when Windows asks	Нажмите «Да», когда Windows спросит
+Says when one is done; a click opens the folder	Сообщает о завершении; щелчок открывает папку
 Screen	Экран
 Screen time	Экранное время
 Screens	Экраны
@@ -382,6 +418,7 @@ Search the web for “{}”	Искать «{}» в Интернете
 Second screen only	Только второй экран
 Secured	Защищено
 Set up	Настроить
+Sets the three below at once	Задаёт сразу три параметра ниже
 Setting up	Настройка
 Settings	Параметры
 Settings and clipboard history live here	Здесь хранятся параметры и журнал буфера обмена
@@ -418,6 +455,9 @@ Sticky keys aren't available	Залипание клавиш недоступн�
 Stopped; the rest wasn't converted	Остановлено; остальное не преобразовано
 Storage	Память
 Sunset	Закат
+Support	Поддержка
+Support me	Поддержать меня
+Support {}	Поддержать {}
 Synced lyrics	Синхронизированный текст
 Tabs	Вкладки
 Task Manager	Диспетчер задач
@@ -444,6 +484,7 @@ That time is over	Это время уже прошло
 The dock sits in the middle of this edge	Док располагается посередине этого края
 The last ones show here	Здесь появятся последние снимки экрана
 The link didn't answer: check the internet connection, or copy it again.	Ссылка не отвечает: проверьте подключение к Интернету или скопируйте ее снова.
+The list is full: take one off first.	Список заполнен: сначала уберите что-нибудь.
 The notch already shows the time when nothing is playing	Вырез и так показывает время, когда ничего не играет
 The picture service didn't answer	Сервис изображений не ответил
 The shelf is full	Полка заполнена
@@ -466,6 +507,36 @@ This needs Microsoft Office or LibreOffice	Для этого нужен Microsof
 Thunderstorm	Гроза
 Time's up	Время вышло
 Timer	Таймер
+Alarm	Будильник
+World clock	Мир
+Stopwatch	Секундомер
+Next alarm: {}	Следующий будильник: {}
+No alarms yet	Будильников пока нет
+All alarms are off	Все будильники выключены
+Add alarm	Добавить будильник
+Snoozed until {}	Отложен до {}
+Once	Один раз
+Every day	Каждый день
+Weekdays	По будням
+Weekends	По выходным
+Alarm name	Название будильника
+Save	Сохранить
+Delete	Удалить
+Snooze {} min	Отложить на {} мин
+Stop	Остановить
+Missed alarm	Пропущенный будильник
+Add a city	Добавить город
+{} h ahead	на {} ч впереди
+{} h behind	на {} ч позади
+Same time as here	Время как здесь
+Looking for it…	Поиск…
+Press Enter to look for it	Нажмите Enter, чтобы найти
+The time and temperature in other cities show here	Здесь будут время и температура в других городах
+Lap	Круг
+Reset	Сбросить
+Hours	Часы
+Minutes	Минуты
+Seconds	Секунды
 To drag out again anywhere	Чтобы потом перетащить куда угодно
 To {}  ·  {}%	В {}  ·  {}%
 Today	Сегодня
@@ -497,7 +568,7 @@ Update	Обновить
 Update ready	Обновление готово
 Updates	Обновления
 Updates come from the Microsoft Store	Обновления приходят из Microsoft Store
-Use Wyspa's taskbar	Использовать панель задач Wyspa
+Use Ripple's taskbar	Использовать панель задач Ripple
 VPN	VPN
 Version {}	Версия {}
 Violet	Фиалка
@@ -523,7 +594,7 @@ Widgets	Виджеты
 Windows	Windows
 Windows Security	Безопасность Windows
 Windows Update	Центр обновления Windows
-Windows asks once; Wyspa then restarts	Windows спросит один раз, затем Wyspa перезапустится
+Windows asks once; Ripple then restarts	Windows спросит один раз, затем Ripple перезапустится
 Windows behind don't show through; music colours still do	Окна позади не просвечивают, а цвета музыки — да
 Windows can't read that picture	Windows не удается прочитать это изображение
 Windows couldn't join {}	Windows не удалось подключиться к {}
@@ -544,6 +615,7 @@ Windows' picture support is missing	В Windows нет поддержки изо�
 Windows' search isn't running, so files are left out	Поиск Windows не запущен, поэтому файлы не показываются
 With Auto-hide on	При включенном автоскрытии
 With more than one screen	При нескольких экранах
+With only music, these show from a browser; click to turn one off or on	В режиме «Только музыка» из браузера видны эти; щёлкните, чтобы переключить
 Working on it…	Выполняется…
 Write something down…	Запишите что-нибудь…
 W{}	Нед. {}
@@ -616,6 +688,7 @@ Network on the dock	Сеть в доке
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi или кабель. Щёлкните, чтобы увидеть скорость сети
 Network speed always shown	Всегда показывать скорость сети
 Down and up beside the icon, every second	Загрузка и отдача рядом со значком, каждую секунду
+Downloaded	Загружено
 Sound on the dock	Звук в доке
 Its level; a click opens the volume, the wheel over it turns it	Показывает громкость; щелчок открывает её, колёсико над значком меняет
 Quick settings	Быстрые настройки
@@ -627,6 +700,7 @@ Never	Никогда
 Add a reminder, e.g. Meeting 15:30	Добавьте напоминание, например: Встреча 15:30
 Volume, Wi-Fi and more in one click	Громкость, Wi-Fi и другое в один щелчок
 Desktop PCs only	Только настольные ПК
+Disabled	Отключённые
 Find an app	Найти приложение
 No app matches	Нет подходящих приложений
 Apps not kept	Исключённые приложения
@@ -643,6 +717,7 @@ Automatic	Автоматически
 Click one to show or hide it in the AI tab	Нажмите на ассистента, чтобы показать или скрыть его на вкладке ИИ
 Click to add	Нажмите, чтобы добавить
 It is in the AI tab already.	Этот ассистент уже на вкладке ИИ.
+It is on the list already.	Он уже в списке.
 Looking for apps on this PC…	Поиск приложений на этом ПК…
 No AI apps found on this PC.	ИИ-приложения на этом ПК не найдены.
 Nothing to do	Задач нет
@@ -650,13 +725,13 @@ Or copy a website's link or a program's path, then press Paste link.	Или ск
 Player to follow	Предпочитаемый плеер
 The AI tab is full: hide one to add another.	Вкладка ИИ заполнена. Чтобы добавить ассистента, скройте другого.
 The clipboard has no link or program path.	В буфере обмена нет ссылки или пути к программе.
+The clipboard has no website link.	В буфере обмена нет ссылки на сайт.
 The one playing	Активный плеер
 Website	Сайт
 When several apps have music, the island shows this one	Если музыку воспроизводят несколько приложений, на острове виден выбранный плеер
 Which assistants the AI tab shows	Какие ассистенты показывает вкладка ИИ
 Pop up when Windows' banners are off	Показывать уведомления и без баннеров Windows
 Turn off an app's banners in Windows to see it only here	Отключите баннеры приложения в Windows, чтобы видеть уведомления только на острове
-Support PixelPerch	Поддержать PixelPerch
 Start on the dock	«Пуск» на доке
 Off: the Windows key still opens Start	Выкл.: клавиша Windows по-прежнему открывает «Пуск»
 Todo	Задачи
@@ -664,3 +739,5 @@ Todo	Задачи
 Folders	Папки
 Copying to {}	Копирование в {}
 Moving to {}	Перемещение в {}
+Play a sound	Воспроизводить звук
+Windows' own sound, also with Do not disturb on	Звук Windows, даже при включённом режиме «Не беспокоить»

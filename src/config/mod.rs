@@ -49,6 +49,8 @@ impl<'de> Deserialize<'de> for Rgba {
 pub enum FollowMode {
     #[default]
     Follow,
+    /// Where the pointer is, with a twin on each of the other screens.
+    Every,
     Primary,
     Fixed,
 }
@@ -142,6 +144,8 @@ pub struct IslandCfg {
     /// How long the pointer must rest on the closed island before it opens.
     pub hover_delay_ms: u32,
     pub hide_in_fullscreen: bool,
+    /// The closed island isn't shown at all: only the open one and popups are.
+    pub always_hide: bool,
     pub dodge: Dodge,
     pub idle: Idle,
     pub slim_w: f32,
@@ -154,9 +158,19 @@ pub struct IslandCfg {
     /// While music plays, the closed island is wider and shows the song's
     /// title and artist between the cover and the bars (#47).
     pub music_title: bool,
+    /// How fast it opens and closes.
+    pub speed: BarSpeed,
     /// Windows keeps a strip at the top free for the island, so maximised
     /// and snapped windows stop below it (#28).
     pub reserve: bool,
+}
+
+impl IslandCfg {
+    /// Whether Windows keeps room for the closed island: not for one that
+    /// isn't there.
+    pub fn keeps_room(&self) -> bool {
+        self.reserve && !self.always_hide
+    }
 }
 
 impl Default for IslandCfg {
@@ -173,14 +187,27 @@ impl Default for IslandCfg {
             collapse_delay_ms: 350,
             hover_delay_ms: 250,
             hide_in_fullscreen: true,
+            always_hide: false,
             dodge: Dodge::Slim,
             idle: Idle::Clock,
             slim_w: 120.0,
             slim_h: 6.0,
             solid: false,
             music_line: false,
-            music_title: false,
+            music_title: true,
+            speed: BarSpeed::Normal,
             reserve: false,
+        }
+    }
+}
+
+impl IslandCfg {
+    /// How long it takes to open and close next to the usual. Its springs are
+    /// slower than the dock's, so quick takes more off: about as in 0.1.0.
+    pub fn pace(&self) -> f32 {
+        match self.speed {
+            BarSpeed::Quick => 0.25,
+            s => s.pace(),
         }
     }
 }
@@ -215,15 +242,15 @@ impl Default for Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 16] = [
-    "music", "files", "search", "ai", "calendar", "todo", "notes", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 18] = [
+    "music", "files", "search", "ai", "calendar", "todo", "notes", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
 ];
 
 /// Which tabs there were when `panels` was written.
-pub const PANELS_VERSION: u32 = 3;
+pub const PANELS_VERSION: u32 = 4;
 
 /// Tabs that came later, and with which version.
-const LATER_PANELS: [(&str, u32); 5] = [("notes", 1), ("shelf", 1), ("screentime", 1), ("todo", 2), ("files", 3)];
+const LATER_PANELS: [(&str, u32); 6] = [("notes", 1), ("shelf", 1), ("screentime", 1), ("todo", 2), ("files", 3), ("clock", 4)];
 
 /// `list` with the tab `name` after the one it usually comes after (or the
 /// next one before that which is there).
@@ -303,31 +330,71 @@ pub struct PopupsCfg {
     pub volume: bool,
     pub mic: bool,
     pub caps_lock: bool,
+    pub num_lock: bool,
+    pub scroll_lock: bool,
+    /// Only while a text field has the focus.
+    pub insert: bool,
     pub brightness: bool,
     pub bluetooth: bool,
     pub notifications: bool,
+    /// A copy or a download that took a while is done.
+    pub done: bool,
     pub duration_ms: u32,
 }
 
 impl Default for PopupsCfg {
     fn default() -> Self {
-        Self { volume: true, mic: true, caps_lock: true, brightness: true, bluetooth: true, notifications: true, duration_ms: 1500 }
+        Self {
+            volume: true,
+            mic: true,
+            caps_lock: true,
+            num_lock: true,
+            scroll_lock: true,
+            insert: true,
+            brightness: true,
+            bluetooth: true,
+            notifications: true,
+            done: true,
+            duration_ms: 1500,
+        }
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
     pub lyrics: bool,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
+    /// What the closed island shows.
+    pub show: MusicShow,
+    /// The user's own websites whose sound counts as music, as hosts ("radio.example.com").
+    pub sites: Vec<String>,
+    /// The built-in ones (`music::sites::SITES`) that don't, by their hosts.
+    pub sites_off: Vec<String>,
     /// The player the island follows when several have music: its
     /// AppUserModelID as Windows' media controls give it; "" = the one
     /// playing (#27).
     pub player: String,
     /// The buttons under the record show only the app icons, no names.
     pub icons_only: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MusicShow {
+    /// Music players, and in a browser the music websites.
+    #[default]
+    Music,
+    /// Whatever any app plays, films and videos too.
+    All,
+}
+
+impl Default for MusicCfg {
+    fn default() -> Self {
+        Self { lyrics: false, tint: false, show: MusicShow::Music, sites: Vec::new(), sites_off: Vec::new(), player: String::new(), icons_only: false }
+    }
 }
 
 /// The AI tab (#27): which of the well-known assistants it shows, and the
@@ -347,6 +414,14 @@ pub struct AiApp {
     pub name: String,
     /// What opens: `https://…`, a program's path or `shell:AppsFolder\<id>`.
     pub target: String,
+}
+
+/// The Terminal tab.
+#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct TerminalCfg {
+    /// What commands run in.
+    pub shell: crate::terminal::Shell,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -381,19 +456,50 @@ impl Default for ClipboardCfg {
     }
 }
 
+/// How the Notifications tab lists what it holds.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum NotifSort {
+    /// One list, newest first.
+    #[default]
+    Date,
+    /// Under each app's name.
+    App,
+}
+
+impl NotifSort {
+    pub fn name(self) -> &'static str {
+        match self {
+            NotifSort::Date => "date",
+            NotifSort::App => "app",
+        }
+    }
+
+    pub fn other(self) -> Self {
+        match self {
+            NotifSort::Date => NotifSort::App,
+            NotifSort::App => NotifSort::Date,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct NotificationsCfg {
     pub enabled: bool,
+    pub sort: NotifSort,
     pub muted_apps: Vec<String>,
     /// Pops up also for apps whose banners are off in Windows, so they
     /// show only on the island (#24).
     pub without_banners: bool,
+    /// Plays Windows' notification sound, which Do not disturb turns off
+    /// along with the banners.
+    pub sound: bool,
 }
 
 impl Default for NotificationsCfg {
     fn default() -> Self {
-        Self { enabled: true, muted_apps: Vec::new(), without_banners: false }
+        Self { enabled: true, sort: NotifSort::Date, muted_apps: Vec::new(), without_banners: false, sound: false }
     }
 }
 
@@ -489,7 +595,8 @@ pub enum StartLogo {
     Windows,
 }
 
-/// How fast the dock moves: its springs, fades and growing icons.
+/// How fast the dock moves (its springs, fades and growing icons), or the
+/// island opens and closes.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum BarSpeed {
@@ -793,6 +900,7 @@ pub struct Config {
     pub preview: PreviewCfg,
     pub screenshots: ScreenshotsCfg,
     pub ai: AiCfg,
+    pub terminal: TerminalCfg,
 }
 
 impl Default for Config {
@@ -817,6 +925,7 @@ impl Default for Config {
             preview: PreviewCfg::default(),
             screenshots: ScreenshotsCfg::default(),
             ai: AiCfg::default(),
+            terminal: TerminalCfg::default(),
         };
         c.add_builtin_themes();
         c
@@ -932,6 +1041,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn notifications_are_by_date_unless_the_config_says_otherwise() {
+        assert_eq!(parse("").unwrap().notifications.sort, NotifSort::Date);
+        for sort in [NotifSort::Date, NotifSort::App] {
+            let text = format!("[notifications]\nsort = \"{}\"\n", sort.name());
+            assert_eq!(parse(&text).unwrap().notifications.sort, sort);
+            assert_ne!(sort.other(), sort);
+        }
+    }
+
+    #[test]
     fn taskbar_defaults_off_48_all_monitors_not_imported() {
         let t = Config::default().taskbar;
         assert!(!t.enabled && !t.preview);
@@ -993,6 +1112,22 @@ tint = true
     }
 
     #[test]
+    fn the_closed_island_shows_music_only_until_asked_for_everything() {
+        assert_eq!(parse("[music]\ntint = true\n").unwrap().music.show, MusicShow::Music);
+        let m = parse("[music]\nshow = \"all\"\nsites = [\"radio.example\"]\nsites_off = [\"youtube.com\"]\n").unwrap().music;
+        assert_eq!((m.show, m.sites.len(), m.sites_off.len()), (MusicShow::All, 1, 1));
+    }
+
+    #[test]
+    fn the_islands_speed_is_its_own() {
+        assert_eq!(IslandCfg::default().pace(), 1.0);
+        let c = parse("[island]\nspeed = \"quick\"").unwrap();
+        assert!(c.island.pace() < BarSpeed::Quick.pace());
+        assert_eq!(c.taskbar.speed, BarSpeed::Normal);
+        assert!(parse("[island]\nspeed = \"calm\"").unwrap().island.pace() > 1.0);
+    }
+
+    #[test]
     fn the_docks_speed_and_show_desktop_are_read() {
         let d = TaskbarCfg::default();
         assert_eq!((d.speed, d.desktop), (BarSpeed::Normal, false));
@@ -1025,6 +1160,13 @@ speed = \"quick\"
         assert_eq!((c.taskbar.monitors, c.taskbar.gap), (BarMonitors::Primary, 4.0));
         assert_eq!(c.taskbar.height_dip(), 72.0);
         assert_eq!(c.taskbar.pinned, Some(vec!["C:\\x.exe".to_string()]));
+    }
+
+    #[test]
+    fn an_island_always_hidden_keeps_no_room() {
+        assert!(!parse("").unwrap().island.always_hide);
+        assert!(parse("[island]\nreserve = true").unwrap().island.keeps_room());
+        assert!(!parse("[island]\nreserve = true\nalways_hide = true").unwrap().island.keeps_room());
     }
 
     #[test]
@@ -1080,13 +1222,20 @@ speed = \"quick\"
     }
 
     #[test]
+    fn the_notification_sound_is_only_played_when_asked_for() {
+        assert!(!parse("").unwrap().notifications.sound);
+        assert!(parse("[notifications]\nsound = true").unwrap().notifications.sound);
+    }
+
+    #[test]
     fn new_tabs_join_an_older_list_once() {
         let panels = |text: &str| parse(text).unwrap().panels;
-        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["files", "controls", "calendar", "todo", "notes", "shelf", "screentime", "clipboard"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "files", "todo", "notes", "tools", "shelf", "screentime"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "files", "todo", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "files", "tools"]);
-        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 3"), ["music", "tools"]);
+        assert_eq!(panels("panels = [\"controls\", \"calendar\", \"clipboard\"]"), ["files", "controls", "calendar", "todo", "notes", "clock", "shelf", "screentime", "clipboard"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]"), ["music", "files", "todo", "notes", "clock", "tools", "shelf", "screentime"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 1"), ["music", "files", "todo", "clock", "tools"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 2"), ["music", "files", "clock", "tools"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 3"), ["music", "clock", "tools"]);
+        assert_eq!(panels("panels = [\"music\", \"tools\"]\npanels_version = 4"), ["music", "tools"]);
     }
 
     #[test]

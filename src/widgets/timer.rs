@@ -7,7 +7,7 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use crate::events::{AppEvent, EventSender};
 
-const MINUTE_MS: u64 = 60_000;
+pub const MINUTE_MS: u64 = 60_000;
 /// The waiting thread looks at the clock at least this often, so a timer
 /// that ran out while the PC slept is noticed soon after it wakes.
 const LOOK_MS: u64 = 20_000;
@@ -25,14 +25,15 @@ pub enum State {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Timer {
     pub state: State,
-    pub minutes: u32,
+    /// How long it runs in all.
+    pub total: u64,
     /// Counts starts, so an end set before a pause or a stop is ignored.
     pub run: u64,
 }
 
 impl Timer {
-    pub fn start(self, minutes: u32, now: u64) -> Timer {
-        Timer { state: State::Running { end: now + u64::from(minutes) * MINUTE_MS }, minutes, run: self.run + 1 }
+    pub fn start(self, total: u64, now: u64) -> Timer {
+        Timer { state: State::Running { end: now + total }, total, run: self.run + 1 }
     }
 
     pub fn pause_or_go_on(self, now: u64) -> Timer {
@@ -64,8 +65,7 @@ impl Timer {
 
     /// How much is left, 1 to 0.
     pub fn fraction(self, now: u64) -> f32 {
-        let total = u64::from(self.minutes.max(1)) * MINUTE_MS;
-        self.left(now).map_or(0.0, |l| l as f32 / total as f32).clamp(0.0, 1.0)
+        self.left(now).map_or(0.0, |l| l as f32 / self.total.max(1) as f32).clamp(0.0, 1.0)
     }
 }
 
@@ -80,8 +80,8 @@ pub fn now_ms() -> u64 {
     unsafe { GetTickCount64() }
 }
 
-/// Sends `TimerEnded` when the running `t` runs out.
-pub fn wait(t: Timer, tx: EventSender) {
+/// Sends `ended` when the running `t` runs out.
+pub fn wait(t: Timer, tx: EventSender, ended: AppEvent) {
     let State::Running { end } = t.state else { return };
     crate::net::spawn("timer", move || {
         loop {
@@ -91,7 +91,7 @@ pub fn wait(t: Timer, tx: EventSender) {
             }
             std::thread::sleep(Duration::from_millis(left.min(LOOK_MS)));
         }
-        tx.send(AppEvent::TimerEnded(t.run));
+        tx.send(ended);
     });
 }
 
@@ -101,7 +101,7 @@ mod tests {
 
     #[test]
     fn pausing_keeps_what_is_left() {
-        let t = Timer::default().start(5, 1_000);
+        let t = Timer::default().start(5 * MINUTE_MS, 1_000);
         assert_eq!(t.left(61_000), Some(240_000));
         let p = t.pause_or_go_on(61_000);
         assert_eq!(p.left(900_000), Some(240_000));
@@ -112,13 +112,13 @@ mod tests {
 
     #[test]
     fn only_the_current_runs_end_counts() {
-        let t = Timer::default().start(5, 0);
+        let t = Timer::default().start(5 * MINUTE_MS, 0);
         assert_eq!(t.ended(t.run).map(|t| t.state), Some(State::Done));
         assert_eq!(t.pause_or_go_on(10).ended(t.run), None);
         let resumed = t.pause_or_go_on(10).pause_or_go_on(20);
         assert_eq!(resumed.ended(t.run), None);
         assert_eq!(t.stop().ended(t.run), None);
-        assert_eq!(t.start(15, 50).ended(t.run), None);
+        assert_eq!(t.start(15 * MINUTE_MS, 50).ended(t.run), None);
     }
 
     #[test]

@@ -8,10 +8,10 @@ use std::collections::HashMap;
 
 use windows::Foundation::Numerics::{Matrix3x2, Vector2};
 use windows::UI::Composition::CompositionDrawingSurface;
-use windows::Win32::Foundation::POINT;
+use windows::Win32::Foundation::{POINT, RECT};
 use windows::Win32::Graphics::Direct2D::Common::{D2D_RECT_F, D2D_SIZE_F, D2D1_COLOR_F};
 use windows::Win32::Graphics::Direct2D::{
-    D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
+    D2D1_ANTIALIAS_MODE_ALIASED, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
     D2D1_CAP_STYLE_ROUND, D2D1_DRAW_TEXT_OPTIONS_CLIP, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, D2D1_ELLIPSE, D2D1_LINE_JOIN_ROUND, D2D1_ROUNDED_RECT,
     D2D1_STROKE_STYLE_PROPERTIES, ID2D1Bitmap1, ID2D1DeviceContext, ID2D1DeviceContext5, ID2D1SvgDocument, ID2D1LinearGradientBrush, ID2D1PathGeometry, ID2D1RenderTarget, ID2D1SolidColorBrush,
     D2D1_EXTEND_MODE_CLAMP, D2D1_GAMMA_2_2, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_RADIAL_GRADIENT_BRUSH_PROPERTIES,
@@ -21,7 +21,7 @@ use windows::Win32::Graphics::DirectWrite::{
     DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT, DWRITE_MEASURING_MODE_NATURAL,
     DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING,
     DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER, DWRITE_WORD_WRAPPING_NO_WRAP,
-    DWRITE_WORD_WRAPPING_WRAP, IDWriteFactory, IDWriteTextFormat, IDWriteTextLayout,
+    DWRITE_WORD_WRAPPING_WRAP, IDWriteFactory, IDWriteFont, IDWriteTextFormat, IDWriteTextLayout,
 };
 use windows::Win32::System::WinRT::Composition::ICompositionDrawingSurfaceInterop;
 use windows::Win32::UI::Shell::SHCreateMemStream;
@@ -30,6 +30,15 @@ use windows::core::{HSTRING, Interface, Result};
 use crate::config::{Rgba, Theme};
 use crate::i18n::Lang;
 use crate::layout::RectF;
+
+/// The corners of buttons, fields and what is chosen; a card's are 8.
+pub const CONTROL_RADIUS: f32 = 6.0;
+
+/// Dark on a light colour, white on a dark one: what reads on `c`.
+pub fn ink_on(c: Rgba) -> Rgba {
+    let lum = 0.299 * f32::from(c.0) + 0.587 * f32::from(c.1) + 0.114 * f32::from(c.2);
+    if lum >= 140.0 { Rgba(0x10, 0x10, 0x12, 0xFF) } else { Rgba(0xFF, 0xFF, 0xFF, 0xFF) }
+}
 
 /// Drawings are this many units wide and high.
 const SVG_SIDE: f32 = 24.0;
@@ -90,6 +99,66 @@ fn font() -> (HSTRING, u32) {
     (HSTRING::from(if f.0.is_empty() { "Segoe UI Variable Text" } else { f.0.as_str() }), f.1)
 }
 
+/// Windows 11's icons, and Windows 10's: most have the same numbers.
+const ICONS: [&str; 2] = ["Segoe Fluent Icons", "Segoe MDL2 Assets"];
+
+/// What is drawn for a glyph the icon font lacks: older ones that Windows 10 has.
+const INSTEAD: [(char, char); 5] = [
+    ('\u{E733}', '\u{E711}'),
+    ('\u{E917}', '\u{E823}'),
+    ('\u{F012}', '\u{E8B7}'),
+    ('\u{F182}', '\u{E7F4}'),
+    ('\u{F5B0}', '\u{E768}'),
+];
+
+/// The icon font this PC has, and which of `INSTEAD` it lacks.
+struct Icons {
+    family: &'static str,
+    lacks: Vec<char>,
+}
+
+impl Icons {
+    fn find(dwrite: &IDWriteFactory, families: &[&'static str]) -> Self {
+        for &family in families {
+            if let Some(font) = font_of(dwrite, family) {
+                let has = |c: char| unsafe { font.HasCharacter(c as u32) }.is_ok_and(|b| b.as_bool());
+                return Icons { family, lacks: INSTEAD.iter().map(|i| i.0).filter(|c| !has(*c)).collect() };
+            }
+        }
+        Icons { family: families[0], lacks: Vec::new() }
+    }
+
+    fn glyph(&self, c: char) -> char {
+        if self.lacks.contains(&c) { INSTEAD.iter().find(|i| i.0 == c).map_or(c, |i| i.1) } else { c }
+    }
+}
+
+fn font_of(dwrite: &IDWriteFactory, family: &str) -> Option<IDWriteFont> {
+    unsafe {
+        let mut all = None;
+        dwrite.GetSystemFontCollection(&mut all, false).ok()?;
+        let all = all?;
+        let (mut at, mut there) = (0, Default::default());
+        all.FindFamilyName(&HSTRING::from(family), &mut at, &mut there).ok()?;
+        if !there.as_bool() {
+            return None;
+        }
+        all.GetFontFamily(at).ok()?.GetFirstMatchingFont(DWRITE_FONT_WEIGHT(400), DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL).ok()
+    }
+}
+
+fn icons(dwrite: &IDWriteFactory) -> &'static Icons {
+    static FOUND: std::sync::OnceLock<Icons> = std::sync::OnceLock::new();
+    FOUND.get_or_init(|| {
+        // For pictures of what Windows 10 shows.
+        #[cfg(test)]
+        if std::env::var_os("NP_WINDOWS_10").is_some() {
+            return Icons { lacks: INSTEAD.iter().map(|i| i.0).collect(), ..Icons::find(dwrite, &ICONS[1..]) };
+        }
+        Icons::find(dwrite, &ICONS)
+    })
+}
+
 fn d2d_color(c: Rgba) -> D2D1_COLOR_F {
     D2D1_COLOR_F { r: c.0 as f32 / 255.0, g: c.1 as f32 / 255.0, b: c.2 as f32 / 255.0, a: c.3 as f32 / 255.0 }
 }
@@ -127,15 +196,51 @@ pub fn draw_on<F: FnOnce(&mut Painter)>(
     scale: f32,
     f: F,
 ) -> Result<()> {
+    draw_part(surface, None, dwrite, cache, theme, scale, f)
+}
+
+/// Like `draw_on`, but only the `top` (width and height, px) of the surface is
+/// cleared and drawn; the rest of it stays as it is.
+pub fn draw_top<F: FnOnce(&mut Painter)>(
+    surface: &CompositionDrawingSurface,
+    top: (i32, i32),
+    dwrite: &IDWriteFactory,
+    cache: &TextCache,
+    theme: &Theme,
+    scale: f32,
+    f: F,
+) -> Result<()> {
+    let part = RECT { left: 0, top: 0, right: top.0, bottom: top.1 };
+    draw_part(surface, Some(part), dwrite, cache, theme, scale, f)
+}
+
+fn draw_part<F: FnOnce(&mut Painter)>(
+    surface: &CompositionDrawingSurface,
+    part: Option<RECT>,
+    dwrite: &IDWriteFactory,
+    cache: &TextCache,
+    theme: &Theme,
+    scale: f32,
+    f: F,
+) -> Result<()> {
     unsafe {
         let interop: ICompositionDrawingSurfaceInterop = surface.cast()?;
         let mut offset = POINT::default();
-        let ctx: ID2D1DeviceContext = interop.BeginDraw(None, &mut offset)?;
+        let ctx: ID2D1DeviceContext = interop.BeginDraw(part.as_ref().map(|r| r as *const RECT), &mut offset)?;
+        if let Some(r) = part {
+            // Whole pixels, so the edge is sharp and what is beyond it untouched.
+            place(&ctx, 1.0, offset);
+            let r = D2D_RECT_F { left: 0.0, top: 0.0, right: (r.right - r.left) as f32, bottom: (r.bottom - r.top) as f32 };
+            ctx.PushAxisAlignedClip(&r, D2D1_ANTIALIAS_MODE_ALIASED);
+        }
         place(&ctx, scale, offset);
         ctx.Clear(Some(&D2D1_COLOR_F::default()));
         let brush = ctx.CreateSolidColorBrush(&d2d_color(theme.text), None)?;
         let mut p = Painter { ctx, theme, dwrite, cache, brush };
         f(&mut p);
+        if part.is_some() {
+            p.ctx.PopAxisAlignedClip();
+        }
         interop.EndDraw()
     }
 }
@@ -153,7 +258,7 @@ impl Painter<'_> {
         }
         let family = match fam {
             Family::Text => font().0,
-            Family::Icon => HSTRING::from("Segoe Fluent Icons"),
+            Family::Icon => HSTRING::from(icons(self.dwrite).family),
             Family::Mono => HSTRING::from("Consolas"),
         };
         unsafe {
@@ -210,6 +315,59 @@ impl Painter<'_> {
         self.round_rect_stroke(r, radius, 1.0, Rgba(t.0, t.1, t.2, 0x14));
     }
 
+    /// What is pressed: rustyfiles' quiet button, with a hairline around it.
+    pub fn button(&mut self, r: RectF) {
+        self.control(r, 0x0F, 0x14);
+    }
+
+    /// The one chosen among several, as the open tab is.
+    pub fn chosen(&mut self, r: RectF) {
+        self.control(r, 0x16, 0x14);
+    }
+
+    /// A box to write in, brighter while it has the keyboard.
+    pub fn field(&mut self, r: RectF, active: bool) {
+        if active { self.control(r, 0x1C, 0x40) } else { self.button(r) }
+    }
+
+    fn control(&mut self, r: RectF, fill: u8, line: u8) {
+        let t = self.theme.text;
+        self.round_rect(r, CONTROL_RADIUS, Rgba(t.0, t.1, t.2, fill));
+        self.round_rect_stroke(r, CONTROL_RADIUS, 1.0, Rgba(t.0, t.1, t.2, line));
+    }
+
+    /// An on/off switch filling `r`.
+    pub fn switch(&mut self, r: RectF, on: bool) {
+        let (accent, text) = (self.theme.accent, self.theme.text);
+        let (half, y) = (r.h / 2.0, r.y + r.h / 2.0);
+        let knob = half - r.h / 5.0 + 1.0;
+        if on {
+            self.round_rect(r, half, accent);
+            self.circle(r.x + r.w - half, y, knob, ink_on(accent));
+        } else {
+            self.round_rect(r, half, Rgba(text.0, text.1, text.2, 0x30));
+            self.circle(r.x + half, y, knob, text);
+        }
+    }
+
+    /// Nothing to show in `r`: a glyph, a title and a line below it, in the middle.
+    /// Only the glyph and the title where `r` is low.
+    pub fn sign(&mut self, r: RectF, glyph: char, color: Rgba, title: &str, detail: &str) {
+        let (text, soft) = (self.theme.text, self.theme.subtext);
+        let mid = r.y + r.h / 2.0;
+        if r.h < 110.0 {
+            // Two of them, one above the other.
+            self.icon(glyph, RectF { y: mid - 32.0, h: 28.0, ..r }, 21.0, color);
+            let st = TextStyle { size: 13.0, weight: 600, color: text, align: Align::Center, ..TextStyle::default() };
+            self.text(title, RectF { x: r.x + 6.0, y: mid + 3.0, w: r.w - 12.0, h: 20.0 }, &st);
+            return;
+        }
+        self.icon(glyph, RectF { y: mid - 45.0, h: 32.0, ..r }, 24.0, color);
+        let st = TextStyle { size: 14.0, weight: 600, color: text, align: Align::Center, ..TextStyle::default() };
+        self.text(title, RectF { y: mid - 7.0, h: 20.0, ..r }, &st);
+        self.text(detail, RectF { y: mid + 14.0, h: 18.0, ..r }, &TextStyle { size: 12.0, weight: 400, color: soft, ..st });
+    }
+
     /// A rounded rectangle lit from above: `c` at `alpha` at the top fading
     /// to clear at the bottom, as light on glass.
     pub fn sheen(&mut self, r: RectF, radius: f32, c: Rgba, alpha: u8) {
@@ -258,7 +416,8 @@ impl Painter<'_> {
 
     /// Text of several lines, `w` wide, from the top down.
     pub fn lines(&self, s: &str, w: f32, st: &TextStyle) -> Option<IDWriteTextLayout> {
-        let f = self.format(st.size, st.weight, Family::Text, Align::Left, false)?;
+        let fam = if st.mono { Family::Mono } else { Family::Text };
+        let f = self.format(st.size, st.weight, fam, Align::Left, false)?;
         let wide: Vec<u16> = s.encode_utf16().collect();
         unsafe {
             let layout = self.dwrite.CreateTextLayout(&wide, &f, w, 0.0).ok()?;
@@ -272,9 +431,10 @@ impl Painter<'_> {
         unsafe { self.ctx.DrawTextLayout(Vector2 { x, y }, lines, &self.brush, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT) }
     }
 
-    /// A Segoe Fluent Icons glyph centred in `r`.
+    /// A Segoe Fluent Icons glyph centred in `r`; on Windows 10 the one of its older font.
     pub fn icon(&mut self, glyph: char, r: RectF, size: f32, c: Rgba) {
         let mut buf = [0u8; 4];
+        let glyph = icons(self.dwrite).glyph(glyph);
         self.draw_string(glyph.encode_utf8(&mut buf), r, size, 400, Family::Icon, Align::Center, true, c);
     }
 
@@ -417,12 +577,18 @@ impl Painter<'_> {
 
     /// `c` at `alpha` by `from`, clear by `to`.
     fn gradient(&self, c: Rgba, alpha: u8, from: Vector2, to: Vector2) -> Option<ID2D1LinearGradientBrush> {
+        self.shades(c, &[(0.0, alpha), (1.0, 0x00)], from, to)
+    }
+
+    /// `c` at each of the alphas along the way from `from` to `to`.
+    fn shades(&self, c: Rgba, alphas: &[(f32, u8)], from: Vector2, to: Vector2) -> Option<ID2D1LinearGradientBrush> {
         let stop = |position: f32, a: u8| D2D1_GRADIENT_STOP { position, color: d2d_color(Rgba(c.0, c.1, c.2, a)) };
         // The render-target overload (the device context's has more knobs).
         let rt: &ID2D1RenderTarget = &self.ctx;
+        let stops: Vec<_> = alphas.iter().map(|&(at, a)| stop(at, a)).collect();
         unsafe {
             let stops = rt
-                .CreateGradientStopCollection(&[stop(0.0, alpha), stop(1.0, 0x00)], D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
+                .CreateGradientStopCollection(&stops, D2D1_GAMMA_2_2, D2D1_EXTEND_MODE_CLAMP)
                 .ok()?;
             let props = D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES { startPoint: from, endPoint: to };
             self.ctx.CreateLinearGradientBrush(&props, None, &stops).ok()
@@ -484,12 +650,88 @@ impl Painter<'_> {
         }
     }
 
-    /// A slider: progress bar plus a round thumb.
+    /// How loud or bright it is: a bar of `c`; on glass a tube of glass, without another colour in it.
+    pub fn level(&mut self, r: RectF, value: f32, c: Rgba, muted: bool) {
+        if !self.on_glass() {
+            return self.progress(r, value, c);
+        }
+        const TUBE: f32 = 9.0;
+        let (t, quiet) = (self.theme.text, self.theme.subtext);
+        let tube = RectF { y: r.y + (r.h - TUBE) / 2.0, h: TUBE, ..r };
+        self.glass(tube, TUBE / 2.0, t, 0x1C);
+        if value > 0.0 {
+            let w = (r.w * value.clamp(0.0, 1.0)).max(TUBE);
+            self.glass(RectF { w, ..tube }, TUBE / 2.0, if muted { quiet } else { t }, 0x90);
+        }
+    }
+
+    /// Whether what is drawn lies on glass, and so is of glass itself.
+    fn on_glass(&self) -> bool {
+        self.theme.backdrop == crate::config::Backdrop::Glass
+    }
+
+    /// A piece of glass: clear, of the colour `c` at `body`, lit along its edge from above and, less, from below.
+    pub fn glass(&mut self, r: RectF, radius: f32, c: Rgba, body: u8) {
+        let (top, bottom) = (Vector2 { x: r.x, y: r.y }, Vector2 { x: r.x, y: r.y + r.h });
+        let rr = |r: RectF, radius: f32| D2D1_ROUNDED_RECT { rect: d2d_rect(r), radiusX: radius, radiusY: radius };
+        if let Some(b) = self.shades(c, &[(0.0, body), (0.55, body / 2), (1.0, body - body / 4)], top, bottom) {
+            unsafe { self.ctx.FillRoundedRectangle(&rr(r, radius), &b) }
+        }
+        let rim = body.saturating_add(0x48);
+        if let Some(b) = self.shades(c, &[(0.0, rim), (0.5, rim / 4), (1.0, rim / 2)], top, bottom) {
+            unsafe { self.ctx.DrawRoundedRectangle(&rr(r.inset(0.5), (radius - 0.5).max(0.0)), &b, 1.0, None) }
+        }
+    }
+
+    /// A slider of glass: a clear tube, filled up to the drop that is moved. What is beneath shows through all of it.
+    fn glass_slider(&mut self, r: RectF, value: f32, c: Rgba) {
+        const TUBE: f32 = 7.0;
+        const DROP: f32 = 24.0;
+        let (x, t) = (r.x + r.w * value.clamp(0.0, 1.0), self.theme.text);
+        let tube = RectF { y: r.y + (r.h - TUBE) / 2.0, h: TUBE, ..r };
+        // The drop is empty: the tube ends at it on both sides.
+        let drop = RectF { x: x - DROP / 2.0, y: r.y + r.h / 2.0 - 7.5, w: DROP, h: 15.0 };
+        let (before, after) = (drop.x + 1.0 - r.x, drop.x + DROP - 1.0);
+        if before > 1.0 {
+            self.glass(RectF { w: before, ..tube }, (TUBE / 2.0).min(before / 2.0), c, 0x78);
+        }
+        let rest = r.x + r.w - after;
+        if rest > 1.0 {
+            self.glass(RectF { x: after, w: rest, ..tube }, (TUBE / 2.0).min(rest / 2.0), t, 0x1C);
+        }
+        self.glass(drop, drop.h / 2.0, t, 0x58);
+    }
+
+    /// A slider: a thick track that stops short of a round thumb on both sides; on glass one of glass.
     pub fn slider(&mut self, r: RectF, value: f32, c: Rgba) {
-        let bar = RectF { y: r.y + r.h / 2.0 - 2.0, h: 4.0, ..r };
-        self.progress(bar, value, c);
+        if self.on_glass() {
+            return self.glass_slider(r, value, c);
+        }
+        const TRACK: f32 = 5.0;
+        const GAP: f32 = 3.0;
+        let thumb = (r.h / 2.0).min(8.0);
         let x = r.x + r.w * value.clamp(0.0, 1.0);
-        self.circle(x, r.y + r.h / 2.0, (r.h / 2.0).min(8.0), self.theme.text);
+        let t = self.theme.text;
+        let track = RectF { y: r.y + r.h / 2.0 - TRACK / 2.0, h: TRACK, ..r };
+        let (before, after) = (x - thumb - GAP - r.x, x + thumb + GAP);
+        if before > 1.0 {
+            self.round_rect(RectF { w: before, ..track }, (TRACK / 2.0).min(before / 2.0), c);
+        }
+        let rest = r.x + r.w - after;
+        if rest > 1.0 {
+            self.round_rect(RectF { x: after, w: rest, ..track }, (TRACK / 2.0).min(rest / 2.0), Rgba(t.0, t.1, t.2, 0x38));
+        }
+        self.circle(x, r.y + r.h / 2.0, thumb, t);
+    }
+
+    /// A field for buttons and sliders to sit in: flat and darker, on glass a piece of glass.
+    pub fn well(&mut self, r: RectF, radius: f32) {
+        if self.on_glass() {
+            return self.glass(r, radius, self.theme.text, 0x24);
+        }
+        let t = self.theme.text;
+        let light_words = u32::from(t.0) + u32::from(t.1) + u32::from(t.2) > 380;
+        self.round_rect(r, radius, if light_words { Rgba(0, 0, 0, 0x58) } else { Rgba(t.0, t.1, t.2, 0x12) });
     }
 }
 
@@ -580,7 +822,7 @@ pub mod shot {
         clear(name, w as u32, 260, |p| {
             let mut hits = Vec::new();
             let full = RectF { x: 0.0, y: 0.0, w, h: 260.0 };
-            let area = crate::ui::tabs::draw_tabs(p, full, &order, id, None, &mut hits);
+            let area = crate::ui::tabs::draw_tabs(p, full, &order, id, None, false, &mut hits);
             f(p, area, &mut hits);
         });
     }
@@ -659,6 +901,41 @@ pub mod shot {
 mod tests {
     use super::*;
     use windows::Win32::Graphics::Direct2D::ID2D1Device;
+
+    #[test]
+    fn ink_reads_on_light_and_dark_colours() {
+        assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
+        assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+    }
+
+    #[test]
+    fn windows_10_has_an_icon_for_every_glyph() {
+        use windows::Win32::Graphics::DirectWrite::{DWRITE_FACTORY_TYPE_SHARED, DWriteCreateFactory};
+        fn glyphs(dir: &std::path::Path, out: &mut std::collections::BTreeSet<char>) {
+            for e in std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()) {
+                if e.is_dir() {
+                    glyphs(&e, out);
+                } else if e.extension().is_some_and(|x| x == "rs") {
+                    let text = std::fs::read_to_string(&e).unwrap();
+                    let found = text.split("'\\u{").skip(1).filter_map(|s| char::from_u32(u32::from_str_radix(s.split('}').next()?, 16).ok()?));
+                    out.extend(found.filter(|c| ('\u{E000}'..='\u{F8FF}').contains(c)));
+                }
+            }
+        }
+        let dwrite: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) }.unwrap();
+        // Not on every build machine.
+        let Some(font) = font_of(&dwrite, ICONS[1]) else { return };
+        let old = Icons::find(&dwrite, &ICONS[1..]);
+        let mut all = std::collections::BTreeSet::new();
+        glyphs(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut all);
+        all.retain(|c| !['\u{E000}', '\u{F8FF}'].contains(c));
+        assert!(all.len() > 90, "{}", all.len());
+        let blank: Vec<_> = all.iter().filter(|c| !unsafe { font.HasCharacter(old.glyph(**c) as u32) }.unwrap().as_bool()).collect();
+        assert!(blank.is_empty(), "{blank:?}");
+        assert!(INSTEAD.iter().all(|i| unsafe { font.HasCharacter(i.1 as u32) }.unwrap().as_bool()));
+        assert_eq!(Icons::find(&dwrite, &["No such font", ICONS[1]]).family, ICONS[1]);
+    }
 
     const W: u32 = 700;
     const H: u32 = 40;

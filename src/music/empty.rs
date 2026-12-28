@@ -4,7 +4,6 @@
 use crate::i18n::{tr, trf};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
-use crate::config::Rgba;
 use crate::layout::RectF;
 use crate::music::panel::{app_name, draw_cover};
 use crate::render::device::RenderDevice;
@@ -118,9 +117,7 @@ fn draw_pills(p: &mut Painter, r: RectF, places: &[Place], hits: &mut Vec<HitReg
         if pill.x + pill.w > r.x + r.w {
             break;
         }
-        let quiet = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
-        p.round_rect(pill, 6.0, quiet(0x0F));
-        p.round_rect_stroke(pill, 6.0, 1.0, quiet(0x14));
+        p.button(pill);
         let icon = RectF { x: x + PILL_PAD, y: r.y + (PILL_H - PILL_ICON) / 2.0, w: PILL_ICON, h: PILL_ICON };
         match &place.icon {
             Some(bmp) => p.scaled_image(bmp, icon),
