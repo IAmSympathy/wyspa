@@ -39,30 +39,28 @@ function Start-It($name, $toml) {
 }
 function Stop-It { & $exe --quit; Start-Sleep 3; Get-Process wyspa -ErrorAction SilentlyContinue | Stop-Process -Force }
 
+
+$base = "panels = [""clock"", ""files""]`npanels_version = 3`n[island]`n"
 if ($part -eq "grip") {
-Start-It "grip" "panels = [""clock"", ""files"", ""taskmgr"", ""calendar"", ""controls"", ""todo""]`npanels_version = 3`n"
-"closed at first: $(Size)"
-Open; "open: $(Size)"; Shot "open"
-Point $cx 253; Down; Glide 253 553; "while pulled: $(Size)"; Shot "pulling"; Up
-"pulled 300 down: $(Size)"; Shot "pulled"
-foreach ($k in 1..5) { Point ($cx + 40) 16; [W]::mouse_event(0x800, 0, 0, -120, [IntPtr]::Zero); Start-Sleep -Milliseconds 900; Shot "tab$k" }
-Leave; "closed after it: $(Size)"; Shot "closed"
-Open; "opened again (260 wanted): $(Size)"; Shot "again"
-Point $cx 253; Down; Glide 253 223; Up; "pulled 30 up (230 wanted): $(Size)"
-Point $cx 223; Down; Glide 223 173; Up; "pulled past the lowest (200 wanted): $(Size)"; Shot "lowest"
-Point $cx 193; Down; Glide 193 ($sh - 2); Up; "pulled to the end: $(Size)"; Shot "highest"
-Start-Sleep 2; "2 s later, the pointer still below it: $(Size)"; Shot "held"
-Start-Sleep 7; "9 s later: $(Size)"; Shot "gone"
-Open; Point $cx 253; Down; Glide 253 100; Up; Start-Sleep 4; "pushed away: $(Size)"; Shot "pushed"
-"pushed.json: $(Get-Content "$env:WYSPA_DATA\pushed.json" -ErrorAction SilentlyContinue)"
-"alive: $([bool](Get-Process wyspa -ErrorAction SilentlyContinue))"
+Start-It "grip" $base
+Shot "default"
+Open; "open: $(Size)"
+Point $cx 253; Down; Glide 253 700; Up; "pulled as far as it goes (400 wanted): $(Size)"; Shot "highest"
+Leave; "closed after it: $(Size)"
+Open; "opened again (260 wanted): $(Size)"
 Stop-It
 } else {
-Start-It "wide" "panels = [""clock""]`npanels_version = 3`n[island]`ncollapsed_w = 700`nexpanded_w = 700`nidle = ""pill""`n"
-Shot "wide"
-& $exe --settings; Start-Sleep 4; Point 174 250; Down; Up; Point 700 500; 1..5 | % { [W]::mouse_event(0x800, 0, 0, -120, [IntPtr]::Zero); Start-Sleep -Milliseconds 150 }; Start-Sleep 1; Shot "settings"
-"alive: $([bool](Get-Process wyspa -ErrorAction SilentlyContinue))"
+$big = $base + "collapsed_w = 500`ncollapsed_h = 44`n"
+Start-It "clock" $big; Shot "clock"; Stop-It
+Start-It "line" ($big + "idle = ""line""`n"); Shot "line"; Stop-It
+Add-Type 'using System; using System.Runtime.InteropServices; public static class V { [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); }'
+Start-It "hide" ($big + "always_hide = true`n"); Shot "hide"
+foreach ($at in @(0,0,"yes"), @(0,40,"yes"), @(-240,40,"yes"), @(240,40,"yes"), @(0,55,"no"), @(-260,20,"no")) {
+  for ($k = 0; $k -lt 30; $k++) { Point ($cx + $at[0] + $k % 2) $at[1] }
+  Start-Sleep -Milliseconds 500
+  "pointer $($at[0]),$($at[1]) opens it: $([V]::IsWindowVisible($h)) (wanted $($at[2]))"
+  Point 5 ($sh - 100); Start-Sleep -Milliseconds 3500
+}
 Stop-It
 }
-Get-ChildItem -Recurse d-* -Filter *.log | % { "== $_"; Get-Content $_ | select -Last 30 }
 exit 0
