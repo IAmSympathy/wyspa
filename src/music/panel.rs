@@ -188,6 +188,15 @@ fn draw_buttons(p: &mut Painter, r: RectF, playing: bool, glow: Option<(MusicAct
     }
 }
 
+/// The volume goes up or down by this with every notch of the wheel.
+const WHEEL_STEP: f32 = 0.02;
+const NOTCH: i32 = 120;
+
+/// The level after `notches` of the wheel (positive: louder), in whole percent.
+fn turned(level: f32, notches: i32) -> f32 {
+    (((level + notches as f32 * WHEEL_STEP) * 100.0).round() / 100.0).clamp(0.0, 1.0)
+}
+
 /// Lyrics kept for this many recent tracks.
 const LYRICS_CACHE: usize = 20;
 
@@ -280,6 +289,10 @@ pub struct MusicPanel {
     /// The player that was read for, and when.
     volume_of: Option<(String, bool)>,
     volume_at: u64,
+    /// Where the volume was last drawn, whether the pointer is there, and what the wheel turned there short of a notch.
+    volume_box: RectF,
+    over_volume: bool,
+    turn: i32,
     /// For while nothing plays.
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
@@ -310,6 +323,9 @@ impl MusicPanel {
             volume_key: None,
             volume_of: None,
             volume_at: 0,
+            volume_box: RectF::default(),
+            over_volume: false,
+            turn: 0,
             last: None,
             places: Vec::new(),
         }
@@ -329,6 +345,26 @@ impl MusicPanel {
         if let Some((level, muted, key)) = row {
             self.volume = Some((level, muted));
             self.volume_key = Some(key);
+        }
+    }
+
+    /// Sets the player's level, or the speakers' where it has none of its own.
+    fn set_volume(&mut self, f: f32) {
+        let f = f.clamp(0.0, 1.0);
+        if let Some(a) = &self.audio {
+            let done = match &self.volume_key {
+                Some(key) => a.set_app_volume(key, f),
+                None => a.set_volume(f),
+            };
+            if let Err(e) = done {
+                log::debug(&format!("music volume: {e}"));
+            }
+        }
+        if let Some(v) = &mut self.volume {
+            v.0 = f;
+            if f > 0.0 {
+                v.1 = false;
+            }
         }
     }
 
@@ -548,7 +584,33 @@ impl Panel for MusicPanel {
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         draw_buttons(p, buttons, s.playing, glow, hits);
         let x = button_boxes(buttons)[2].1.x + BUTTON_W + 10.0;
-        self.draw_volume(p, RectF { x, w: buttons.x + buttons.w - x, ..buttons }, hits);
+        self.volume_box = RectF { x, w: buttons.x + buttons.w - x, ..buttons };
+        self.draw_volume(p, self.volume_box, hits);
+    }
+
+    fn on_hover(&mut self, x: f32, y: f32) {
+        self.over_volume = self.volume_box.contains(x, y);
+    }
+
+    /// Over the volume, the wheel makes it louder or quieter.
+    fn on_wheel(&mut self, delta: i32) -> bool {
+        let Some((level, _)) = self.volume.filter(|_| self.over_volume && self.snap.is_some()) else {
+            self.turn = 0;
+            return false;
+        };
+        // (a touchpad and some mice turn by parts of a notch)
+        if self.turn.signum() != delta.signum() {
+            self.turn = 0;
+        }
+        self.turn += delta;
+        let notches = self.turn / NOTCH;
+        self.turn %= NOTCH;
+        let to = turned(level, notches);
+        if notches == 0 || to == level {
+            return false;
+        }
+        self.set_volume(to);
+        true
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -571,22 +633,7 @@ impl Panel for MusicPanel {
                 true
             }
             Action::SetVolume(f) => {
-                let f = f.clamp(0.0, 1.0);
-                if let Some(a) = &self.audio {
-                    let done = match &self.volume_key {
-                        Some(key) => a.set_app_volume(key, f),
-                        None => a.set_volume(f),
-                    };
-                    if let Err(e) = done {
-                        log::debug(&format!("music volume: {e}"));
-                    }
-                }
-                if let Some(v) = &mut self.volume {
-                    v.0 = f;
-                    if f > 0.0 {
-                        v.1 = false;
-                    }
-                }
+                self.set_volume(*f);
                 true
             }
             Action::ToggleMute => {
@@ -902,6 +949,24 @@ mod tests {
         for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
             assert!(!crate::music::is_player(id), "{id}");
         }
+    }
+
+    #[test]
+    fn the_wheel_turns_the_volume_by_two_percent_and_only_over_it() {
+        assert_eq!((turned(0.62, 1), turned(0.62, -1), turned(0.617, 1)), (0.64, 0.60, 0.64));
+        assert_eq!((turned(0.99, 1), turned(0.01, -1), turned(0.5, 3)), (1.0, 0.0, 0.56));
+        let mut m = playing();
+        m.volume_box = RectF { x: 100.0, y: 100.0, w: 120.0, h: 36.0 };
+        m.on_hover(10.0, 10.0);
+        assert!(!m.on_wheel(120));
+        m.on_hover(150.0, 110.0);
+        assert!(m.on_wheel(120) && m.volume == Some((0.64, false)));
+        assert!(m.on_wheel(-240) && m.volume == Some((0.60, false)));
+        // Half a notch waits for the other half, unless the wheel turns back.
+        assert!(!m.on_wheel(60) && m.on_wheel(60) && m.volume == Some((0.62, false)));
+        assert!(!m.on_wheel(60) && !m.on_wheel(-60) && m.on_wheel(-60) && m.volume == Some((0.60, false)));
+        m.snap = None;
+        assert!(!m.on_wheel(120), "nothing plays: there is no volume to see");
     }
 
     #[test]
