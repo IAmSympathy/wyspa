@@ -576,7 +576,7 @@ fn live_tabs() {
     let m = windows::Media::Control::GlobalSystemMediaTransportControlsSessionManager::RequestAsync().unwrap().join().unwrap();
     for s in m.GetSessions().unwrap() {
         let p = s.TryGetMediaPropertiesAsync().unwrap().join().unwrap();
-        println!("SESSION {} title {:?} artist {:?}", s.SourceAppUserModelId().unwrap(), p.Title().unwrap().to_string_lossy(), p.Artist().unwrap().to_string_lossy());
+        println!("SESSION {} title {:?} artist {:?}", s.SourceAppUserModelId().unwrap().to_string_lossy(), p.Title().unwrap().to_string_lossy(), p.Artist().unwrap().to_string_lossy());
     }
     fn fields(r: &Reader, el: &IUIAutomationElement, depth: usize) {
         unsafe {
