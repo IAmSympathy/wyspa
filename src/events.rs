@@ -73,6 +73,8 @@ pub enum AppEvent {
     AudioDeviceChanged,
     /// The media session to show changed (None: nothing is playing anywhere).
     Media(Option<crate::music::MediaSnapshot>),
+    /// Whether a browser's `title` is music from one of the websites (`music::sites`).
+    MusicSite { app: String, title: String, shows: bool },
     /// Lyrics for (title, artist) of that length; empty when there are none, None when nobody could say.
     Lyrics { key: (String, String), duration_ms: u64, lines: Option<Vec<crate::music::lyrics::LyricLine>> },
     /// The weather at `place` (as the user typed it), or why there is none.

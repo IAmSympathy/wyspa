@@ -27,10 +27,10 @@ Alt+Space	Alt+Space
 Always	始终
 Animation speed	动画速度
 Anime	动漫
+Another website: copy its link, then press Paste link.	其他网站：复制其链接，然后按“粘贴链接”。
 Answer what is running…	回应正在运行的程序…
 App	应用
 Appearance	外观
-Apps listed in the Task Manager tab	任务管理器标签页中显示的应用数
 Apps on each screen	每个屏幕上的应用
 Apps, Windows settings and your files, by name	按名称查找应用、Windows 设置和文件
 Area	区域
@@ -49,6 +49,7 @@ Brightness	亮度
 Built-in screen	内置屏幕
 Commands run with your account's rights	命令以你的账户权限运行
 Couldn't start {}: {}	无法启动 {}：{}
+Ideas and testing: {}	创意与测试：{}
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Built on the code of {}	基于 {} 的代码开发
@@ -64,6 +65,8 @@ Num Lock	数字锁定
 Scroll Lock	滚动锁定
 Insert	Insert
 Only in a text field	仅在文本框中
+Only music	仅音乐
+Only music, or films and videos from any app too	仅音乐，或也显示任何应用的电影和视频
 Cast	投放
 Changing…	正在更改…
 Check for updates	检查更新
@@ -126,6 +129,7 @@ Default apps	默认应用
 Delete it?	删除？
 Remove?	移除？
 Skip this app?	跳过此应用？
+Smooth	流畅
 Disconnect	断开连接
 Display	屏幕
 Drag all	全部拖动
@@ -143,7 +147,9 @@ Energy saver	节能模式
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter 打开  ·  Ctrl+Enter 显示所在文件夹  ·  Esc 关闭
 Events from the calendars you use	来自你所用日历的日程
 Every screen	所有屏幕
+Everything	全部
 Extend	扩展
+Fast	快速
 Fetched from LRCLIB using only the song title and artist	仅凭歌曲名和歌手从 LRCLIB 获取
 File shelf	文件架
 Files	文件
@@ -265,9 +271,12 @@ Move to {}	移动到 {}
 Moved to {}	已移动到 {}
 Multitasking	多任务处理
 Music	音乐
+Music on the closed island	收起的灵动岛上的音乐
+Music websites	音乐网站
 Muted	已静音
 Muted apps	已静音的应用
 NET	网络
+Name	名称
 Narrator	讲述人
 Nature	自然
 Nearby sharing	就近共享
@@ -370,6 +379,7 @@ Ripple's own dock	Ripple 自己的程序坞
 Popup time	弹窗时长
 Popups	弹窗
 Power and battery	电源和电池
+Preset	预设
 Press Enter to save	按 Enter 保存
 Preview files with Space	按空格键预览文件
 Printers and scanners	打印机和扫描仪
@@ -408,6 +418,7 @@ Search the web for “{}”	在网上搜索“{}”
 Second screen only	仅第二屏幕
 Secured	安全
 Set up	设置
+Sets the three below at once	一次设置下面三项
 Setting up	正在设置
 Settings	设置
 Settings and clipboard history live here	设置和剪贴板历史记录保存在这里
@@ -473,6 +484,7 @@ That time is over	该时间已过
 The dock sits in the middle of this edge	程序坞位于此边缘的中间
 The last ones show here	最近的截图会显示在这里
 The link didn't answer: check the internet connection, or copy it again.	链接无响应：请检查网络连接，或重新复制。
+The list is full: take one off first.	列表已满：请先移除一个。
 The notch already shows the time when nothing is playing	未播放时，刘海已会显示时间
 The picture service didn't answer	图片服务无响应
 The shelf is full	文件架已满
@@ -603,6 +615,7 @@ Windows' picture support is missing	缺少 Windows 图片支持组件
 Windows' search isn't running, so files are left out	Windows 搜索未运行，因此不包括文件
 With Auto-hide on	开启自动隐藏时
 With more than one screen	有多个屏幕时
+With only music, these show from a browser; click to turn one off or on	选择仅音乐时，浏览器中的这些网站会显示；点击可开关
 Working on it…	正在处理…
 Write something down…	写点什么…
 W{}	第 {} 周
@@ -661,6 +674,7 @@ Keyboard language	键盘语言
 Shown when you have more than one; a click switches	有多种键盘语言时显示，单击可切换语言
 Start button	开始按钮
 The Windows logo in your accent colour, or in Windows' blue	Windows 徽标使用你的主题色或 Windows 蓝色
+The busiest apps in the Task Manager tab; by name it lists them all	任务管理器标签页中最繁忙的应用数；按名称排序时列出全部应用
 Windows blue	Windows 蓝色
 Keep room for the island	为灵动岛预留空间
 Maximised and snapped windows stop below it	最大化和贴靠的窗口停在它下方
@@ -704,6 +718,7 @@ Automatic	自动
 Click one to show or hide it in the AI tab	点击助手即可在 AI 标签页中显示或隐藏该助手
 Click to add	点击添加
 It is in the AI tab already.	该助手已在 AI 标签页中。
+It is on the list already.	它已在列表中。
 Looking for apps on this PC…	正在查找此电脑上的应用…
 No AI apps found on this PC.	此电脑上未找到 AI 应用。
 Nothing to do	没有待办
@@ -711,6 +726,7 @@ Or copy a website's link or a program's path, then press Paste link.	或复制�
 Player to follow	优先显示的播放器
 The AI tab is full: hide one to add another.	AI 标签页已满。请先隐藏一个助手，再添加新助手。
 The clipboard has no link or program path.	剪贴板中没有链接或程序路径。
+The clipboard has no website link.	剪贴板中没有网站链接。
 The one playing	正在播放的应用
 Website	网站
 When several apps have music, the island shows this one	多个应用同时播放音乐时，灵动岛会显示所选播放器

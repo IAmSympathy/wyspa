@@ -4,7 +4,8 @@
 Rover1218, under the MIT licence (`LICENSE`), in the shape rustyfiles' pull request
 [2838](https://github.com/gelenmedya/rustyfiles/pull/2838) by wirdes gave it (HyperGlass behind the island).
 
-`vendor/rf-glass` is rustyfiles' HyperGlass (MIT, `vendor/rf-glass/LICENSE`), with one change: `set_behind_fps` sets how
+`vendor/rf-glass` is rustyfiles' HyperGlass (MIT, `vendor/rf-glass/LICENSE`), with two changes: glass over a picture that stands still takes
+only two frames a second (`settled` in `src/rest.rs`), and `set_behind_fps` sets how
 often the glass of a window that is not under the pointer follows the picture (`src/lib.rs`, `src/rest.rs`).
 
 What is Ripple's own (called Wyspa up to 0.1.0):

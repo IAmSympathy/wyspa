@@ -4,8 +4,10 @@
 pub mod ears;
 pub mod empty;
 pub mod lyrics;
+pub mod mozilla;
 pub mod panel;
 pub mod session;
+pub mod sites;
 pub mod timeline;
 
 /// What the music panel needs to know about the session being shown.
@@ -35,10 +37,11 @@ pub enum MusicAction {
     Seek(f32),
 }
 
-/// Programs that play music, by a part of the id Windows' media controls give them. Only these show themselves on the closed island:
-/// a browser, a game or a film player stays in the Music tab.
-const PLAYERS: [&str; 15] =
-    ["spotify", "applemusic", "itunes", "rustyfiles", "rustify", "zunemusic", "tidal", "deezer", "amazonmusic", "qobuz", "foobar2000", "musicbee", "aimp", "winamp", "ytmdesktop"];
+/// Programs that play music, by a part of the id Windows' media controls give them. With `[music] show = "music"` only these and
+/// the music websites (`sites`) show themselves on the closed island: a game or a film stays in the Music tab.
+const PLAYERS: [&str; 23] =
+    ["spotify", "applemusic", "itunes", "rustyfiles", "rustify", "zunemusic", "tidal", "deezer", "amazonmusic", "qobuz", "foobar2000", "musicbee", "aimp", "winamp", "ytmdesktop",
+    "youtube-music", "cider", "feishin", "strawberry", "mediamonkey", "plexamp", "supersonic", "dopamine"];
 
 pub fn is_player(app_id: &str) -> bool {
     let id = app_id.to_ascii_lowercase();

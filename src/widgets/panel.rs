@@ -130,7 +130,7 @@ impl WidgetsPanel {
         self.field.release();
     }
 
-    fn draw_weather(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw_weather(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         p.card(r, RADIUS);
         let inner = r.inset(PAD);
@@ -170,7 +170,7 @@ impl WidgetsPanel {
     }
 
     /// No weather yet: ask for a place, or say what is going on.
-    fn draw_ask(&self, p: &mut Painter, r: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
+    fn draw_ask(&mut self, p: &mut Painter, r: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
         sky::draw(p, RectF { y: r.y + 4.0, h: 56.0, ..r }, Sky::Partly, true);
         let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
         p.text(tr("Weather"), RectF { y: r.y + 66.0, h: 20.0, ..r }, &mid(14.0, 600, theme.text));
@@ -282,7 +282,7 @@ impl Panel for WidgetsPanel {
             WidgetAction::EditPlace | WidgetAction::TypePlace => {
                 if !self.editing {
                     self.editing = true;
-                    self.field.text.clear();
+                    self.field.clear();
                 }
                 self.field.focus(ctx.hwnd);
             }
@@ -337,20 +337,24 @@ impl Panel for WidgetsPanel {
         Some(TICK_MS)
     }
 
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.field)
+    }
+
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.field.active() {
             return false;
         }
         match c {
             '\r' => {
-                let text = self.field.text.trim().to_string();
+                let text = self.field.text().trim().to_string();
                 self.stop_editing();
                 if !text.is_empty() {
                     self.save_place(text, ctx);
                 }
             }
             '\u{1b}' => self.stop_editing(),
-            c => self.field.type_char(c),
+            c => self.field.on_char(c, ctx.hwnd),
         }
         true
     }

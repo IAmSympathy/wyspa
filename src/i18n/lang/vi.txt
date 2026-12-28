@@ -26,10 +26,10 @@ Alt+Space	Alt+Space
 Always	Luôn luôn
 Animation speed	Tốc độ hoạt ảnh
 Anime	Anime
+Another website: copy its link, then press Paste link.	Trang khác: sao chép liên kết của nó, rồi nhấn Dán liên kết.
 Answer what is running…	Trả lời chương trình đang chạy…
 App	Ứng dụng
 Appearance	Giao diện
-Apps listed in the Task Manager tab	Ứng dụng hiển thị trong tab Trình quản lý tác vụ
 Apps on each screen	Ứng dụng trên mỗi màn hình
 Apps, Windows settings and your files, by name	Ứng dụng, cài đặt Windows và tệp của bạn, theo tên
 Area	Vùng
@@ -48,6 +48,7 @@ Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
 Commands run with your account's rights	Lệnh chạy với quyền của tài khoản bạn
 Couldn't start {}: {}	Không thể khởi động {}: {}
+Ideas and testing: {}	Ý tưởng và kiểm thử: {}
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
 Built on the code of {}	Xây dựng trên mã nguồn của {}
@@ -63,6 +64,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Chỉ trong ô nhập văn bản
+Only music	Chỉ nhạc
+Only music, or films and videos from any app too	Chỉ nhạc, hoặc cả phim và video từ mọi ứng dụng
 Cast	Truyền
 Changing…	Đang đổi…
 Check for updates	Kiểm tra cập nhật
@@ -126,6 +129,7 @@ Default apps	Ứng dụng mặc định
 Delete it?	Xóa mục này?
 Remove?	Gỡ bỏ?
 Skip this app?	Bỏ qua ứng dụng?
+Smooth	Mượt
 Disconnect	Ngắt kết nối
 Display	Hiển thị
 Drag all	Kéo tất cả
@@ -144,7 +148,9 @@ Energy saver	Trình tiết kiệm năng lượng
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter để mở  ·  Ctrl+Enter hiện thư mục  ·  Esc để đóng
 Events from the calendars you use	Sự kiện từ các lịch bạn dùng
 Every screen	Mọi màn hình
+Everything	Tất cả
 Extend	Mở rộng
+Fast	Nhanh
 Fetched from LRCLIB using only the song title and artist	Lấy từ LRCLIB chỉ bằng tên bài hát và nghệ sĩ
 File shelf	Ngăn tệp
 Files	Tệp
@@ -267,9 +273,12 @@ Move to {}	Chuyển vào {}
 Moved to {}	Đã chuyển vào {}
 Multitasking	Đa nhiệm
 Music	Nhạc
+Music on the closed island	Nhạc trên island khi đóng
+Music websites	Trang web nhạc
 Muted	Đã tắt tiếng
 Muted apps	Ứng dụng bị tắt tiếng
 NET	MẠNG
+Name	Tên
 Narrator	Trình tường thuật
 Nature	Thiên nhiên
 Nearby sharing	Chia sẻ lân cận
@@ -372,6 +381,7 @@ Ripple's own dock	Dock riêng của Ripple
 Popup time	Thời gian hiện popup
 Popups	Popup
 Power and battery	Nguồn & pin
+Preset	Thiết lập sẵn
 Press Enter to save	Nhấn Enter để lưu
 Preview files with Space	Xem trước tệp bằng Space
 Printers and scanners	Máy in & máy quét
@@ -410,6 +420,7 @@ Search the web for “{}”	Tìm “{}” trên web
 Second screen only	Chỉ màn hình thứ hai
 Secured	Có bảo mật
 Set up	Thiết lập
+Sets the three below at once	Đặt cả ba mục bên dưới cùng lúc
 Setting up	Đang thiết lập
 Settings	Cài đặt
 Settings and clipboard history live here	Cài đặt và lịch sử bảng nhớ tạm được lưu ở đây
@@ -478,6 +489,7 @@ Wider while music plays, with the title and artist beside the cover	Rộng hơn 
 The dock sits in the middle of this edge	Dock nằm ở giữa cạnh này
 The last ones show here	Ảnh chụp màn hình gần đây sẽ hiện ở đây
 The link didn't answer: check the internet connection, or copy it again.	Liên kết không phản hồi: hãy kiểm tra kết nối internet, hoặc sao chép lại.
+The list is full: take one off first.	Danh sách đã đầy: hãy bỏ bớt một trang trước.
 The notch already shows the time when nothing is playing	Notch đã hiện giờ khi không phát gì
 The picture service didn't answer	Dịch vụ ảnh không phản hồi
 The shelf is full	Ngăn tệp đã đầy
@@ -612,6 +624,7 @@ Windows' search isn't running, so files are left out	Tìm kiếm của Windows k
 With Auto-hide off: maximised windows fill the screen	Khi tắt Tự động ẩn: cửa sổ phóng to lấp đầy màn hình
 With Auto-hide on	Khi bật Tự động ẩn
 With more than one screen	Khi có nhiều hơn một màn hình
+With only music, these show from a browser; click to turn one off or on	Khi chọn chỉ nhạc, các trang này hiện từ trình duyệt; nhấp để bật tắt
 Without it, the strip lights up only under the pointer	Nếu không bật, dải chỉ sáng lên dưới con trỏ
 Working on it…	Đang xử lý…
 Write something down…	Ghi gì đó xuống…
@@ -671,6 +684,7 @@ Quick settings	Cài đặt nhanh
 Shown when you have more than one; a click switches	Hiện khi có nhiều ngôn ngữ bàn phím. Nhấp để chuyển ngôn ngữ
 Start button	Nút Start
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows theo màu nhấn của bạn, hoặc màu xanh của Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Các ứng dụng bận nhất trong tab Trình quản lý tác vụ; theo tên thì hiện tất cả
 Volume per app	Âm lượng theo ứng dụng
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi hoặc cáp; nhấp để xem tốc độ
 Network speed always shown	Luôn hiện tốc độ mạng
@@ -702,6 +716,7 @@ Automatic	Tự động
 Click one to show or hide it in the AI tab	Nhấp vào một mục để hiện hoặc ẩn trong thẻ AI
 Click to add	Nhấp để thêm
 It is in the AI tab already.	Đã có trong thẻ AI.
+It is on the list already.	Trang này đã có trong danh sách.
 Looking for apps on this PC…	Đang tìm ứng dụng trên máy này…
 No AI apps found on this PC.	Không tìm thấy ứng dụng AI nào trên máy này.
 Nothing to do	Không có việc gì
@@ -709,6 +724,7 @@ Or copy a website's link or a program's path, then press Paste link.	Hoặc sao 
 Player to follow	Trình phát ưu tiên
 The AI tab is full: hide one to add another.	Thẻ AI đã đầy: ẩn bớt một mục để thêm mục khác.
 The clipboard has no link or program path.	Bộ nhớ tạm không có liên kết hay đường dẫn chương trình.
+The clipboard has no website link.	Bộ nhớ tạm không có liên kết trang web.
 The one playing	Ứng dụng đang phát nhạc
 Website	Trang web
 When several apps have music, the island shows this one	Khi nhiều ứng dụng cùng phát nhạc, island sẽ hiển thị thông tin từ ứng dụng này

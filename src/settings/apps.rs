@@ -12,6 +12,7 @@ use crate::config::{AiApp, Config};
 use crate::i18n::tr;
 use crate::layout::RectF;
 use crate::log;
+use crate::music::sites::{self, SITES};
 use crate::ui::painter::{Painter, TextStyle};
 
 /// What a press does here.
@@ -25,6 +26,11 @@ pub enum AppsHit {
     Paste,
     /// The player to follow; "" = the one playing.
     Player(String),
+    /// A built-in music website turned on (true) or off.
+    Site(&'static str, bool),
+    /// Takes the user's own website number `n` away.
+    RemoveSite(usize),
+    PasteSite,
 }
 
 /// From the row's top to the first chip; chips' least width, height and gap.
@@ -202,6 +208,46 @@ pub fn draw_add(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, said: Op
 pub fn apps_after_adding(cfg: &Config, new: AiApp) -> Option<Vec<AiApp>> {
     let there = cfg.ai.apps.iter().any(|a| a.target.eq_ignore_ascii_case(&new.target));
     (!there && ai::has_room(&cfg.ai) && ai::opens(&new.target)).then(|| cfg.ai.apps.iter().cloned().chain([new]).collect())
+}
+
+// --- The music websites --------------------------------------------------
+
+pub fn sites_height(cfg: &Config, w: f32) -> f32 {
+    TOP + grid_h(SITES.len() + cfg.music.sites.len(), w) + GAP + LINE_H + 8.0 + BUTTON_H + BOTTOM
+}
+
+/// The built-in ones lit when on, then the user's own with ×, then Paste link; `asked` and `said` as for the assistants.
+pub fn draw_sites(p: &mut Painter, ptr: &Pointer, r: RectF, cfg: &Config, asked: Option<usize>, said: Option<&str>, hits: &mut Vec<(RectF, AppsHit)>) {
+    let top = r.y + TOP;
+    for (i, (name, host, _)) in SITES.iter().enumerate() {
+        let chip = chip_at(r, top, i);
+        let on = sites::is_on(&cfg.music, host);
+        widgets::chip(p, ptr, chip, name, None, on);
+        hits.push((chip, AppsHit::Site(host, !on)));
+    }
+    for (j, host) in cfg.music.sites.iter().enumerate() {
+        let chip = chip_at(r, top, SITES.len() + j);
+        let x = RectF { x: chip.x + chip.w - 30.0, w: 26.0, ..chip };
+        if asked == Some(j) {
+            widgets::asked_chip(p, chip, 12.5);
+            widgets::cross(p, ptr, x, 9.0);
+            hits.push((chip, AppsHit::RemoveSite(j)));
+            continue;
+        }
+        let name = sites::name_of(host);
+        widgets::own_chip(p, ptr, chip, &name, Some(host).filter(|h| **h != name).map(String::as_str));
+        widgets::cross(p, ptr, x, 9.0);
+        hits.push((x, AppsHit::RemoveSite(j)));
+    }
+    let mut y = top + grid_h(SITES.len() + cfg.music.sites.len(), r.w) + GAP;
+    note(p, r, y, tr("Another website: copy its link, then press Paste link."));
+    y += LINE_H + 8.0;
+    let b = widgets::button(p, ptr, r.x + INSET, y, tr("Paste link"));
+    hits.push((b, AppsHit::PasteSite));
+    if let Some(said) = said {
+        let st = TextStyle { size: 12.0, color: faint(0xB0), ..TextStyle::default() };
+        p.text(said, RectF { x: b.x + b.w + 12.0, y: y + 5.0, w: r.x + r.w - INSET - b.x - b.w - 12.0, h: LINE_H }, &st);
+    }
 }
 
 // --- The music player to follow -----------------------------------------

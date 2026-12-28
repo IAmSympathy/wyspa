@@ -89,6 +89,7 @@ fn is_text_field(a: &Action) -> bool {
     use crate::calendar::panel::CalAction;
     use crate::clipboard::panel::ClipAction;
     use crate::clock::panel::ClockAction;
+    use crate::notes::panel::NoteAction;
     use crate::search::panel::SearchAction;
     use crate::taskmgr::panel::TaskAction;
     use crate::todo::panel::TodoAction;
@@ -98,6 +99,7 @@ fn is_text_field(a: &Action) -> bool {
         Action::Cal(CalAction::Write)
             | Action::Clip(ClipAction::FocusSearch)
             | Action::Clock(ClockAction::Name | ClockAction::Find)
+            | Action::Note(NoteAction::Rename)
             | Action::Search(SearchAction::Focus)
             | Action::Task(TaskAction::Find)
             | Action::Todo(TodoAction::Write)
@@ -150,6 +152,9 @@ mod tests {
         // The pencil beside the town, and the field it opens.
         assert_eq!(cursor_of(&Action::Widget(WidgetAction::EditPlace)), Cursor::Hand);
         assert_eq!(cursor_of(&Action::Widget(WidgetAction::TypePlace)), Cursor::Text);
+        // An alarm's name and the search for a city.
+        assert_eq!(cursor_of(&Action::Clock(crate::clock::panel::ClockAction::Name)), Cursor::Text);
+        assert_eq!(cursor_of(&Action::Clock(crate::clock::panel::ClockAction::Find)), Cursor::Text);
     }
 
     #[test]

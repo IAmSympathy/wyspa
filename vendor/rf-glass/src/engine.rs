@@ -1034,6 +1034,8 @@ struct Engine {
     gfx: Option<Gfx>,
     wins: BTreeMap<isize, Win>,
     mons: BTreeMap<isize, Monitor>,
+    /// When something under the glass of a monitor last changed (`rest::settled`).
+    touched: BTreeMap<isize, Instant>,
     stats_on: bool,
     last_device_check: Instant,
     /// The last time anything happened that the glass has to follow.
@@ -1141,6 +1143,7 @@ impl Engine {
             gfx: None,
             wins: BTreeMap::new(),
             mons: BTreeMap::new(),
+            touched: BTreeMap::new(),
             stats_on: false,
             last_device_check: Instant::now(),
             last_activity: Instant::now(),
@@ -1365,9 +1368,13 @@ impl Engine {
     /// Tells every capture how fast its monitor's glass wants frames: the normal rate while some glass on it is in front, a slower one
     /// while none is (`rest::pace`). A running session takes the new interval at once.
     fn sync_pace(&mut self) {
-        let power = self.power;
+        let (power, now) = (self.power, Instant::now());
+        let mons = &self.mons;
+        self.touched.retain(|h, _| mons.contains_key(h));
         for (hmon, m) in self.mons.iter_mut() {
+            let untouched = now.saturating_duration_since(*self.touched.entry(*hmon).or_insert(now));
             let pace = rest::pace(self.wins.values().filter(|w| w.active() && w.geo.is_some_and(|g| g.hmon == *hmon)).map(|w| w.care));
+            let pace = rest::settled(pace, untouched);
             if unsafe { m.set_pace(pace, power) } {
                 log::debug!("glass: monitor {hmon:#x} is paced {pace:?}");
             }
@@ -2033,6 +2040,7 @@ impl Engine {
         }
         if touched {
             self.last_activity = Instant::now();
+            self.touched.insert(hmon, self.last_activity);
         }
         touched
     }

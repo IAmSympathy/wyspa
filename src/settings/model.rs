@@ -3,9 +3,9 @@
 
 use std::ops::Range;
 
-use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
+use crate::config::{MusicShow, Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
-use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
+use crate::layout::{OPEN_WIDTH_MIN, closed_width, open_width, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::{PanelId, panel_order};
 use crate::window::hotkeys::Hotkey;
 
@@ -26,10 +26,28 @@ fn chosen_key(options: &'static [(&'static str, &'static str)], key: Hotkey) -> 
     options.iter().find(|(v, _)| key.is(v)).map_or("", |(v, _)| v)
 }
 
+/// The end of a slider: always the same, or where another setting puts it.
+#[derive(Clone, Copy)]
+pub enum Most {
+    Fixed(f32),
+    Of(fn(&Config) -> f32),
+}
+
+impl Most {
+    pub fn now(self, c: &Config) -> f32 {
+        match self {
+            Most::Fixed(v) => v,
+            Most::Of(get) => get(c),
+        }
+    }
+}
+
 pub enum Control {
+    /// How the island opens and closes, as presets: each sets the delays and the speed below it (`TEMPOS`).
+    Tempo,
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
-    Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
+    Slider { table: &'static str, key: &'static str, min: f32, max: Most, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
     /// One tab on or off (the top-level `panels` list).
     Panel(&'static str),
     /// Theme cards with colour swatches (top-level `theme`).
@@ -52,8 +70,36 @@ pub enum Control {
     AiAdd,
     /// The music player the island follows.
     Player,
+    /// The websites whose sound counts as music, and Paste link.
+    Sites,
     /// The languages as chips (`general.language`).
     Language,
+}
+
+/// A preset: its name, and how long the pointer rests, how long the island stays after it left (ms), and the animation's speed.
+pub type Tempo = (&'static str, u32, u32, &'static str);
+
+/// Fast still rests a moment: a pointer on its way to a browser's tabs must not open the island.
+pub const TEMPOS: [Tempo; 2] = [(k!("Smooth"), 250, 350, "normal"), (k!("Fast"), 50, 100, "quick")];
+
+pub fn speed_name(s: BarSpeed) -> &'static str {
+    match s {
+        BarSpeed::Calm => "calm",
+        BarSpeed::Normal => "normal",
+        BarSpeed::Quick => "quick",
+    }
+}
+
+/// The preset the settings are at; none when they were set by hand.
+pub fn tempo_of(c: &Config) -> Option<usize> {
+    let i = &c.island;
+    TEMPOS.iter().position(|&(_, hover, leave, speed)| (hover, leave, speed) == (i.hover_delay_ms, i.collapse_delay_ms, speed_name(i.speed)))
+}
+
+/// What a preset writes to `[island]`.
+pub fn tempo_keys(i: usize) -> [(&'static str, String); 3] {
+    let (_, hover, leave, speed) = TEMPOS[i];
+    [("hover_delay_ms", hover.to_string()), ("collapse_delay_ms", leave.to_string()), ("speed", super::edit::toml_string(speed))]
 }
 
 pub struct Row {
@@ -94,6 +140,7 @@ impl Control {
                 | Control::AiAssistants
                 | Control::AiAdd
                 | Control::Player
+                | Control::Sites
         )
     }
 }
@@ -182,7 +229,7 @@ fn toggle(table: &'static str, key: &'static str, get: fn(&Config) -> bool) -> C
 
 #[allow(clippy::too_many_arguments)]
 fn slider(table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32) -> Control {
-    Control::Slider { table, key, min, max, step, unit, get }
+    Control::Slider { table, key, min, max: Most::Fixed(max), step, unit, get }
 }
 
 /// The pages without what rustyfiles does itself: the dock and updates.
@@ -289,7 +336,7 @@ pub fn pages() -> Vec<Page> {
                         get: |c| if c.island.shape == Shape::Hanging { "hanging" } else { "floating" },
                     },
                 ),
-                row(k!("Closed width"), "", slider("island", "collapsed_w", 140.0, 320.0, 2.0, "", |c| c.island.collapsed_w)).apart(),
+                row(k!("Closed width"), "", Control::Slider { table: "island", key: "collapsed_w", min: 140.0, max: Most::Of(|c| open_width(&c.island)), step: 2.0, unit: "", get: |c| closed_width(&c.island) }).apart(),
                 row(k!("Closed height"), "", slider("island", "collapsed_h", 26.0, 44.0, 1.0, "", |c| c.island.collapsed_h)),
                 row(k!("Open width"), "", slider("island", "expanded_w", OPEN_WIDTH_MIN, 800.0, 10.0, "", |c| c.island.expanded_w)),
                 row(k!("Open height"), "", slider("island", "expanded_h", 200.0, 400.0, 10.0, "", |c| c.island.expanded_h)),
@@ -304,6 +351,7 @@ pub fn pages() -> Vec<Page> {
             subtitle: k!("How quickly the island opens and closes"),
             colour: Rgba(0xF5, 0x82, 0x2A, 0xFF),
             rows: vec![
+                row(k!("Preset"), k!("Sets the three below at once"), Control::Tempo),
                 row(k!("Open after hovering"), k!("How long the pointer rests before it opens"), slider("island", "hover_delay_ms", 0.0, 1000.0, 50.0, " ms", |c| c.island.hover_delay_ms as f32)),
                 row(k!("Close after leaving"), "", slider("island", "collapse_delay_ms", 100.0, 1500.0, 50.0, " ms", |c| c.island.collapse_delay_ms as f32)),
                 row(
@@ -313,11 +361,7 @@ pub fn pages() -> Vec<Page> {
                         table: "island",
                         key: "speed",
                         options: &[("calm", k!("Calm")), ("normal", k!("Normal")), ("quick", k!("Quick"))],
-                        get: |c| match c.island.speed {
-                            BarSpeed::Calm => "calm",
-                            BarSpeed::Normal => "normal",
-                            BarSpeed::Quick => "quick",
-                        },
+                        get: |c| speed_name(c.island.speed),
                     },
                 ),
                 row(k!("Popup time"), k!("How long volume, caps lock… popups stay"), slider("popups", "duration_ms", 800.0, 5000.0, 100.0, " ms", |c| c.popups.duration_ms as f32)),
@@ -548,15 +592,20 @@ pub fn pages() -> Vec<Page> {
                             get: |c| c.widgets.units.name(),
                         },
                     ),
-                    row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
+                    row(k!("Task Manager rows"), k!("The busiest apps in the Task Manager tab; by name it lists them all"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
                     row(
                         k!("Task Manager order"),
                         "",
                         Control::Choice {
                             table: "taskmgr",
                             key: "sort",
-                            options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
-                            get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
+                            options: &[("name", k!("Name")), ("cpu", k!("CPU")), ("gpu", k!("GPU")), ("memory", k!("Memory"))],
+                            get: |c| match c.taskmgr.sort {
+                                SortBy::Name => "name",
+                                SortBy::Cpu => "cpu",
+                                SortBy::Gpu => "gpu",
+                                SortBy::Memory => "memory",
+                            },
                         },
                     ),
                     row(
@@ -594,7 +643,21 @@ pub fn pages() -> Vec<Page> {
                     toggle("music", "lyrics", |c| c.music.lyrics),
                 ),
                 row(k!("Island in the music's colour"), k!("While something plays"), toggle("music", "tint", |c| c.music.tint)),
+                row(
+                    k!("Music on the closed island"),
+                    k!("Only music, or films and videos from any app too"),
+                    Control::Choice {
+                        table: "music",
+                        key: "show",
+                        options: &[("music", k!("Only music")), ("all", k!("Everything"))],
+                        get: |c| match c.music.show {
+                            MusicShow::Music => "music",
+                            MusicShow::All => "all",
+                        },
+                    },
+                ),
                 row(k!("Only icons on the buttons"), k!("Under the record: the apps' icons, without their names"), toggle("music", "icons_only", |c| c.music.icons_only)),
+                row(k!("Music websites"), k!("With only music, these show from a browser; click to turn one off or on"), Control::Sites),
                 row(k!("Player to follow"), k!("When several apps have music, the island shows this one"), Control::Player),
             ],
         },
@@ -655,7 +718,7 @@ pub fn panel_on(panels: &[String], name: &str) -> bool {
 /// The slider value under `frac` (0..=1 along the track), snapped to `step`.
 pub fn slider_value(frac: f32, min: f32, max: f32, step: f32) -> f32 {
     let v = min + frac.clamp(0.0, 1.0) * (max - min);
-    ((v - min) / step).round() * step + min
+    (((v - min) / step).round() * step + min).min(max)
 }
 
 /// A slider value as TOML: whole numbers without a decimal point where the
@@ -701,6 +764,17 @@ mod tests {
                 assert!(parsed.is_ok(), "{table}.{key} = {value}: {:?}", parsed.err());
                 assert_eq!(parsed.unwrap(), c, "{table}.{key} default must round-trip");
             }
+        }
+    }
+
+    #[test]
+    fn a_preset_sets_all_three_and_shows_until_one_is_changed() {
+        assert_eq!(tempo_of(&Config::default()), Some(0), "smooth at first");
+        for i in 0..TEMPOS.len() {
+            let text = tempo_keys(i).iter().fold(String::new(), |t, (k, v)| set_value(&t, "island", k, v));
+            assert_eq!(tempo_of(&crate::config::parse(&text).unwrap()), Some(i), "{text}");
+            let own = set_value(&text, "island", "hover_delay_ms", "600");
+            assert_eq!(tempo_of(&crate::config::parse(&own).unwrap()), None, "set by hand");
         }
     }
 
@@ -754,7 +828,7 @@ mod tests {
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
         let behaviour = cards_of("Behaviour");
-        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..4));
+        assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..5));
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
     }
 
@@ -840,5 +914,23 @@ mod tests {
         assert_eq!(slider_value(0.26, 0.0, 1000.0, 50.0), 250.0);
         assert_eq!(slider_value(2.0, 4.0, 12.0, 1.0), 12.0);
         assert_eq!(slider_toml(250.0, 50.0), "250");
+        assert_eq!(slider_value(1.0, 140.0, 555.0, 2.0), 555.0, "never past its end");
+    }
+
+    #[test]
+    fn closed_width_goes_as_far_as_open_width() {
+        let rows = pages().into_iter().find(|p| p.title == "Appearance").expect("page").rows;
+        let (max, get) = rows.iter().find_map(|r| match r.control {
+            Control::Slider { key: "collapsed_w", max, get, .. } => Some((max, get)),
+            _ => None,
+        }).expect("slider");
+        let mut c = Config::default();
+        for w in [560.0, 800.0] {
+            c.island.expanded_w = w;
+            assert_eq!(max.now(&c), w);
+        }
+        c.island.collapsed_w = 800.0;
+        c.island.expanded_w = 600.0;
+        assert_eq!(get(&c), 600.0, "the open island was made narrower after it");
     }
 }

@@ -25,10 +25,10 @@ Alt+Space	Alt+Spacja
 Always	Zawsze
 Animation speed	Szybkość animacji
 Anime	Anime
+Another website: copy its link, then press Paste link.	Inna strona: skopiuj jej link, potem naciśnij Wklej link.
 Answer what is running…	Odpowiedz działającemu programowi…
 App	Aplikacja
 Appearance	Wygląd
-Apps listed in the Task Manager tab	Aplikacje widoczne w zakładce Menedżer zadań
 Apps not kept	Pomijane aplikacje
 Apps on each screen	Aplikacje na każdym ekranie
 Apps show up here once they play something.	Aplikacje pojawią się tu, gdy coś odtworzą.
@@ -59,10 +59,13 @@ Camera	Aparat
 Can't be read	Nie można odczytać
 Cancel	Anuluj
 Caps Lock	Caps Lock
+Ideas and testing: {}	Pomysły i testy: {}
 Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Tylko w polu tekstowym
+Only music	Tylko muzyka
+Only music, or films and videos from any app too	Tylko muzyka albo też filmy i wideo z każdej aplikacji
 Cast	Rzutowanie
 Changing…	Zmieniam…
 Check for updates	Sprawdź aktualizacje
@@ -130,6 +133,7 @@ Default apps	Aplikacje domyślne
 Delete it?	Usunąć?
 Remove?	Usunąć?
 Skip this app?	Pomijać aplikację?
+Smooth	Płynny
 Desktop PCs only	Tylko komputery stacjonarne
 Disabled	Wyłączone
 Disconnect	Rozłącz
@@ -152,7 +156,9 @@ Energy saver	Oszczędzanie
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter otwiera  ·  Ctrl+Enter pokazuje folder  ·  Esc zamyka
 Events from the calendars you use	Wydarzenia z Twoich kalendarzy
 Every screen	Każdy ekran
+Everything	Wszystko
 Extend	Rozszerz
+Fast	Szybki
 Fetched from LRCLIB using only the song title and artist	Pobierane z LRCLIB tylko na podstawie tytułu i wykonawcy
 File shelf	Półka
 Files	Pliki
@@ -226,6 +232,7 @@ Island	Wyspa
 Island in the music's colour	Wyspa w kolorze muzyki
 It couldn't be saved	Nie udało się zapisać
 It is in the AI tab already.	Jest już w zakładce AI.
+It is on the list already.	Ta strona już jest na liście.
 It stays on your PC. Off in Settings, Tabs.	Zostaje na Twoim komputerze. Wyłączysz w Ustawieniach, Zakładki.
 Items to keep	Ile elementów trzymać
 Its level; a click opens the volume, the wheel over it turns it	Poziom; kliknięcie otwiera głośność, kółko ją zmienia
@@ -289,9 +296,12 @@ Move to {}	Przenieś do {}
 Moved to {}	Przeniesiono do {}
 Multitasking	Wielozadaniowość
 Music	Muzyka
+Music on the closed island	Muzyka na zamkniętej wyspie
+Music websites	Strony z muzyką
 Muted	Wyciszono
 Muted apps	Wyciszone aplikacje
 NET	SIEĆ
+Name	Nazwa
 Narrator	Narrator
 Nature	Natura
 Nearby sharing	Udostępnianie w pobliżu
@@ -408,6 +418,7 @@ Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
 Popup time	Czas wyświetlania
 Popups	Dymki
 Power and battery	Zasilanie i bateria
+Preset	Preset
 Press Enter to save	Naciśnij Enter, aby zapisać
 Preview files with Space	Podgląd plików Spacją
 Printers and scanners	Drukarki i skanery
@@ -451,6 +462,7 @@ Search the web for “{}”	Szukaj w sieci „{}”
 Second screen only	Tylko drugi ekran
 Secured	Zabezpieczona
 Set up	Skonfiguruj
+Sets the three below at once	Ustawia naraz trzy opcje poniżej
 Setting up	Konfiguruję
 Settings	Ustawienia
 Settings and clipboard history live here	Tu są ustawienia i historia schowka
@@ -520,11 +532,14 @@ That picture couldn't be written	Nie udało się zapisać tego obrazu
 That time is over	Ta pora już minęła
 The AI tab is full: hide one to add another.	Zakładka AI jest pełna: ukryj coś, aby dodać kolejne.
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows w Twoim akcencie albo w niebieskim Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Najbardziej obciążające aplikacje w zakładce Menedżer zadań; według nazwy widać wszystkie
 The clipboard has no link or program path.	W schowku nie ma linku ani ścieżki programu.
+The clipboard has no website link.	W schowku nie ma linku do strony.
 The closed island stays a thin line; hover it to see the music	Zamknięta wyspa zostaje cienką kreską; najedź, aby zobaczyć muzykę
 The dock sits in the middle of this edge	Dok stoi na środku tej krawędzi
 The last ones show here	Tu widać ostatnie
 The link didn't answer: check the internet connection, or copy it again.	Link nie odpowiada: sprawdź internet albo skopiuj go ponownie.
+The list is full: take one off first.	Lista jest pełna: najpierw coś z niej usuń.
 The notch already shows the time when nothing is playing	Wyspa i tak pokazuje godzinę, gdy nic nie gra
 The one playing	Ten, który gra
 The picture service didn't answer	Serwis ze zdjęciami nie odpowiada
@@ -672,6 +687,7 @@ Wired	Przewodowe
 With Auto-hide off: maximised windows fill the screen	Bez autoukrywania: zmaksymalizowane okna wypełniają ekran
 With Auto-hide on	Z autoukrywaniem
 With more than one screen	Przy kilku ekranach
+With only music, these show from a browser; click to turn one off or on	Przy „Tylko muzyka” te strony widać z przeglądarki; kliknij, by wyłączyć lub włączyć
 Without it, right-click the island for Settings and Quit	Bez niej kliknij wyspę prawym przyciskiem: Ustawienia i Zakończ
 Without it, the strip lights up only under the pointer	Bez niego pasek rozjaśnia się tylko pod kursorem
 Working on it…	Pracuję nad tym…

@@ -84,7 +84,26 @@ impl HoverDwell {
     pub fn block_until_leave(&mut self) {
         self.blocked = true;
     }
+
+    /// The island has closed. `inside`: the pointer rests on the closed one and has to leave first. One that is already off it may come
+    /// back at once, also between two looks at it.
+    pub fn closed(&mut self, inside: bool) {
+        *self = Self { blocked: inside, ..Self::default() };
+    }
 }
+
+/// How often the pointer is looked at (ms), 0 for not at all. Hidden for a fullscreen app it is still looked at, less often: the
+/// pointer may go to another screen, and not every end of fullscreen is told.
+pub fn poll_every(paused: bool, hidden: bool, on_every_screen: bool) -> u32 {
+    match (paused, hidden && !on_every_screen) {
+        (true, _) => 0,
+        (_, true) => HIDDEN_POLL_MS,
+        _ => POLL_MS,
+    }
+}
+
+pub const POLL_MS: u32 = 50;
+pub const HIDDEN_POLL_MS: u32 = 500;
 
 /// The area that counts as "on the island" while it is open: its window
 /// plus the strip above it up to the monitor's top edge (where the slim line
@@ -190,6 +209,28 @@ mod tests {
         assert_eq!(presence(true, true, &cfg(false, Dodge::Slim)), Presence::Slim, "a game stays free of it");
         assert_eq!(presence(false, true, &cfg(true, Dodge::Off)), Presence::Normal);
         assert_eq!(presence(false, false, &cfg(true, Dodge::Slim)), Presence::Normal);
+    }
+
+    #[test]
+    fn a_pointer_back_at_once_opens_it_again() {
+        let mut d = HoverDwell::default();
+        assert!(d.update(true, 0, 0));
+        // Closed with the pointer off it, and back before the next look.
+        d.closed(false);
+        assert!(d.update(true, 90, 0));
+        // Closed under the pointer: it has to leave first.
+        d.closed(true);
+        assert!(!d.update(true, 200, 0));
+        assert!(!d.update(false, 300, 0));
+        assert!(d.update(true, 400, 0));
+    }
+
+    #[test]
+    fn hidden_for_a_fullscreen_app_it_still_looks_where_the_pointer_is() {
+        assert_eq!(poll_every(false, false, false), POLL_MS);
+        assert_eq!(poll_every(false, true, false), HIDDEN_POLL_MS);
+        assert_eq!(poll_every(false, true, true), POLL_MS);
+        assert_eq!(poll_every(true, true, true), 0);
     }
 
     #[test]

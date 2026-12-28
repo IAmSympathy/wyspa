@@ -30,10 +30,10 @@ Always
 Always hide the island
 Animation speed
 Anime
+Another website: copy its link, then press Paste link.
 Answer what is running…
 App
 Appearance
-Apps listed in the Task Manager tab
 Apps not kept
 Apps on each screen
 Apps show up here once they play something.
@@ -154,7 +154,9 @@ Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Events from the calendars you use
 Every day
 Every screen
+Everything
 Extend
+Fast
 Fetched from LRCLIB using only the song title and artist
 File shelf
 Files
@@ -214,6 +216,7 @@ How thick the line is over maximised windows
 Icon size
 Icon zoom
 Icons grow under the pointer
+Ideas and testing: {}
 Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
@@ -228,6 +231,7 @@ Island
 Island in the music's colour
 It couldn't be saved
 It is in the AI tab already.
+It is on the list already.
 It stays on your PC. Off in Settings, Tabs.
 Items to keep
 Its level; a click opens the volume, the wheel over it turns it
@@ -296,9 +300,12 @@ Moved to {}
 Moving to {}
 Multitasking
 Music
+Music on the closed island
+Music websites
 Muted
 Muted apps
 NET
+Name
 Narrator
 Nature
 Nearby sharing
@@ -377,6 +384,8 @@ On the left, under “Settings for my calendars”, pick a calendar.
 Once
 Only icons on the buttons
 Only in a text field
+Only music
+Only music, or films and videos from any app too
 Only read: Ripple never changes your calendar.
 Only that screen's
 Open
@@ -414,6 +423,7 @@ Pop up when Windows' banners are off
 Popup time
 Popups
 Power and battery
+Preset
 Press Enter to look for it
 Press Enter to save
 Preview files with Space
@@ -467,6 +477,7 @@ Second screen only
 Seconds
 Secured
 Set up
+Sets the three below at once
 Setting up
 Settings
 Settings and clipboard history live here
@@ -488,6 +499,7 @@ Side
 Sign-in options
 Size
 Skip this app?
+Smooth
 Snooze {} min
 Snoozed until {}
 Snow
@@ -544,11 +556,14 @@ That picture couldn't be written
 That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
+The busiest apps in the Task Manager tab; by name it lists them all
 The clipboard has no link or program path.
+The clipboard has no website link.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
 The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
+The list is full: take one off first.
 The notch already shows the time when nothing is playing
 The one playing
 The picture service didn't answer
@@ -672,6 +687,7 @@ Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
 With more than one screen
+With only music, these show from a browser; click to turn one off or on
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…

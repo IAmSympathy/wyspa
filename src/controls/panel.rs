@@ -299,6 +299,8 @@ const VOLUME_CARD_H: f32 = CARD_PAD + CARD_ICON + ROW_GAP + BAR_H + ROW_GAP + CH
 const BRIGHTNESS_BODY_H: f32 = CARD_ICON + ROW_GAP + BAR_H;
 const CARD_RADIUS: f32 = 8.0;
 const TILE_RADIUS: f32 = 8.0;
+/// On an island pulled tall a tile with its label gets no higher than this.
+const TILE_H_MAX: f32 = 120.0;
 const LABEL_H: f32 = 20.0;
 const FOOT_H: f32 = 22.0;
 /// The button under an empty page's text.
@@ -814,6 +816,7 @@ impl ControlsPanel {
     }
 
     fn draw_tiles(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
+        let r = RectF { h: r.h.min(2.0 * TILE_H_MAX + GAP), ..r };
         let all = present_first(tiles(st));
         let n_pages = pages(all.len());
         let page = self.page.min(n_pages - 1);

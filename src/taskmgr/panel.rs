@@ -6,9 +6,12 @@ use std::collections::{HashMap, VecDeque};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
-use super::calc::{AppRow, ProcId};
+use super::calc::{AppRow, ProcId, is_explorer};
 use super::endtask::{self, EndEvent, EndState, FORCE_AFTER_MS, end_step};
+use super::explorer;
 use super::sampler::{Sampler, SystemSample};
+use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
+
 use crate::config::{Rgba, SortBy};
 use crate::events::AppEvent;
 use crate::layout::RectF;
@@ -39,6 +42,10 @@ const GAP: f32 = 6.0;
 const LIST_HEAD_H: f32 = 18.0;
 const ROW_H: f32 = 21.0;
 const ICON: f32 = 16.0;
+/// Icons read at once with the first rows, before their number is known.
+const FIRST_ICONS: usize = 12;
+/// Icons of rows out of sight read with each sample.
+const MORE_ICONS: usize = 6;
 /// Rates below this scale as if they were this (keeps idle sparklines flat).
 const RATE_FLOOR: f32 = 256.0 * 1024.0;
 
@@ -49,6 +56,7 @@ const C_NET: Rgba = Rgba(0x4D, 0xA6, 0xFF, 0xFF);
 const C_HOT: Rgba = Rgba(0xFF, 0xB8, 0x4D, 0xFF);
 const TILE_VALUE: f32 = 12.0;
 const GLYPH_CLOSE: char = '\u{E711}';
+const GLYPH_RESTART: char = '\u{E72C}';
 const GLYPH_OPEN: char = '\u{E8A7}';
 const GLYPH_APP: char = '\u{ECAA}';
 const GLYPH_FIND: char = '\u{E721}';
@@ -172,10 +180,19 @@ impl TaskPanel {
 
     fn take_sample(&mut self, s: &SystemSample, ctx: &Ctx) {
         self.hist.record(s);
-        for path in s.apps.iter().filter_map(|r| r.exe_path.as_ref()) {
-            if !self.icons.contains_key(path) {
-                self.icons.insert(path.clone(), exe_icon(ctx.dev, path).ok());
+        // The rows on show first; the others a few at a time, for reading an
+        // icon takes a moment and by name there can be a hundred.
+        let mut more = MORE_ICONS;
+        let from = self.first.min(s.apps.len());
+        for (i, row) in s.apps[from..].iter().chain(&s.apps[..from]).enumerate() {
+            let Some(path) = row.exe_path.as_ref().filter(|p| !self.icons.contains_key(*p)) else { continue };
+            if i >= self.visible.max(FIRST_ICONS) {
+                if more == 0 {
+                    break;
+                }
+                more -= 1;
             }
+            self.icons.insert(path.clone(), exe_icon(ctx.dev, path).ok());
         }
         self.sample = Some(s.clone());
         self.advance_end();
@@ -196,11 +213,17 @@ impl TaskPanel {
         self.sample.as_ref()?.apps.iter().find(|r| r.key == key)
     }
 
+    /// Whether the flow is about Explorer, which is started again.
+    fn restarting(&self) -> bool {
+        endtask::target(&self.end).is_some_and(is_explorer)
+    }
+
     fn act(&mut self, a: &TaskAction) {
         let now = now_ms();
         match a {
             TaskAction::SortBy(s) => {
                 self.sort = Some(*s);
+                self.first = 0;
                 if let Some(smp) = &self.sampler {
                     smp.set_sort(*s);
                 }
@@ -210,14 +233,21 @@ impl TaskPanel {
                 self.end = end_step(&self.end, EndEvent::Request(key.clone()), now);
             }
             TaskAction::ConfirmEnd => {
+                let restart = self.restarting();
                 self.end = end_step(&self.end, EndEvent::Confirm, now);
-                if endtask::polite_close(&self.end_procs) == 0 {
+                if restart {
+                    explorer::restart(&self.end_procs);
+                } else if endtask::polite_close(&self.end_procs) == 0 {
                     // No window to ask: offer Force end straight away.
                     self.end = end_step(&self.end, EndEvent::Tick, now + FORCE_AFTER_MS);
                 }
             }
             TaskAction::ForceEnd => {
-                endtask::force_end(&self.end_procs);
+                if self.restarting() {
+                    explorer::restart(&self.end_procs);
+                } else {
+                    endtask::force_end(&self.end_procs);
+                }
                 self.end = end_step(&self.end, EndEvent::Force, now);
             }
             TaskAction::Cancel => self.end = end_step(&self.end, EndEvent::Cancel, now),
@@ -230,7 +260,7 @@ impl TaskPanel {
     fn search(&mut self) {
         self.first = 0;
         if let Some(s) = &self.sampler {
-            s.find(&self.find.text);
+            s.find(self.find.text());
         }
     }
 }
@@ -283,7 +313,7 @@ impl TaskPanel {
         ]
     }
 
-    fn draw_list_head(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw_list_head(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let find = RectF { w: FIND_W, ..r };
         p.field(find, self.find.active());
@@ -295,7 +325,7 @@ impl TaskPanel {
         hits.push(HitRegion { rect: open, action: Action::Task(TaskAction::OpenTaskManager), drag: false });
         let sort = self.sort.unwrap_or_default();
         let mut x = open.x - 6.0;
-        for (label, by, least) in [(tr("Memory"), SortBy::Memory, 56.0), (tr("CPU"), SortBy::Cpu, 40.0)] {
+        for (label, by, least) in [(tr("Memory"), SortBy::Memory, 56.0), (tr("GPU"), SortBy::Gpu, 40.0), (tr("CPU"), SortBy::Cpu, 40.0), (tr("Name"), SortBy::Name, 40.0)] {
             let pill_st = TextStyle { size: 10.5, weight: 600, ..TextStyle::default() };
             let w = (p.text_width(label, &pill_st).ceil() + 16.0).max(least);
             x -= w;
@@ -324,7 +354,7 @@ impl TaskPanel {
             None => p.icon(GLYPH_APP, icon, 12.0, theme.subtext),
         }
         let right = r.x + r.w;
-        let name = RectF { x: r.x + 28.0, y: r.y, w: r.w - 28.0 - 150.0, h: r.h };
+        let name = RectF { x: r.x + 28.0, y: r.y, w: r.w - 28.0 - 198.0, h: r.h };
         let st = TextStyle { size: 12.5, color: theme.text, ..TextStyle::default() };
         p.text(&row.display, name, &st);
         if ending {
@@ -333,7 +363,10 @@ impl TaskPanel {
         }
         let cpu_c = if row.cpu >= 50.0 { C_HOT } else { theme.text };
         let num = TextStyle { size: 12.0, color: cpu_c, align: Align::Right, ..TextStyle::default() };
-        p.text(&format!("{:.1}%", row.cpu), RectF { x: right - 150.0, w: 46.0, ..r }, &num);
+        p.text(&format!("{:.1}%", row.cpu), RectF { x: right - 198.0, w: 46.0, ..r }, &num);
+        let gpu = row.gpu.map_or("—".into(), |g| format!("{g:.1}%"));
+        let gpu_c = if row.gpu.is_some_and(|g| g >= 50.0) { C_HOT } else { theme.text };
+        p.text(&gpu, RectF { x: right - 150.0, w: 46.0, ..r }, &TextStyle { color: gpu_c, ..num });
         let mem = TextStyle { color: theme.subtext, ..num };
         p.text(&fmt_mem(row.mem), RectF { x: right - 102.0, w: 62.0, ..r }, &mem);
         let end = RectF { x: right - 34.0, y: r.y + 1.0, w: 30.0, h: r.h - 2.0 };
@@ -342,12 +375,14 @@ impl TaskPanel {
             p.text(tr("admin"), end, &st);
         } else if !row.protected {
             p.button(end);
-            p.icon(GLYPH_CLOSE, end, 9.0, theme.subtext);
+            let (glyph, size) = if is_explorer(&row.key) { (GLYPH_RESTART, 10.5) } else { (GLYPH_CLOSE, 9.0) };
+            p.icon(glyph, end, size, theme.subtext);
             hits.push(HitRegion { rect: end, action: Action::Task(TaskAction::End(row.key.clone())), drag: false });
         }
     }
 
-    /// Confirm / Closing… / Force end, and Cancel, right-aligned in `r`.
+    /// Confirm / Closing… / Force end, and Cancel, right-aligned in `r`; for
+    /// Explorer, Restart in place of both.
     fn draw_end_controls(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         // Each pill fits its words, and is never narrower than in English.
@@ -361,13 +396,15 @@ impl TaskPanel {
         let main = |w: f32| RectF { x: cancel.x - 6.0 - w, w, ..cancel };
         match &self.end {
             EndState::Confirm { .. } => {
-                let b = main(fit(p, tr("End"), 48.0));
-                alert(p, b, tr("End"));
+                let label = if self.restarting() { tr("Restart") } else { tr("End") };
+                let b = main(fit(p, label, 48.0));
+                alert(p, b, label);
                 hits.push(HitRegion { rect: b, action: Action::Task(TaskAction::ConfirmEnd), drag: false });
             }
             EndState::OfferForce { .. } => {
-                let b = main(fit(p, tr("Force end"), 78.0));
-                alert(p, b, tr("Force end"));
+                let label = if self.restarting() { tr("Restart") } else { tr("Force end") };
+                let b = main(fit(p, label, 78.0));
+                alert(p, b, label);
                 hits.push(HitRegion { rect: b, action: Action::Task(TaskAction::ForceEnd), drag: false });
             }
             _ => {
@@ -393,7 +430,7 @@ impl Panel for TaskPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.find.release();
-        self.find.text.clear();
+        self.find.clear();
         if let Some(s) = self.sampler.take() {
             s.stop();
         }
@@ -418,7 +455,7 @@ impl Panel for TaskPanel {
         let head = RectF { x: area.x, y: area.y + TILE_H + GAP, w: area.w, h: LIST_HEAD_H };
         self.draw_list_head(p, head, hits);
         let top = head.y + LIST_HEAD_H + 2.0;
-        if s.apps.is_empty() && !self.find.text.trim().is_empty() {
+        if s.apps.is_empty() && !self.find.text().trim().is_empty() {
             let st = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
             p.text(tr("No app matches"), RectF { y: top, h: ROW_H * 2.0, ..area }, &st);
         }
@@ -445,16 +482,30 @@ impl Panel for TaskPanel {
         }
     }
 
-    fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.find)
+    }
+
+    fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        let before = self.find.text().to_string();
+        let meant = self.find.on_key(key);
+        // Del takes characters away.
+        if self.find.text() != before {
+            self.search();
+        }
+        meant
+    }
+
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.find.active() {
             return false;
         }
         match c {
             // Esc empties the box, then lets go of it.
-            '\u{1b}' if self.find.text.is_empty() => self.find.release(),
-            '\u{1b}' => self.find.text.clear(),
+            '\u{1b}' if self.find.text().is_empty() => self.find.release(),
+            '\u{1b}' => self.find.clear(),
             '\r' => {}
-            c => self.find.type_char(c),
+            c => self.find.on_char(c, ctx.hwnd),
         }
         self.search();
         true
@@ -581,11 +632,12 @@ mod tests {
             exe_path: Some(name.into()),
             procs: vec![ProcId { pid: i, create_time: 0 }],
             cpu,
+            gpu: Some(cpu * 1.6),
             mem: mem * MIB,
             protected: false,
             admin: false,
         };
-        let apps = vec![row(1, "Browser", 6.2, 1240), row(2, "Photo editor", 3.8, 910), row(3, "Music", 0.9, 310), row(4, "Mail", 0.4, 220), row(5, "Notes", 0.1, 84)];
+        let apps = vec![row(1, "Browser", 6.2, 1240), row(4, "Mail", 0.4, 220), row(3, "Music", 0.9, 310), row(5, "Notes", 0.1, 84), row(2, "Photo editor", 3.8, 910)];
         let mut t = TaskPanel::new();
         for i in 0..60 {
             let w = |k: f32, base: f32, swing: f32| base + swing * ((i as f32 * k).sin() + (i as f32 * k * 2.3).sin());

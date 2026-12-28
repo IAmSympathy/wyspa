@@ -180,10 +180,8 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
     let labels: Vec<f32> = (0..order.len()).map(&mut width).collect();
     let names = |open: &[f32]| labels.iter().zip(open).map(|(l, o)| l * o).collect::<Vec<f32>>();
     let end = tabs_end(full, update);
-    let resting = places(full, end, &names(&rest));
-    // Where the last tab ends once the row rests: the update button stays put meanwhile.
-    let after = resting.last().map_or(full.x, |r| r.x + r.w);
-    for (&id, rect) in order.iter().zip(resting) {
+    let settled = places(full, end, &names(&rest));
+    for (&id, &rect) in order.iter().zip(&settled) {
         hits.push(HitRegion { rect, action: Action::SelectTab(id), drag: false });
     }
     let shown = names(&open);
@@ -205,7 +203,7 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
         }
     }
     if update {
-        draw_update(p, full, after, hits);
+        draw_update(p, full, settled.last().map_or(full.x, |r| r.x + r.w), hits);
     }
     draw_settings(p, full, quiet(0x24), hits);
     p.round_rect(RectF { x: full.x + ROW_INSET, y: full.y + TAB_ROW_HEIGHT + 3.0, w: full.w - 2.0 * ROW_INSET, h: 1.0 }, 0.0, quiet(0x12));
@@ -250,9 +248,9 @@ mod tests {
 
     const FULL: RectF = RectF { x: 10.0, y: 0.0, w: 560.0, h: 260.0 };
 
-    /// The widths of `n` tabs' names, with the first tab chosen.
-    fn first_open(n: usize) -> Vec<f32> {
-        (0..n).map(|i| if i == 0 { 90.0 } else { 0.0 }).collect()
+    /// `n` tabs, of which the chosen one has a name.
+    fn named(n: usize, active: usize) -> Vec<f32> {
+        (0..n).map(|i| if i == active { 90.0 } else { 0.0 }).collect()
     }
 
     #[test]
@@ -303,7 +301,7 @@ mod tests {
 
     #[test]
     fn the_pill_is_on_the_open_tab_or_between_two() {
-        let all = places(FULL, tabs_end(FULL, false), &[0.0, 40.0, 0.0, 40.0]);
+        let all = places(FULL, FULL.x + FULL.w, &[0.0, 40.0, 0.0, 40.0]);
         assert_eq!(pill(&all, &[0.0, 1.0, 0.0, 0.0]), Some(all[1]));
         assert_eq!(pill(&all, &[0.0, 0.5, 0.0, 0.5]).unwrap().x, (all[1].x + all[3].x) / 2.0);
         assert_eq!(pill(&[], &[]), None);
@@ -316,7 +314,7 @@ mod tests {
             let settings = settings_place(full);
             assert!(settings.x + settings.w <= full.x + w - ROW_INSET, "{w} {n}");
             for update in [false, true] {
-                let last = *places(full, tabs_end(full, update), &first_open(n)).last().unwrap();
+                let last = *places(full, tabs_end(full, update), &named(n, 0)).last().unwrap();
                 assert!(last.x + last.w <= settings.x - BUTTON_GAP + 0.01, "{w} {n} {update}");
                 if update {
                     let r = update_place(full, last.x + last.w, UPDATE_W);
@@ -336,7 +334,7 @@ mod tests {
     #[test]
     fn many_tabs_move_together_and_few_dont_spread() {
         let full = RectF { x: 10.0, y: 0.0, w: 520.0, h: 260.0 };
-        let step = |n| places(full, tabs_end(full, false), &first_open(n))[1].w;
+        let step = |n| places(full, tabs_end(full, false), &named(n, 0))[1].w;
         assert!(step(16) > 16.0 && step(16) < TAB_SIZE);
         assert_eq!(step(4), TAB_SIZE + 2.0);
     }
@@ -345,8 +343,7 @@ mod tests {
     fn the_chosen_tab_has_room_for_its_name_and_the_others_make_way() {
         let full = RectF { x: 10.0, y: 0.0, w: 560.0, h: 260.0 };
         for (n, active) in [(10, 3), (16, 0), (16, 15), (1, 0)] {
-            let names: Vec<f32> = (0..n).map(|i| if i == active { 90.0 } else { 0.0 }).collect();
-            let all = places(full, tabs_end(full, false), &names);
+            let all = places(full, tabs_end(full, false), &named(n, active));
             assert!(all.windows(2).all(|w| (w[0].x + w[0].w - w[1].x).abs() < 0.01), "{n}: side by side");
             let last = all.last().unwrap();
             assert!(all[active].w > 90.0 && last.x + last.w <= full.x + full.w - ROW_INSET + 0.01, "{n}");

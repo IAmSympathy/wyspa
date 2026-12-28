@@ -27,10 +27,10 @@ Alt+Space	Alt+Space
 Always	हमेशा
 Animation speed	एनिमेशन गति
 Anime	एनीमे
+Another website: copy its link, then press Paste link.	दूसरी वेबसाइट: उसका लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Answer what is running…	चल रहे प्रोग्राम को जवाब दें…
 App	ऐप
 Appearance	रूप
-Apps listed in the Task Manager tab	कार्य प्रबंधक टैब में दिखने वाले ऐप्स
 Apps on each screen	हर स्क्रीन पर ऐप्स
 Apps, Windows settings and your files, by name	ऐप्स, Windows सेटिंग्स और आपकी फ़ाइलें, नाम से
 Area	क्षेत्र
@@ -49,6 +49,7 @@ Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
 Commands run with your account's rights	कमांड आपके खाते के अधिकारों से चलते हैं
 Couldn't start {}: {}	{} शुरू नहीं हो सका: {}
+Ideas and testing: {}	विचार और परीक्षण: {}
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Built on the code of {}	{} के कोड पर आधारित
@@ -64,6 +65,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	केवल टेक्स्ट फ़ील्ड में
+Only music	केवल संगीत
+Only music, or films and videos from any app too	केवल संगीत, या किसी भी ऐप की फ़िल्में और वीडियो भी
 Cast	कास्ट करें
 Changing…	बदला जा रहा है…
 Check for updates	अपडेट की जाँच करें
@@ -126,6 +129,7 @@ Default apps	डिफ़ॉल्ट ऐप्स
 Delete it?	हटाएँ?
 Remove?	हटाएँ?
 Skip this app?	यह ऐप छोड़ें?
+Smooth	सहज
 Disconnect	डिस्कनेक्ट करें
 Display	डिस्प्ले
 Drag all	सभी खींचें
@@ -143,7 +147,9 @@ Energy saver	ऊर्जा बचतकर्ता
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter: खोलें  ·  Ctrl+Enter: फ़ोल्डर दिखाएँ  ·  Esc: बंद करें
 Events from the calendars you use	आपके कैलेंडर के इवेंट
 Every screen	हर स्क्रीन
+Everything	सब कुछ
 Extend	विस्तारित करें
+Fast	तेज़
 Fetched from LRCLIB using only the song title and artist	केवल गाने के शीर्षक और कलाकार से LRCLIB से लाए गए
 File shelf	फ़ाइल शेल्फ़
 Files	फ़ाइलें
@@ -265,9 +271,12 @@ Move to {}	{} में ले जाएँ
 Moved to {}	{} में ले जाया गया
 Multitasking	मल्टीटास्किंग
 Music	संगीत
+Music on the closed island	बंद आइलैंड पर संगीत
+Music websites	संगीत वेबसाइटें
 Muted	म्यूट
 Muted apps	म्यूट किए गए ऐप्स
 NET	नेटवर्क
+Name	नाम
 Narrator	कथावाचक
 Nature	प्रकृति
 Nearby sharing	आस-पास साझाकरण
@@ -370,6 +379,7 @@ Ripple's own dock	Ripple का अपना डॉक
 Popup time	पॉपअप समय
 Popups	पॉपअप
 Power and battery	पावर और बैटरी
+Preset	प्रीसेट
 Press Enter to save	सहेजने के लिए Enter दबाएँ
 Preview files with Space	Space से फ़ाइलों का पूर्वावलोकन
 Printers and scanners	प्रिंटर और स्कैनर
@@ -408,6 +418,7 @@ Search the web for “{}”	वेब पर “{}” खोजें
 Second screen only	केवल दूसरी स्क्रीन
 Secured	सुरक्षित
 Set up	सेट अप करें
+Sets the three below at once	नीचे के तीनों को एक साथ सेट करता है
 Setting up	सेट अप हो रहा है
 Settings	सेटिंग्स
 Settings and clipboard history live here	सेटिंग्स और क्लिपबोर्ड इतिहास यहाँ रहते हैं
@@ -473,6 +484,7 @@ That time is over	वह समय बीत चुका है
 The dock sits in the middle of this edge	डॉक इस किनारे के बीच में रहता है
 The last ones show here	हाल के स्क्रीनशॉट यहाँ दिखेंगे
 The link didn't answer: check the internet connection, or copy it again.	लिंक ने जवाब नहीं दिया: इंटरनेट कनेक्शन जाँचें या इसे फिर से कॉपी करें।
+The list is full: take one off first.	सूची भरी है: पहले एक हटाएँ।
 The notch already shows the time when nothing is playing	कुछ न चलने पर नॉच पहले से समय दिखाता है
 The picture service didn't answer	चित्र सेवा ने जवाब नहीं दिया
 The shelf is full	शेल्फ़ भर गया है
@@ -603,6 +615,7 @@ Windows' picture support is missing	Windows में चित्र समर�
 Windows' search isn't running, so files are left out	Windows खोज नहीं चल रही, इसलिए फ़ाइलें छोड़ दी गई हैं
 With Auto-hide on	स्वतः छिपाएँ चालू होने पर
 With more than one screen	एक से अधिक स्क्रीन होने पर
+With only music, these show from a browser; click to turn one off or on	केवल संगीत में ब्राउज़र से ये दिखती हैं; बदलने के लिए क्लिक करें
 Working on it…	काम चल रहा है…
 Write something down…	कुछ लिखें…
 W{}	सप्ताह {}
@@ -661,6 +674,7 @@ Keyboard language	कीबोर्ड भाषा
 Shown when you have more than one; a click switches	एक से ज़्यादा कीबोर्ड भाषाएँ होने पर दिखता है। भाषा बदलने के लिए क्लिक करें
 Start button	स्टार्ट बटन
 The Windows logo in your accent colour, or in Windows' blue	Windows लोगो आपके एक्सेंट रंग में या Windows के नीले रंग में
+The busiest apps in the Task Manager tab; by name it lists them all	कार्य प्रबंधक टैब में सबसे व्यस्त ऐप्स; नाम के क्रम में यह सभी ऐप्स दिखाता है
 Windows blue	Windows नीला
 Keep room for the island	आइलैंड के लिए जगह छोड़ें
 Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं
@@ -704,6 +718,7 @@ Automatic	अपने-आप
 Click one to show or hide it in the AI tab	AI टैब में किसी असिस्टेंट को दिखाने या छिपाने के लिए उस पर क्लिक करें
 Click to add	जोड़ने के लिए क्लिक करें
 It is in the AI tab already.	यह असिस्टेंट पहले से AI टैब में है।
+It is on the list already.	यह पहले से सूची में है।
 Looking for apps on this PC…	इस पीसी पर ऐप खोजे जा रहे हैं…
 No AI apps found on this PC.	इस पीसी पर कोई AI ऐप नहीं मिला।
 Nothing to do	कोई कार्य नहीं
@@ -711,6 +726,7 @@ Or copy a website's link or a program's path, then press Paste link.	या क�
 Player to follow	पसंदीदा प्लेयर
 The AI tab is full: hide one to add another.	AI टैब भरा हुआ है। नया असिस्टेंट जोड़ने के लिए पहले किसी असिस्टेंट को छिपाएँ।
 The clipboard has no link or program path.	क्लिपबोर्ड में कोई लिंक या प्रोग्राम पाथ नहीं है।
+The clipboard has no website link.	क्लिपबोर्ड में किसी वेबसाइट का लिंक नहीं है।
 The one playing	सक्रिय प्लेयर
 Website	वेबसाइट
 When several apps have music, the island shows this one	कई ऐप में संगीत चलने पर आइलैंड में चुना हुआ प्लेयर दिखता है

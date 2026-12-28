@@ -1,9 +1,12 @@
 pub mod app_icons;
 pub mod confirm;
 pub mod cursor;
+pub mod dress;
 pub mod edit;
 pub mod field;
 pub mod hit;
+pub mod lines;
+pub mod markdown;
 pub mod painter;
 pub mod tabs;
 pub mod textbox;

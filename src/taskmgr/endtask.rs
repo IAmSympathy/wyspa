@@ -2,17 +2,21 @@
 //! Win32 calls that carry it out.
 
 use std::collections::HashSet;
+use std::path::PathBuf;
 
-use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, HWND, LPARAM, WAIT_TIMEOUT, WPARAM};
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_CANCELLED, ERROR_SUCCESS, FILETIME, GetLastError, HANDLE, HWND, LPARAM, WAIT_TIMEOUT, WPARAM,
+};
+use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
 use windows::Win32::System::Threading::{
     GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
     TerminateProcess, WaitForSingleObject,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
+    ASFW_ANY, AllowSetForegroundWindow, EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
 };
-use windows::core::{BOOL, w};
+use windows::core::{BOOL, HSTRING, w};
 
 use super::calc::ProcId;
 
@@ -145,8 +149,42 @@ pub fn proc_id(pid: u32) -> Option<ProcId> {
     ok.then(|| ProcId { pid, create_time: filetime(created) })
 }
 
+/// The task manager this PC uses: the one chosen in rustyfiles, else its
+/// add-on HyperTask, else Windows' own, or what the user has put in its
+/// place in Windows (Process Explorer can do that).
 pub fn open_task_manager() {
-    unsafe { ShellExecuteW(None, w!("open"), w!("taskmgr.exe"), None, None, SW_SHOWNORMAL) };
+    let others = other_managers(crate::files::chosen_task_manager(), crate::files::addon("hypertask"), replacement().as_deref());
+    if !others.iter().any(|p| start(&HSTRING::from(p.as_path()))) {
+        start(&HSTRING::from("taskmgr.exe"));
+    }
+}
+
+/// What to try before `taskmgr.exe`, in order. Windows starts the
+/// `replacement` itself when it is asked for `taskmgr.exe`, so one that isn't
+/// HyperTask goes before HyperTask.
+fn other_managers(chosen: Option<PathBuf>, hypertask: Option<PathBuf>, replacement: Option<&str>) -> Vec<PathBuf> {
+    let replaced = replacement.is_some_and(|r| !r.trim().is_empty() && !r.to_lowercase().contains("hypertask.exe"));
+    chosen.into_iter().chain(hypertask.filter(|_| !replaced)).collect()
+}
+
+/// The program Windows starts instead of `taskmgr.exe`, if one is set.
+fn replacement() -> Option<String> {
+    let key = w!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe");
+    let mut buf = [0u16; 1024];
+    let mut len = size_of_val(&buf) as u32;
+    let r = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, key, w!("Debugger"), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr().cast()), Some(&mut len)) };
+    (r == ERROR_SUCCESS).then(|| String::from_utf16_lossy(&buf[..(len as usize / 2).saturating_sub(1)]))
+}
+
+/// Starts a program; one the user refuses at Windows' prompt counts as
+/// started, so that no other opens instead.
+fn start(program: &HSTRING) -> bool {
+    unsafe {
+        // One that runs already brings its window forward: it may, for this click.
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        let r = ShellExecuteW(None, w!("open"), program, None, None, SW_SHOWNORMAL);
+        r.0 as usize > 32 || GetLastError() == ERROR_CANCELLED
+    }
 }
 
 #[cfg(test)]
@@ -210,6 +248,18 @@ mod tests {
         assert_eq!(end_step(&EndState::Idle, EndEvent::AllExited, 0), EndState::Idle);
         let c = EndState::Confirm { key: "a".into() };
         assert_eq!(end_step(&c, EndEvent::Force, 0), c);
+    }
+
+    #[test]
+    fn the_task_manager_in_use_opens_before_windows_own() {
+        let (chosen, hyper) = (PathBuf::from(r"C:\Tools\procexp64.exe"), PathBuf::from(r"C:\a\hypertask\0.3.2\hypertask.exe"));
+        let of = |c: bool, h: bool, r| other_managers(c.then(|| chosen.clone()), h.then(|| hyper.clone()), r);
+        assert!(of(false, false, None).is_empty(), "only Windows' own");
+        assert_eq!(of(false, true, None), [hyper.clone()]);
+        assert_eq!(of(true, true, None), [chosen.clone(), hyper.clone()], "HyperTask, should the chosen one not start");
+        // Put in Windows' place: HyperTask is that already; another one opens by asking for Windows'.
+        assert_eq!(of(false, true, Some(r#""C:\a\hypertask\0.3.1\HyperTask.exe""#)), [hyper.clone()]);
+        assert!(of(false, true, Some(r"C:\Tools\procexp64.exe")).is_empty());
     }
 
     /// Real processes: a polite close ends Notepad (no unsaved text), and a

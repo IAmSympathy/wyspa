@@ -8,6 +8,8 @@ pub const PAGE: &str = "https://github.com/DrQwerciaks/wyspa";
 pub const SUPPORT: Option<&str> = Some("https://buymeacoffee.com/drqwerciak");
 /// The same for the author of PixelPerch, whose island this began as.
 pub const SUPPORT_FIRST: &str = "https://github.com/sponsors/Rover1218";
+/// Whose ideas and testing most of 0.3.0 comes from.
+pub const HELPER: &str = "https://github.com/IAmSympathy";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Offer {

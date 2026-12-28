@@ -7,6 +7,7 @@ use crate::config::{Config, Rgba};
 use crate::events::{AppEvent, EventSender};
 use crate::layout::RectF;
 use crate::render::device::RenderDevice;
+use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::Painter;
 
@@ -190,16 +191,25 @@ pub trait Panel {
     fn on_char(&mut self, _c: char, _ctx: &mut Ctx) -> bool {
         false
     }
+    /// The field of one line that is written in now: the mouse and the keys
+    /// go to it, unless the panel does something else with them.
+    fn field(&mut self) -> Option<&mut Field> {
+        None
+    }
     /// A key that types nothing (arrows) while the panel has the keyboard.
-    fn on_key(&mut self, _key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
-        false
+    fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        self.field().is_some_and(|f| f.on_key(key))
     }
     /// The mouse button went down at a point of the island; true: the panel
     /// wants to know where it goes (`on_press_move`) until it is up.
-    fn on_press(&mut self, _x: f32, _y: f32, _ctx: &mut Ctx) -> bool {
-        false
+    fn on_press(&mut self, x: f32, y: f32, _ctx: &mut Ctx) -> bool {
+        self.field().is_some_and(|f| f.press(x, y))
     }
-    fn on_press_move(&mut self, _x: f32, _y: f32) {}
+    fn on_press_move(&mut self, x: f32, y: f32) {
+        if let Some(f) = self.field() {
+            f.drag(x, y);
+        }
+    }
     /// Whether a point of the island is in text to write or select (what
     /// `on_press` takes): the mouse shows the text cursor there.
     fn over_text(&self, _x: f32, _y: f32) -> bool {

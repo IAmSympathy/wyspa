@@ -34,6 +34,8 @@ use crate::{kept, log};
 const RAIL_W: f32 = 124.0;
 const GAP: f32 = 10.0;
 const RAIL_GAP: f32 = 6.0;
+/// On an island pulled tall the pages' buttons get no higher than this.
+const RAIL_H_MAX: f32 = 56.0;
 const RADIUS: f32 = 8.0;
 /// The corners of buttons, fields and the page chosen; a card's are `RADIUS`.
 const CORNER: f32 = 6.0;
@@ -291,23 +293,23 @@ impl ClockPanel {
     fn stop_typing(&mut self) {
         self.keep_name();
         self.typing = Typing::Nothing;
-        self.field.text.clear();
+        self.field.clear();
         self.field.release();
     }
 
     fn keep_name(&mut self) {
         if let (Typing::Name, Some(d)) = (self.typing, &mut self.draft) {
-            d.name = self.field.text.clone();
+            d.name = self.field.text().to_string();
         }
     }
 
     fn type_into(&mut self, what: Typing, ctx: &Ctx) {
         if self.typing != what {
             self.keep_name();
-            self.field.text = match (what, &self.draft) {
-                (Typing::Name, Some(d)) => d.name.clone(),
-                _ => String::new(),
-            };
+            self.field.set(match (what, &self.draft) {
+                (Typing::Name, Some(d)) => &d.name,
+                _ => "",
+            });
             self.typing = what;
         }
         self.field.focus(ctx.hwnd);
@@ -448,7 +450,7 @@ impl ClockPanel {
     fn draw_rail(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let n = PAGES.len() as f32;
-        let h = (r.h - (n - 1.0) * RAIL_GAP) / n;
+        let h = ((r.h - (n - 1.0) * RAIL_GAP) / n).min(RAIL_H_MAX);
         for (i, (page, glyph, name)) in PAGES.into_iter().enumerate() {
             let b = RectF { y: r.y + i as f32 * (h + RAIL_GAP), h, ..r };
             let chosen = page == self.page;
@@ -961,13 +963,17 @@ impl Panel for ClockPanel {
         Some(if self.page == Page::Stopwatch && self.stopwatch.runs() { STOPWATCH_MS } else { TICK_MS })
     }
 
+    fn field(&mut self) -> Option<&mut Field> {
+        matches!(self.typing, Typing::Name | Typing::City).then_some(&mut self.field)
+    }
+
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.field.active() {
             return false;
         }
         match (self.typing, c) {
             (Typing::City, '\r') => {
-                let asked = self.field.text.trim().to_string();
+                let asked = self.field.text().trim().to_string();
                 self.stop_typing();
                 self.forget_search();
                 if !asked.is_empty() {
@@ -986,13 +992,16 @@ impl Panel for ClockPanel {
                     None => return false,
                 }
             }
-            (_, c) => self.field.type_char(c),
+            (_, c) => self.field.on_char(c, ctx.hwnd),
         }
         true
     }
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
-        if self.typing != Typing::Numbers || !self.field.active() {
+        if self.typing != Typing::Numbers {
+            return self.field().is_some_and(|f| f.on_key(key));
+        }
+        if !self.field.active() {
             return false;
         }
         let Some(n) = self.numbers() else { return false };
@@ -1158,7 +1167,7 @@ mod tests {
         let mut c = ClockPanel { length: Numbers::length(5 * 60), ..ClockPanel::default() };
         c.alarms.set(None, 7 * 60, 0b1_1111, "Work", now);
         c.alarms.set(None, 9 * 60 + 30, 0b110_0000, "", now);
-        c.alarms.set(None, 22 * 60, 0b1001, "Take the bins out", now);
+        c.alarms.set(None, 22 * 60, alarms::EVERY_DAY, "Water the plants", now);
         let off = c.alarms.list[1].id;
         c.alarms.switch(off, now);
         shot("tab-clock", &mut c);

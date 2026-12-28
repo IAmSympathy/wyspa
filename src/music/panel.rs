@@ -10,10 +10,12 @@ use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use super::lyrics::{DURATION_SLACK_MS, LyricLine, TrackQuery, current_line, fetch};
+use super::mozilla;
 use super::session::MusicService;
 use super::timeline::{estimate_position, steady_position};
+use super::sites::{self, Sites};
 use super::{MediaSnapshot, MusicAction, empty};
-use crate::config::Rgba;
+use crate::config::{MusicCfg, MusicShow, Rgba};
 use crate::controls::audio::{AppVolume, Audio};
 use crate::events::{AppEvent, EventSender};
 use crate::layout::RectF;
@@ -46,6 +48,19 @@ const BUTTONS_H: f32 = 36.0;
 const BUTTON_W: f32 = 40.0;
 const PLAY_W: f32 = 48.0;
 const BUTTON_GAP: f32 = 0.0;
+/// Beside the cover at least: the buttons and a volume bar that can still be used.
+const SIDE_MIN: f32 = 290.0;
+/// Under the title: the artist, the quiet line, and the lyrics or the note that there are none.
+const ARTIST: (f32, f32) = (27.0, 20.0);
+const QUIET: (f32, f32) = (47.0, 18.0);
+const LYRICS_Y: f32 = 69.0;
+const NOTE_Y: f32 = 74.0;
+const NOTE_H: f32 = 18.0;
+/// From the seek bar's top to the buttons, with the times between them: at best, and where there is little room.
+const BAR_ABOVE: f32 = 42.0;
+const BAR_ABOVE_MIN: f32 = 30.0;
+/// The seek bar's thumb stands out of it by this, and stays this far from the text.
+const BAR_CLEAR: f32 = 6.0;
 const NO_LYRICS: &str = k!("No lyrics for this track");
 
 /// The note shown in place of lyrics once a lookup found none.
@@ -89,11 +104,39 @@ fn faint(c: Rgba, a: u8) -> Rgba {
     Rgba(c.0, c.1, c.2, a)
 }
 
-/// Where the cover goes, and what is beside it: the cover is as tall as the tab.
-fn boxes(area: RectF) -> (RectF, RectF) {
-    let cover = RectF { w: area.h, ..area };
+/// Where the cover goes, and what is beside it: the cover is as tall as the tab, but leaves room for the rest in a tall and narrow one.
+pub(super) fn boxes(area: RectF) -> (RectF, RectF) {
+    let size = area.h.min(area.w - COVER_GAP - SIDE_MIN).max(0.0);
+    let cover = RectF { y: area.y + (area.h - size) / 2.0, w: size, h: size, ..area };
     let x = cover.x + cover.w + COVER_GAP;
     (cover, RectF { x, w: area.x + area.w - x, ..area })
+}
+
+/// What fits between the title and the buttons of a tab `h` tall, from the side's top: nothing lies over something else.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Rows {
+    /// The album and the player.
+    quiet: bool,
+    /// Where the lyrics (or the note) begin, when there is room for them.
+    words: Option<f32>,
+    /// The seek bar's top.
+    bar: f32,
+}
+
+/// `quiet`: there is something to say on that line; `words`: where the lyrics or the note go at best, and how tall they are.
+fn rows(h: f32, quiet: bool, words: Option<(f32, f32)>) -> Rows {
+    let buttons = h - BUTTONS_H;
+    let room = buttons - BAR_ABOVE_MIN - BAR_CLEAR;
+    let artist = ARTIST.0 + ARTIST.1;
+    // The lyrics go up into the quiet line's place before they go away.
+    let words = words.and_then(|(y, tall)| [(y, quiet), (y - QUIET.1, false)].into_iter().find(|(y, _)| y + tall <= room).map(|(y, q)| (y, y + tall, q)));
+    let (quiet, end) = match words {
+        Some((_, end, quiet)) => (quiet, end),
+        None if quiet && QUIET.0 + QUIET.1 <= room => (true, QUIET.0 + QUIET.1),
+        None => (false, artist),
+    };
+    let bar = (buttons - BAR_ABOVE).max((end + BAR_CLEAR).min(buttons - BAR_ABOVE_MIN));
+    Rows { quiet, words: words.map(|(y, ..)| y), bar }
 }
 
 /// The buttons from the left: back, play or pause (wider), on.
@@ -103,14 +146,14 @@ fn button_boxes(r: RectF) -> [(MusicAction, RectF); 3] {
     [(MusicAction::Prev, RectF { w: BUTTON_W, ..r }), (MusicAction::PlayPause, RectF { x: play, w: PLAY_W, ..r }), (MusicAction::Next, RectF { x: next, w: BUTTON_W, ..r })]
 }
 
-/// The music plays in a web browser: its name says nothing about the song.
-fn is_browser(app_id: &str) -> bool {
+/// One of the well-known web browsers (`sites::is_browser` knows all of them).
+pub(super) fn is_browser(app_id: &str) -> bool {
     ["Chrome", "Edge", "Opera", "Brave", "Vivaldi", "Firefox"].contains(&app_name(app_id).as_str())
 }
 
-/// The quiet line under the artist: the album and the player, never a browser.
+/// The quiet line under the artist: the album and the player, never a browser, whose name says nothing about the song.
 fn detail(s: &MediaSnapshot) -> String {
-    let app = if is_browser(&s.app_id) { String::new() } else { app_name(&s.app_id) };
+    let app = if sites::is_browser(&s.app_id) { String::new() } else { app_name(&s.app_id) };
     [s.album.clone(), app].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("  ·  ")
 }
 
@@ -144,6 +187,15 @@ fn draw_buttons(p: &mut Painter, r: RectF, playing: bool, glow: Option<(MusicAct
         p.icon(glyph, b, size, color);
         hits.push(HitRegion { rect: b, action: Action::Music(a), drag: false });
     }
+}
+
+/// The volume goes up or down by this with every notch of the wheel.
+const WHEEL_STEP: f32 = 0.02;
+const NOTCH: i32 = 120;
+
+/// The level after `notches` of the wheel (positive: louder), in whole percent.
+fn turned(level: f32, notches: i32) -> f32 {
+    (((level + notches as f32 * WHEEL_STEP) * 100.0).round() / 100.0).clamp(0.0, 1.0)
 }
 
 /// Lyrics kept for this many recent tracks.
@@ -182,6 +234,9 @@ pub fn app_name(app_id: &str) -> String {
     if let Some((_, name)) = known.iter().find(|(k, _)| lower.contains(k)) {
         return (*name).to_string();
     }
+    if mozilla::is_hash(app_id) {
+        return mozilla::name(app_id).unwrap_or_else(|| "Firefox".into());
+    }
     let last = app_id.rsplit(['!', '\\', '/']).next().unwrap_or(app_id);
     let stem = last.strip_suffix(".exe").or_else(|| last.strip_suffix(".EXE")).unwrap_or(last);
     let mut c = stem.chars();
@@ -193,9 +248,13 @@ pub fn app_name(app_id: &str) -> String {
 
 /// The audio row of the player behind a media session, matched by program
 /// name: the session's AppUserModelID names it ("Spotify.exe", "Chrome",
-/// "SpotifyAB.SpotifyMusic_...!Spotify"), while a row's key is its exe path.
+/// "SpotifyAB.SpotifyMusic_...!Spotify"; Firefox and its kin by a hash of their
+/// folder), while a row's key is its exe path.
 /// None when nothing matches, and the caller keeps the master volume.
 fn player_row<'a>(apps: &'a [AppVolume], app_id: &str) -> Option<&'a AppVolume> {
+    if mozilla::is_hash(app_id) {
+        return mozilla::find(apps, app_id, |a| &a.key);
+    }
     apps.iter().find(|a| super::ears::plays_as(a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key), app_id))
 }
 
@@ -212,6 +271,9 @@ pub struct MusicPanel {
     /// The colour of the closed island's bars: rustyfiles' accent, or the cover's where the user asked for it.
     bars: Option<Rgba>,
     cover_colour: bool,
+    /// What the closed island shows, and where a browser's music comes from.
+    cfg: MusicCfg,
+    sites: Sites,
     /// Seek fraction while the user drags the bar.
     drag: Option<f32>,
     lyrics_on: bool,
@@ -235,6 +297,10 @@ pub struct MusicPanel {
     /// The player that was read for, and when.
     volume_of: Option<(String, bool)>,
     volume_at: u64,
+    /// Where the volume was last drawn, whether the pointer is there, and what the wheel turned there short of a notch.
+    volume_box: RectF,
+    over_volume: bool,
+    turn: i32,
     /// For while nothing plays.
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
@@ -243,13 +309,15 @@ pub struct MusicPanel {
 impl MusicPanel {
     pub fn new(tx: EventSender) -> Self {
         MusicPanel {
-            svc: MusicService::start(tx),
+            svc: MusicService::start(tx.clone()),
             snap: None,
             art_src: None,
             art: None,
             art_accent: None,
             bars: None,
             cover_colour: false,
+            cfg: MusicCfg::default(),
+            sites: Sites::new(tx),
             drag: None,
             lyrics_on: false,
             lyrics: VecDeque::new(),
@@ -263,6 +331,9 @@ impl MusicPanel {
             volume_key: None,
             volume_of: None,
             volume_at: 0,
+            volume_box: RectF::default(),
+            over_volume: false,
+            turn: 0,
             last: None,
             places: Vec::new(),
         }
@@ -282,6 +353,26 @@ impl MusicPanel {
         if let Some((level, muted, key)) = row {
             self.volume = Some((level, muted));
             self.volume_key = Some(key);
+        }
+    }
+
+    /// Sets the player's level, or the speakers' where it has none of its own.
+    fn set_volume(&mut self, f: f32) {
+        let f = f.clamp(0.0, 1.0);
+        if let Some(a) = &self.audio {
+            let done = match &self.volume_key {
+                Some(key) => a.set_app_volume(key, f),
+                None => a.set_volume(f),
+            };
+            if let Err(e) = done {
+                log::debug(&format!("music volume: {e}"));
+            }
+        }
+        if let Some(v) = &mut self.volume {
+            v.0 = f;
+            if f > 0.0 {
+                v.1 = false;
+            }
         }
     }
 
@@ -308,6 +399,19 @@ impl MusicPanel {
     fn follow_look(&mut self, ctx: &Ctx) {
         self.bars = Some(ctx.cfg.active_theme().accent);
         self.cover_colour = ctx.cfg.music.tint;
+        self.cfg = ctx.cfg.music.clone();
+        self.follow_site();
+    }
+
+    /// A browser says a title and not the website: that is looked up while it plays.
+    fn follow_site(&mut self) {
+        let song = self.snap.as_ref().filter(|s| s.playing && self.cfg.show == MusicShow::Music && sites::is_browser(&s.app_id));
+        self.sites.follow(song.map(|s| (s.app_id.as_str(), s.title.as_str(), s.artist.as_str())), &self.cfg);
+    }
+
+    /// Whether the closed island shows what plays.
+    fn is_music(&self, s: &MediaSnapshot) -> bool {
+        self.cfg.show == MusicShow::All || super::is_player(&s.app_id) || sites::is_site_app(&s.app_id, &self.cfg) || self.sites.shows(&s.app_id)
     }
 
     fn lines_for(&self, key: &TrackKey) -> Option<&Vec<LyricLine>> {
@@ -451,16 +555,20 @@ impl Panel for MusicPanel {
         // Browsers often send no artist: then the next line moves up.
         let quiet = detail(&s);
         let (second, third) = if s.artist.is_empty() { (quiet.as_str(), "") } else { (s.artist.as_str(), quiet.as_str()) };
-        p.text(second, line(27.0, 20.0), &TextStyle { size: 13.5, color: theme.text, ..TextStyle::default() });
-        p.text(third, line(47.0, 18.0), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+        let words = if lyric.is_some() { Some((LYRICS_Y, 2.0 * row_h(LARGE))) } else { note.map(|_| (NOTE_Y, NOTE_H)) };
+        let rows = rows(side.h, !third.is_empty(), words);
+        p.text(second, line(ARTIST.0, ARTIST.1), &TextStyle { size: 13.5, color: theme.text, ..TextStyle::default() });
+        if rows.quiet {
+            p.text(third, line(QUIET.0, QUIET.1), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+        }
 
         self.sung = None;
-        if let Some(v) = lyric {
+        if let (Some(v), Some(y)) = (lyric, rows.words) {
             let st = style(LARGE);
             let widths = (p.text_width(&v.now, &st), p.text_width(&v.next, &st));
-            self.sung = Some((v, line(69.0, 2.0 * row_h(LARGE)), widths, LARGE));
-        } else if let Some(n) = note {
-            p.text(tr(n), line(74.0, 18.0), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
+            self.sung = Some((v, line(y, 2.0 * row_h(LARGE)), widths, LARGE));
+        } else if let (Some(n), Some(y)) = (note, rows.words) {
+            p.text(tr(n), line(y, NOTE_H), &TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() });
         }
 
         let duration = s.duration_ms;
@@ -470,7 +578,7 @@ impl Panel for MusicPanel {
             (None, d) => pos as f32 / d as f32,
         };
         let buttons = RectF { y: side.y + side.h - BUTTONS_H, h: BUTTONS_H, ..side };
-        let bar = RectF { y: buttons.y - 42.0, h: 4.0, ..side };
+        let bar = RectF { y: side.y + rows.bar, h: 4.0, ..side };
         p.slider(RectF { y: bar.y - 4.0, h: 12.0, ..bar }, frac, theme.text);
         if duration > 0 {
             hits.push(HitRegion { rect: RectF { y: bar.y - 9.0, h: 22.0, ..bar }, action: Action::Music(MusicAction::Seek(0.0)), drag: true });
@@ -484,7 +592,33 @@ impl Panel for MusicPanel {
         let glow = self.pressed.and_then(|(a, at)| press_glow(now.saturating_sub(at)).map(|k| (a, k)));
         draw_buttons(p, buttons, s.playing, glow, hits);
         let x = button_boxes(buttons)[2].1.x + BUTTON_W + 10.0;
-        self.draw_volume(p, RectF { x, w: buttons.x + buttons.w - x, ..buttons }, hits);
+        self.volume_box = RectF { x, w: buttons.x + buttons.w - x, ..buttons };
+        self.draw_volume(p, self.volume_box, hits);
+    }
+
+    fn on_hover(&mut self, x: f32, y: f32) {
+        self.over_volume = self.volume_box.contains(x, y);
+    }
+
+    /// Over the volume, the wheel makes it louder or quieter.
+    fn on_wheel(&mut self, delta: i32) -> bool {
+        let Some((level, _)) = self.volume.filter(|_| self.over_volume && self.snap.is_some()) else {
+            self.turn = 0;
+            return false;
+        };
+        // (a touchpad and some mice turn by parts of a notch)
+        if self.turn.signum() != delta.signum() {
+            self.turn = 0;
+        }
+        self.turn += delta;
+        let notches = self.turn / NOTCH;
+        self.turn %= NOTCH;
+        let to = turned(level, notches);
+        if notches == 0 || to == level {
+            return false;
+        }
+        self.set_volume(to);
+        true
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -507,22 +641,7 @@ impl Panel for MusicPanel {
                 true
             }
             Action::SetVolume(f) => {
-                let f = f.clamp(0.0, 1.0);
-                if let Some(a) = &self.audio {
-                    let done = match &self.volume_key {
-                        Some(key) => a.set_app_volume(key, f),
-                        None => a.set_volume(f),
-                    };
-                    if let Err(e) = done {
-                        log::debug(&format!("music volume: {e}"));
-                    }
-                }
-                if let Some(v) = &mut self.volume {
-                    v.0 = f;
-                    if f > 0.0 {
-                        v.1 = false;
-                    }
-                }
+                self.set_volume(*f);
                 true
             }
             Action::ToggleMute => {
@@ -545,9 +664,18 @@ impl Panel for MusicPanel {
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
         match e {
-            AppEvent::Media(snap) => {
+            AppEvent::ConfigChanged => {
                 self.follow_look(ctx);
+                true
+            }
+            AppEvent::Media(snap) => {
                 let before = std::mem::replace(&mut self.snap, snap.clone());
+                // Nothing played, or something else begins after a pause: it may come from anywhere.
+                let goes_on = before.as_ref().zip(snap.as_ref()).is_some_and(|(b, s)| b.playing || b.title == s.title);
+                if !goes_on {
+                    self.sites.forget();
+                }
+                self.follow_look(ctx);
                 if let (Some(s), None) = (before, snap) {
                     self.last = Some(empty::Last { title: s.title, artist: s.artist, art: self.art.clone() });
                     self.places = empty::places(ctx.dev, &ctx.cfg.music.player, ctx.cfg.taskbar.pinned.as_deref().unwrap_or_default(), ctx.cfg.music.icons_only);
@@ -562,6 +690,7 @@ impl Panel for MusicPanel {
                 }
                 true
             }
+            AppEvent::MusicSite { app, title, shows } => self.sites.answer(app, title, *shows),
             AppEvent::Volume { level, muted } => {
                 // The master volume moved; the row shows the player's own
                 // level when it has one, and that did not change.
@@ -609,7 +738,7 @@ impl Panel for MusicPanel {
 
     fn live(&self) -> Option<Live> {
         let s = self.snap.as_ref()?;
-        if !s.playing || !super::is_player(&s.app_id) {
+        if !s.playing || !self.is_music(s) {
             return None;
         }
         let now = now_ms();
@@ -694,18 +823,21 @@ mod tests {
         assert_eq!(app_name("308046B0AF4A39CB"), "Firefox");
         assert_eq!(app_name("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), "Media Player");
         assert_eq!(app_name("vlc.exe"), "Vlc");
+        assert_eq!(app_name("F0DC299D809B9700"), "Firefox", "never the hash");
     }
 
     #[test]
     fn the_player_row_is_found_by_program_name() {
         let app = |key: &str| AppVolume { key: key.into(), name: String::new(), level: 0.5, muted: false };
-        let apps = vec![app(r"c:\apps\Spotify.exe"), app(r"c:\apps\chrome.exe"), app(r"c:\apps\msedge.exe"), app(r"c:\apps\firefox.exe")];
+        let (fox, zen) = (r"C:\Program Files\Mozilla Firefox\firefox.exe", r"C:\Program Files\Zen Browser\zen.exe");
+        let apps = vec![app(r"c:\apps\Spotify.exe"), app(r"c:\apps\chrome.exe"), app(r"c:\apps\msedge.exe"), app(fox), app(zen)];
         let key = |id| player_row(&apps, id).map(|r| r.key.as_str());
         assert_eq!(key("Spotify.exe"), Some(r"c:\apps\Spotify.exe"));
         assert_eq!(key("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), Some(r"c:\apps\Spotify.exe"));
         assert_eq!(key("Chrome"), Some(r"c:\apps\chrome.exe"));
         assert_eq!(key("MSEdge"), Some(r"c:\apps\msedge.exe"));
-        assert_eq!(key("308046B0AF4A39CB"), Some(r"c:\apps\firefox.exe"));
+        assert_eq!(key("308046B0AF4A39CB"), Some(fox));
+        assert_eq!(key("F0DC299D809B9700"), Some(zen));
         assert_eq!(key("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), None);
         assert_eq!(key(""), None);
     }
@@ -761,12 +893,62 @@ mod tests {
 
     #[test]
     fn everything_beside_the_cover_stays_in_the_tab_at_any_width() {
-        for w in [488.0, 528.0, 640.0, 760.0] {
-            let area = RectF { x: 16.0, y: 46.0, w, h: 198.0 };
+        // (the open island is 520 to 800 wide and 200 to 400 tall)
+        for (w, h) in [488.0, 528.0, 640.0, 760.0].into_iter().flat_map(|w| [130.0, 190.0, 260.0, 330.0].map(|h| (w, h))) {
+            let area = RectF { x: 16.0, y: 46.0, w, h };
             let (cover, side) = boxes(area);
+            assert!(cover.w == cover.h && cover.y >= area.y && cover.y + cover.h <= area.y + area.h, "{w} {h}");
             assert!(side.x >= cover.x + cover.w + COVER_GAP && side.x + side.w <= area.x + area.w, "{w}");
             let next = button_boxes(side)[2].1;
             assert!(side.x + side.w - (next.x + next.w) >= 100.0, "{w}: room for the volume");
+        }
+    }
+
+    #[test]
+    fn nothing_beside_the_cover_lies_over_something_else_at_any_height() {
+        let lyrics = Some((LYRICS_Y, 2.0 * row_h(LARGE)));
+        for h in 120..=330 {
+            let h = h as f32;
+            for (quiet, words) in [(true, lyrics), (true, Some((NOTE_Y, NOTE_H))), (true, None), (false, lyrics), (false, None)] {
+                let r = rows(h, quiet, words);
+                let mut end = ARTIST.0 + ARTIST.1;
+                if r.quiet {
+                    assert!(quiet && end <= QUIET.0, "{h}");
+                    end = QUIET.0 + QUIET.1;
+                }
+                if let Some((y, (_, tall))) = r.words.zip(words) {
+                    assert!(end <= y, "{h}: {r:?}");
+                    end = y + tall;
+                }
+                // The thumb is 4 above the bar, the times end 24 below its top.
+                assert!(end <= r.bar - 4.0 && r.bar + 24.0 <= h - BUTTONS_H, "{h}: {r:?}");
+            }
+        }
+        // As it always was in the usual height. In a lower one the lyrics take the album's place, then only the album stays, and in the
+        // lowest the title and the artist.
+        assert_eq!(rows(190.0, true, lyrics), Rows { quiet: true, words: Some(LYRICS_Y), bar: 112.0 });
+        assert_eq!(rows(160.0, true, lyrics), Rows { quiet: false, words: Some(LYRICS_Y - QUIET.1), bar: 93.0 });
+        assert_eq!(rows(150.0, true, lyrics), Rows { quiet: true, words: None, bar: 72.0 });
+        assert_eq!(rows(130.0, true, lyrics), Rows { quiet: false, words: None, bar: 53.0 });
+    }
+
+    /// The tab in the lowest, a low, and the tallest island.
+    #[test]
+    #[ignore = "a picture to look at"]
+    fn picture_music_heights() {
+        for h in [200.0, 220.0, 230.0, 260.0, 400.0] {
+            let mut m = playing();
+            m.snap.as_mut().unwrap().app_id = "Spotify.exe".into();
+            shot::clear(&format!("music-height-{h}"), 536, h as u32, |p| {
+                let mut hits = Vec::new();
+                m.art = Some(shot::landscape(p, 320, 320, 0));
+                m.draw(p, RectF { x: 16.0, y: 54.0, w: 504.0, h: h - 70.0 }, &mut hits);
+                if let Some((v, r, _, size)) = m.lyrics() {
+                    let row = |i: f32| RectF { y: r.y + i * row_h(size), h: row_h(size), ..r };
+                    p.text(&v.now, row(0.0), &TextStyle { color: p.theme.text, ..style(size) });
+                    p.text(&v.next, row(1.0), &TextStyle { color: p.theme.subtext, ..style(size) });
+                }
+            });
         }
     }
 
@@ -778,6 +960,24 @@ mod tests {
         for id in ["MSEdge", "Chrome", "308046B0AF4A39CB", "Opera.exe", "GTA5.exe", "vlc.exe", "Discord.exe", ""] {
             assert!(!crate::music::is_player(id), "{id}");
         }
+    }
+
+    #[test]
+    fn the_wheel_turns_the_volume_by_two_percent_and_only_over_it() {
+        assert_eq!((turned(0.62, 1), turned(0.62, -1), turned(0.617, 1)), (0.64, 0.60, 0.64));
+        assert_eq!((turned(0.99, 1), turned(0.01, -1), turned(0.5, 3)), (1.0, 0.0, 0.56));
+        let mut m = playing();
+        m.volume_box = RectF { x: 100.0, y: 100.0, w: 120.0, h: 36.0 };
+        m.on_hover(10.0, 10.0);
+        assert!(!m.on_wheel(120));
+        m.on_hover(150.0, 110.0);
+        assert!(m.on_wheel(120) && m.volume == Some((0.64, false)));
+        assert!(m.on_wheel(-240) && m.volume == Some((0.60, false)));
+        // Half a notch waits for the other half, unless the wheel turns back.
+        assert!(!m.on_wheel(60) && m.on_wheel(60) && m.volume == Some((0.62, false)));
+        assert!(!m.on_wheel(60) && !m.on_wheel(-60) && m.on_wheel(-60) && m.volume == Some((0.60, false)));
+        m.snap = None;
+        assert!(!m.on_wheel(120), "nothing plays: there is no volume to see");
     }
 
     #[test]
@@ -802,10 +1002,24 @@ mod tests {
     }
 
     #[test]
+    fn a_browser_shows_on_the_closed_island_only_when_everything_is_asked_for_or_its_website_is_known() {
+        let mut m = playing();
+        use MusicShow::{All, Music};
+        for (app, show, shown) in [("MSEdge", All, true), ("MSEdge", Music, false), ("Spotify.exe", Music, true), ("vlc.exe", All, true), ("vlc.exe", Music, false)] {
+            m.snap.as_mut().unwrap().app_id = app.into();
+            m.cfg.show = show;
+            assert_eq!(m.live().is_some(), shown, "{app}, {show:?}");
+        }
+        m.snap.as_mut().unwrap().playing = false;
+        m.cfg.show = All;
+        assert!(m.live().is_none(), "paused");
+    }
+
+    #[test]
     fn a_browser_is_never_named() {
         let s = |app: &str, album: &str| MediaSnapshot { app_id: app.into(), album: album.into(), ..Default::default() };
         assert_eq!(detail(&s("Spotify.exe", "Slow Roads")), "Slow Roads  ·  Spotify");
-        for b in ["Chrome", "MSEdge", "308046B0AF4A39CB", "Opera.exe", "Brave", "Vivaldi.exe"] {
+        for b in ["Chrome", "MSEdge", "308046B0AF4A39CB", "F0DC299D809B9700", "Zen.exe", "Opera.exe", "Brave", "Vivaldi.exe"] {
             assert_eq!(detail(&s(b, "")), "", "{b}");
         }
     }

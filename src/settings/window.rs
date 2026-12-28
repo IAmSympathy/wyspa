@@ -37,7 +37,8 @@ use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, toggle_panel};
+use crate::music::sites::{self, Paste};
+use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -96,6 +97,8 @@ enum Hit {
     Nav(usize),
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
+    /// A preset of `TEMPOS`.
+    Tempo(usize),
     Language(&'static str),
     Slider(usize, RectF),
     Panel(&'static str, bool),
@@ -119,7 +122,7 @@ enum Hit {
 impl Hit {
     /// Takes something off a list: only a second click does it.
     fn removes(&self) -> bool {
-        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_)))
+        matches!(self, Hit::Unmute(_) | Hit::Unskip(_) | Hit::Cal(CalHit::Remove(_)) | Hit::Apps(AppsHit::Remove(_) | AppsHit::RemoveSite(_)))
     }
 }
 
@@ -634,6 +637,10 @@ impl Win {
                 self.write(t, k, &on.to_string());
             }
             Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
+            Hit::Tempo(i) => {
+                let keys = tempo_keys(i);
+                self.write_all("island", &keys.each_ref().map(|(k, v)| (*k, v.as_str())));
+            }
             Hit::Panel(name, on) => self.flip_tab(name, on),
             Hit::Grip(name) => {
                 self.press_tab(name, (x, y), false);
@@ -767,6 +774,26 @@ impl Win {
                 }
             }
             AppsHit::Player(id) => self.write("music", "player", &toml_string(&id)),
+            AppsHit::Site(host, on) => {
+                let off = sites::off_after(&cfg.music, host, on);
+                self.write("music", "sites_off", &toml_array(&off));
+            }
+            AppsHit::RemoveSite(i) => {
+                let list: Vec<String> = cfg.music.sites.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, s)| s.clone()).collect();
+                self.write("music", "sites", &toml_array(&list));
+            }
+            AppsHit::PasteSite => {
+                // Only on a press: the clipboard is read once and not kept.
+                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                self.view.apps_said = None;
+                match sites::paste(&self.view.cfg.music, &text) {
+                    Paste::Own(list) => self.write("music", "sites", &toml_array(&list)),
+                    Paste::On(off) => self.write("music", "sites_off", &toml_array(&off)),
+                    Paste::There => self.view.apps_said = Some(k!("It is on the list already.")),
+                    Paste::Full => self.view.apps_said = Some(k!("The list is full: take one off first.")),
+                    Paste::NotALink => self.view.apps_said = Some(k!("The clipboard has no website link.")),
+                }
+            }
         }
     }
 
@@ -1016,10 +1043,13 @@ impl View {
         let theme = self.cfg.active_theme();
         let isl = &self.cfg.island;
         let fill = Rgba(theme.tint.0, theme.tint.1, theme.tint.2, theme.tint.3.max(0xC0));
-        let cw = isl.collapsed_w.min(r.w / 2.0 - 40.0);
-        let closed = RectF { x: r.x + r.w * 0.25 - cw / 2.0, y: r.y + r.h / 2.0 - isl.collapsed_h / 2.0, w: cw, h: isl.collapsed_h };
-        p.round_rect(closed, isl.radius_collapsed.min(closed.h / 2.0), fill);
-        p.circle(closed.x + closed.w - 18.0, closed.y + closed.h / 2.0, 3.5, theme.accent);
+        // Too wide for its half, it is drawn smaller.
+        let cw = crate::layout::closed_width(isl);
+        let ck = ((r.w / 2.0 - 40.0) / cw).min(1.0);
+        let (cw, ch) = (cw * ck, isl.collapsed_h * ck);
+        let closed = RectF { x: r.x + r.w * 0.25 - cw / 2.0, y: r.y + (r.h - ch) / 2.0, w: cw, h: ch };
+        p.round_rect(closed, (isl.radius_collapsed * ck).min(closed.h / 2.0), fill);
+        p.circle(closed.x + closed.w - 18.0 * ck, closed.y + closed.h / 2.0, 3.5 * ck, theme.accent);
         let k = (r.h - 24.0) / isl.expanded_h;
         let open = RectF { w: isl.expanded_w * k, h: isl.expanded_h * k, x: r.x + r.w * 0.72 - isl.expanded_w * k / 2.0, y: r.y + 12.0 };
         p.round_rect(open, isl.radius_expanded * k, fill);
@@ -1037,6 +1067,7 @@ impl View {
                 widgets::SWITCH_W + widgets::SWITCH_WORDS_GAP + words
             }
             Control::Choice { options, .. } => widgets::segments_width(p, &labels(options)),
+            Control::Tempo => widgets::segments_width(p, &TEMPOS.map(|t| tr(t.0))),
             Control::Slider { .. } => SLIDER_W + VALUE_W,
             _ => 0.0,
         }
@@ -1087,6 +1118,12 @@ impl View {
                 let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
             }
+            Control::Tempo => {
+                let names = TEMPOS.map(|t| tr(t.0));
+                let x = right - widgets::segments_width(p, &names);
+                let segs = widgets::segments(p, &self.ptr, x, cy, &names, tempo_of(&self.cfg));
+                hits.extend(segs.into_iter().enumerate().map(|(i, s)| (s, Hit::Tempo(i))));
+            }
             Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
@@ -1107,7 +1144,7 @@ impl View {
                 calendars::draw(p, &self.ptr, r, self.provider, asked, &mut cal);
                 hits.extend(cal.into_iter().map(|(r, h)| (r, Hit::Cal(h))));
             }
-            Control::AiAssistants | Control::AiAdd | Control::Player => {
+            Control::AiAssistants | Control::AiAdd | Control::Player | Control::Sites => {
                 let mut got = Vec::new();
                 match row.control {
                     Control::AiAssistants => {
@@ -1115,6 +1152,10 @@ impl View {
                         apps::draw_assistants(p, &self.ptr, r, &self.cfg, asked, &mut got);
                     }
                     Control::AiAdd => apps::draw_add(p, &self.ptr, r, &self.cfg, self.apps_said.map(tr), &mut got),
+                    Control::Sites => {
+                        let asked = (0..self.cfg.music.sites.len()).find(|i| self.confirm.asks(&Hit::Apps(AppsHit::RemoveSite(*i))));
+                        apps::draw_sites(p, &self.ptr, r, &self.cfg, asked, self.apps_said.map(tr), &mut got);
+                    }
                     _ => apps::draw_player(p, &self.ptr, r, &self.cfg, &mut got),
                 }
                 hits.extend(got.into_iter().map(|(r, h)| (r, Hit::Apps(h))));
@@ -1149,7 +1190,7 @@ impl View {
         let track = RectF { x: right - SLIDER_W, y: cy - 10.0, w: SLIDER_W, h: 20.0 };
         let hit = RectF { x: track.x - 10.0, y: cy - 14.0, w: track.w + 20.0, h: 28.0 };
         let look = if dragged { Look::Pressed } else { self.ptr.look(hit) };
-        widgets::slider(p, track, (v - min) / (max - min), look);
+        widgets::slider(p, track, (v - min) / (max.now(&self.cfg) - min), look);
         let st = TextStyle { size: 12.0, color: faint(0xC8), align: Align::Right, mono: true, ..TextStyle::default() };
         p.text(&format!("{}{unit}", slider_toml(v, *step)), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
         hits.push((hit, Hit::Slider(i, track)));
@@ -1231,7 +1272,7 @@ impl View {
 
     fn slider_of(&self, i: usize) -> Option<(&'static str, &'static str, f32, f32, f32)> {
         match self.pages[self.page].rows.get(i)?.control {
-            Control::Slider { table, key, min, max, step, .. } => Some((table, key, min, max, step)),
+            Control::Slider { table, key, min, max, step, .. } => Some((table, key, min, max.now(&self.cfg), step)),
             _ => None,
         }
     }
@@ -1353,11 +1394,11 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
         Control::Player => apps::player_height(cfg, w),
+        Control::Sites => apps::sites_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
         Control::Updates => 112.0,
-        Control::Support if w < SUPPORT_BESIDE => 112.0 + SUPPORT_STEP,
-        Control::Support => 112.0,
+        Control::Support => support_height(w),
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1415,9 +1456,13 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     }
 }
 
-/// From this width on both authors fit beside each other; below, the second is this much lower.
+/// From this width on both authors fit beside each other; below, the second is this much lower. Who helped comes under them.
 const SUPPORT_BESIDE: f32 = 520.0;
 const SUPPORT_STEP: f32 = 72.0;
+
+fn support_height(w: f32) -> f32 {
+    112.0 + SUPPORT_STEP * if w < SUPPORT_BESIDE { 2.0 } else { 1.0 }
+}
 
 /// This program and its author's support page (when there is one), and beside it whose code it is built on, with theirs.
 fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static str>, hits: &mut Vec<(RectF, Hit)>) {
@@ -1433,6 +1478,9 @@ fn draw_support(p: &mut Painter, ptr: &Pointer, r: RectF, mine: Option<&'static 
     }
     p.text(&trf("Built on the code of {}", &[&"PixelPerch (MIT)"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
     draw_buttons(p, ptr, x, y + 68.0, [(trf("Support {}", &[&"Rover1218"]).as_str(), Hit::Web(crate::update::SUPPORT_FIRST))], hits);
+    let (x, y) = (r.x + INSET, r.y + support_height(r.w) - 112.0);
+    p.text(&trf("Ideas and testing: {}", &[&"IAmSympathy"]), RectF { x, y: y + 40.0, w, h: 18.0 }, &st);
+    draw_buttons(p, ptr, x, y + 68.0, [("GitHub", Hit::Web(crate::update::HELPER))], hits);
 }
 
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
@@ -1640,13 +1688,15 @@ mod tests {
 
     #[test]
     fn the_support_card_has_a_button_for_us_only_when_there_is_a_page() {
-        for (w, mine, count) in [(700.0, None, 2), (700.0, Some("https://example.com"), 3), (400.0, Some("https://example.com"), 3)] {
+        for (w, mine, count) in [(700.0, None, 3), (700.0, Some("https://example.com"), 4), (400.0, Some("https://example.com"), 4)] {
             let mut hits = Vec::new();
-            let r = RectF { x: 0.0, y: 0.0, w, h: if w < SUPPORT_BESIDE { 112.0 + SUPPORT_STEP } else { 112.0 } };
-            crate::ui::painter::shot::take(&format!("support-{w}-{count}"), 700, 190, |p| draw_support(p, &Pointer::default(), r, mine, &mut hits));
+            let r = RectF { x: 0.0, y: 0.0, w, h: support_height(w) };
+            crate::ui::painter::shot::take(&format!("support-{w}-{count}"), 700, 260, |p| draw_support(p, &Pointer::default(), r, mine, &mut hits));
             assert_eq!(hits.len(), count);
             assert!(hits.iter().all(|(b, _)| b.x + b.w <= r.w && b.y + b.h <= r.h));
-            assert_eq!(hits.iter().filter(|(_, h)| matches!(h, Hit::Web(p) if *p == crate::update::SUPPORT_FIRST)).count(), 1);
+            for page in [crate::update::SUPPORT_FIRST, crate::update::HELPER] {
+                assert_eq!(hits.iter().filter(|(_, h)| matches!(h, Hit::Web(p) if *p == page)).count(), 1);
+            }
         }
     }
 
@@ -1668,7 +1718,7 @@ mod tests {
         v.apps_said = Some("The clipboard has no link or program path.");
         drawn("settings-ai", &v);
         v.scroll = f32::MAX;
-        v.clamp_scroll();
+       v.clamp_scroll();
         drawn("settings-ai-end", &v);
         let mut m = view("Music", Pointer::default());
         m.cfg.music.player = "Spotify.exe".into();

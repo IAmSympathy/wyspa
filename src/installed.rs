@@ -7,22 +7,26 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-/// What `installed.json` in the add-on's folder names, when it is another program than `own`.
-fn other_than(own: &Path) -> Option<PathBuf> {
+/// The program `installed.json` in an add-on's folder names.
+pub fn program(home: &Path) -> Option<PathBuf> {
     #[derive(serde::Deserialize)]
     struct Installed {
         version: String,
         exe: String,
     }
-    let own = own.canonicalize().ok()?;
-    let home = own.parent()?.parent()?;
     let i: Installed = serde_json::from_str(&std::fs::read_to_string(home.join("installed.json")).ok()?).ok()?;
     // (plain names only: nothing outside the add-on's folder)
     let plain = |s: &str| !s.is_empty() && !s.contains(['/', '\\', ':']) && s != "." && s != "..";
     if !plain(&i.version) || !plain(&i.exe) {
         return None;
     }
-    let there = home.join(i.version).join(i.exe).canonicalize().ok()?;
+    Some(home.join(i.version).join(i.exe)).filter(|p| p.is_file())
+}
+
+/// What `installed.json` in the add-on's folder names, when it is another program than `own`.
+fn other_than(own: &Path) -> Option<PathBuf> {
+    let own = own.canonicalize().ok()?;
+    let there = program(own.parent()?.parent()?)?.canonicalize().ok()?;
     (there != own).then_some(there)
 }
 

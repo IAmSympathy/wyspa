@@ -186,10 +186,10 @@ impl SearchPanel {
     fn look(&mut self) {
         self.asked += 1;
         if let Some(i) = &self.index {
-            i.ask(self.asked, &self.field.text);
+            i.ask(self.asked, self.field.text());
         }
         // Until the new files are there, the old ones that still fit stay.
-        let text = self.field.text.clone();
+        let text = self.field.text().to_string();
         self.files.retain(|p| super::score(super::split_path(p).0, &text).is_some());
         self.selected = 0;
         self.web_meant = false;
@@ -200,7 +200,7 @@ impl SearchPanel {
         self.failed = false;
         // The same result stays selected when better ones come in above it.
         let was = self.found.get(self.selected).filter(|_| self.selected > 0).cloned();
-        self.found = if self.shows_recent() { self.recent.list().to_vec() } else { rank(&self.apps, &self.files, &self.field.text) };
+        self.found = if self.shows_recent() { self.recent.list().to_vec() } else { rank(&self.apps, &self.files, self.field.text()) };
         self.selected = was.and_then(|w| self.found.iter().position(|f| *f == w)).unwrap_or(0);
         self.top = scrolled(0, self.selected, self.rows.max(1), self.found.len());
         self.want_icons();
@@ -208,7 +208,7 @@ impl SearchPanel {
 
     /// Nothing is typed.
     fn shows_recent(&self) -> bool {
-        self.field.text.trim().is_empty()
+        self.field.text().trim().is_empty()
     }
 
     fn want_icons(&mut self) {
@@ -372,7 +372,7 @@ impl Panel for SearchPanel {
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.field.release();
         self.confirm.forget();
-        self.field.text.clear();
+        self.field.clear();
         self.files.clear();
         self.found.clear();
         self.selected = 0;
@@ -442,18 +442,22 @@ impl Panel for SearchPanel {
         self.confirm.asking().then_some(ASKING_MS)
     }
 
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.field)
+    }
+
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         match c {
             '\r' => self.enter(false, ctx),
             // Ctrl+Enter.
             '\n' => self.enter(true, ctx),
-            '\u{1b}' if self.field.text.is_empty() => ctx.tx.send(AppEvent::CloseIsland),
+            '\u{1b}' if self.field.text().is_empty() => ctx.tx.send(AppEvent::CloseIsland),
             _ => {
-                let (before, chosen) = (self.field.text.clone(), self.field.all_selected());
-                self.field.type_char(c);
-                if self.field.text == before {
+                let before = self.field.text().to_string();
+                self.field.on_char(c, ctx.hwnd);
+                if self.field.text() == before {
                     // Ctrl+A only marks the text: a redraw, no new search.
-                    return self.field.all_selected() != chosen;
+                    return true;
                 }
                 self.look();
             }
@@ -463,7 +467,15 @@ impl Panel for SearchPanel {
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
         let to = if self.shows_recent() { moved_across(self.selected, key, self.rows, self.found.len()) } else { moved(self.selected, key, self.rows, self.found.len()) };
-        let Some(to) = to else { return false };
+        let Some(to) = to else {
+            let before = self.field.text().to_string();
+            let meant = self.field.on_key(key);
+            // Del takes characters away.
+            if self.field.text() != before {
+                self.look();
+            }
+            return meant;
+        };
         self.selected = to;
         (self.web_meant, self.failed) = (true, false);
         true
@@ -567,10 +579,10 @@ mod tests {
     fn what_was_opened_shows_until_something_is_typed() {
         let mut s = opened(&["b.txt", "a.txt"]);
         assert_eq!(s.found.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["b.txt", "a.txt"]);
-        s.field.text = "bluetooth".into();
+        s.field.set("bluetooth");
         s.look();
         assert!(s.found.iter().all(|f| f.name != "b.txt"));
-        s.field.text.clear();
+        s.field.clear();
         s.look();
         assert_eq!(s.found.len(), 2);
     }
@@ -590,7 +602,7 @@ mod tests {
     #[test]
     fn the_web_row_is_only_meant_when_gone_to() {
         let mut s = SearchPanel::new();
-        s.field.text = "my salary".into();
+        s.field.set("my salary");
         s.look();
         assert!(s.found.len() == 1 && s.waits_for_word());
         s.web_meant = true;
@@ -607,7 +619,7 @@ mod tests {
     fn typing_finds_at_once_and_late_answers_are_dropped() {
         let mut s = SearchPanel::new();
         s.apps = vec![AppItem { name: "Notepad".into(), id: "n".into() }];
-        s.field.text = "note".into();
+        s.field.set("note");
         s.look();
         assert_eq!(s.found[0].name, "Notepad");
         s.files = vec!["D:\\notes.txt".into(), "D:\\other.txt".into()];

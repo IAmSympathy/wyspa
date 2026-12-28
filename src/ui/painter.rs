@@ -21,7 +21,7 @@ use windows::Win32::Graphics::DirectWrite::{
     DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT, DWRITE_MEASURING_MODE_NATURAL,
     DWRITE_PARAGRAPH_ALIGNMENT_CENTER, DWRITE_PARAGRAPH_ALIGNMENT_NEAR, DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING,
     DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_TRIMMING, DWRITE_TRIMMING_GRANULARITY_CHARACTER, DWRITE_WORD_WRAPPING_NO_WRAP,
-    DWRITE_WORD_WRAPPING_WRAP, IDWriteFactory, IDWriteTextFormat, IDWriteTextLayout,
+    DWRITE_WORD_WRAPPING_WRAP, IDWriteFactory, IDWriteFont, IDWriteTextFormat, IDWriteTextLayout,
 };
 use windows::Win32::System::WinRT::Composition::ICompositionDrawingSurfaceInterop;
 use windows::Win32::UI::Shell::SHCreateMemStream;
@@ -31,6 +31,8 @@ use crate::config::{Rgba, Theme};
 use crate::i18n::Lang;
 use crate::layout::RectF;
 
+/// The font whose characters are all as wide.
+pub const MONO_FONT: &str = "Consolas";
 /// The corners of buttons, fields and what is chosen; a card's are 8.
 pub const CONTROL_RADIUS: f32 = 6.0;
 
@@ -97,6 +99,66 @@ pub fn set_font(name: &str) {
 fn font() -> (HSTRING, u32) {
     let f = FONT.read().unwrap_or_else(|e| e.into_inner());
     (HSTRING::from(if f.0.is_empty() { "Segoe UI Variable Text" } else { f.0.as_str() }), f.1)
+}
+
+/// Windows 11's icons, and Windows 10's: most have the same numbers.
+const ICONS: [&str; 2] = ["Segoe Fluent Icons", "Segoe MDL2 Assets"];
+
+/// What is drawn for a glyph the icon font lacks: older ones that Windows 10 has.
+const INSTEAD: [(char, char); 5] = [
+    ('\u{E733}', '\u{E711}'),
+    ('\u{E917}', '\u{E823}'),
+    ('\u{F012}', '\u{E8B7}'),
+    ('\u{F182}', '\u{E7F4}'),
+    ('\u{F5B0}', '\u{E768}'),
+];
+
+/// The icon font this PC has, and which of `INSTEAD` it lacks.
+struct Icons {
+    family: &'static str,
+    lacks: Vec<char>,
+}
+
+impl Icons {
+    fn find(dwrite: &IDWriteFactory, families: &[&'static str]) -> Self {
+        for &family in families {
+            if let Some(font) = font_of(dwrite, family) {
+                let has = |c: char| unsafe { font.HasCharacter(c as u32) }.is_ok_and(|b| b.as_bool());
+                return Icons { family, lacks: INSTEAD.iter().map(|i| i.0).filter(|c| !has(*c)).collect() };
+            }
+        }
+        Icons { family: families[0], lacks: Vec::new() }
+    }
+
+    fn glyph(&self, c: char) -> char {
+        if self.lacks.contains(&c) { INSTEAD.iter().find(|i| i.0 == c).map_or(c, |i| i.1) } else { c }
+    }
+}
+
+fn font_of(dwrite: &IDWriteFactory, family: &str) -> Option<IDWriteFont> {
+    unsafe {
+        let mut all = None;
+        dwrite.GetSystemFontCollection(&mut all, false).ok()?;
+        let all = all?;
+        let (mut at, mut there) = (0, Default::default());
+        all.FindFamilyName(&HSTRING::from(family), &mut at, &mut there).ok()?;
+        if !there.as_bool() {
+            return None;
+        }
+        all.GetFontFamily(at).ok()?.GetFirstMatchingFont(DWRITE_FONT_WEIGHT(400), DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL).ok()
+    }
+}
+
+fn icons(dwrite: &IDWriteFactory) -> &'static Icons {
+    static FOUND: std::sync::OnceLock<Icons> = std::sync::OnceLock::new();
+    FOUND.get_or_init(|| {
+        // For pictures of what Windows 10 shows.
+        #[cfg(test)]
+        if std::env::var_os("NP_WINDOWS_10").is_some() {
+            return Icons { lacks: INSTEAD.iter().map(|i| i.0).collect(), ..Icons::find(dwrite, &ICONS[1..]) };
+        }
+        Icons::find(dwrite, &ICONS)
+    })
 }
 
 fn d2d_color(c: Rgba) -> D2D1_COLOR_F {
@@ -198,8 +260,8 @@ impl Painter<'_> {
         }
         let family = match fam {
             Family::Text => font().0,
-            Family::Icon => HSTRING::from("Segoe Fluent Icons"),
-            Family::Mono => HSTRING::from("Consolas"),
+            Family::Icon => HSTRING::from(icons(self.dwrite).family),
+            Family::Mono => HSTRING::from(MONO_FONT),
         };
         unsafe {
             let f = self
@@ -371,9 +433,10 @@ impl Painter<'_> {
         unsafe { self.ctx.DrawTextLayout(Vector2 { x, y }, lines, &self.brush, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT) }
     }
 
-    /// A Segoe Fluent Icons glyph centred in `r`.
+    /// A Segoe Fluent Icons glyph centred in `r`; on Windows 10 the one of its older font.
     pub fn icon(&mut self, glyph: char, r: RectF, size: f32, c: Rgba) {
         let mut buf = [0u8; 4];
+        let glyph = icons(self.dwrite).glyph(glyph);
         self.draw_string(glyph.encode_utf8(&mut buf), r, size, 400, Family::Icon, Align::Center, true, c);
     }
 
@@ -846,6 +909,34 @@ mod tests {
         assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
         assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), Rgba(0x10, 0x10, 0x12, 0xFF));
         assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+    }
+
+    #[test]
+    fn windows_10_has_an_icon_for_every_glyph() {
+        use windows::Win32::Graphics::DirectWrite::{DWRITE_FACTORY_TYPE_SHARED, DWriteCreateFactory};
+        fn glyphs(dir: &std::path::Path, out: &mut std::collections::BTreeSet<char>) {
+            for e in std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()) {
+                if e.is_dir() {
+                    glyphs(&e, out);
+                } else if e.extension().is_some_and(|x| x == "rs") {
+                    let text = std::fs::read_to_string(&e).unwrap();
+                    let found = text.split("'\\u{").skip(1).filter_map(|s| char::from_u32(u32::from_str_radix(s.split('}').next()?, 16).ok()?));
+                    out.extend(found.filter(|c| ('\u{E000}'..='\u{F8FF}').contains(c)));
+                }
+            }
+        }
+        let dwrite: IDWriteFactory = unsafe { DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED) }.unwrap();
+        // Not on every build machine.
+        let Some(font) = font_of(&dwrite, ICONS[1]) else { return };
+        let old = Icons::find(&dwrite, &ICONS[1..]);
+        let mut all = std::collections::BTreeSet::new();
+        glyphs(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut all);
+        all.retain(|c| !['\u{E000}', '\u{F8FF}'].contains(c));
+        assert!(all.len() > 90, "{}", all.len());
+        let blank: Vec<_> = all.iter().filter(|c| !unsafe { font.HasCharacter(old.glyph(**c) as u32) }.unwrap().as_bool()).collect();
+        assert!(blank.is_empty(), "{blank:?}");
+        assert!(INSTEAD.iter().all(|i| unsafe { font.HasCharacter(i.1 as u32) }.unwrap().as_bool()));
+        assert_eq!(Icons::find(&dwrite, &["No such font", ICONS[1]]).family, ICONS[1]);
     }
 
     const W: u32 = 700;

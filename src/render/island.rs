@@ -658,8 +658,14 @@ impl IslandVisual {
         Ok(())
     }
 
+    /// The content's fades go with a quicker island, down to half their time (shorter looks like a flicker); a calm one keeps them.
+    pub fn fade_ms(&self, ms: i64) -> i64 {
+        (ms as f32 * self.pace.clamp(0.5, 1.0)) as i64
+    }
+
     /// Fades the content layer to `to` over `duration_ms`, after `delay_ms`.
     pub fn fade_content(&self, to: f32, duration_ms: i64, delay_ms: i64) -> Result<()> {
+        let (duration_ms, delay_ms) = (self.fade_ms(duration_ms), self.fade_ms(delay_ms));
         let a = self.dev_compositor.CreateScalarKeyFrameAnimation()?;
         a.InsertKeyFrame(1.0, to)?;
         a.SetDuration(TimeSpan { duration: duration_ms * 10_000 })?;

@@ -99,9 +99,12 @@ pub enum Backdrop {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum SortBy {
+    /// Every app from A to Z, so the rows keep their places.
     #[default]
+    Name,
     Cpu,
     Memory,
+    Gpu,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -360,19 +363,41 @@ impl Default for PopupsCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize, Default)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
     pub lyrics: bool,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
+    /// What the closed island shows.
+    pub show: MusicShow,
+    /// The user's own websites whose sound counts as music, as hosts ("radio.example.com").
+    pub sites: Vec<String>,
+    /// The built-in ones (`music::sites::SITES`) that don't, by their hosts.
+    pub sites_off: Vec<String>,
     /// The player the island follows when several have music: its
     /// AppUserModelID as Windows' media controls give it; "" = the one
     /// playing (#27).
     pub player: String,
     /// The buttons under the record show only the app icons, no names.
     pub icons_only: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum MusicShow {
+    /// Music players, and in a browser the music websites.
+    #[default]
+    Music,
+    /// Whatever any app plays, films and videos too.
+    All,
+}
+
+impl Default for MusicCfg {
+    fn default() -> Self {
+        Self { lyrics: false, tint: false, show: MusicShow::Music, sites: Vec::new(), sites_off: Vec::new(), player: String::new(), icons_only: false }
+    }
 }
 
 /// The AI tab (#27): which of the well-known assistants it shows, and the
@@ -765,7 +790,7 @@ pub struct TaskMgrCfg {
 
 impl Default for TaskMgrCfg {
     fn default() -> Self {
-        Self { rows: 8, sort: SortBy::Cpu }
+        Self { rows: 8, sort: SortBy::Name }
     }
 }
 
@@ -1036,6 +1061,15 @@ mod tests {
     }
 
     #[test]
+    fn the_task_manager_goes_by_name_unless_told_otherwise() {
+        assert_eq!(parse("").unwrap().taskmgr.sort, SortBy::Name);
+        assert_eq!(parse("[taskmgr]\nrows = 10\n").unwrap().taskmgr.sort, SortBy::Name);
+        for (text, by) in [("name", SortBy::Name), ("cpu", SortBy::Cpu), ("gpu", SortBy::Gpu), ("memory", SortBy::Memory)] {
+            assert_eq!(parse(&format!("[taskmgr]\nsort = \"{text}\"\n")).unwrap().taskmgr.sort, by);
+        }
+    }
+
+    #[test]
     fn an_island_dock_gap_defaults_to_8_and_is_clamped() {
         let island = TaskbarCfg { shape: BarShape::Island, ..TaskbarCfg::default() };
         assert_eq!(island.gap_dip(), 8.0);
@@ -1087,6 +1121,13 @@ mod tests {
         assert!(parse("[music]
 tint = true
 ").unwrap().music.tint);
+    }
+
+    #[test]
+    fn the_closed_island_shows_music_only_until_asked_for_everything() {
+        assert_eq!(parse("[music]\ntint = true\n").unwrap().music.show, MusicShow::Music);
+        let m = parse("[music]\nshow = \"all\"\nsites = [\"radio.example\"]\nsites_off = [\"youtube.com\"]\n").unwrap().music;
+        assert_eq!((m.show, m.sites.len(), m.sites_off.len()), (MusicShow::All, 1, 1));
     }
 
     #[test]

@@ -1,27 +1,44 @@
 //! Text being written: typing, selecting, undoing (pure; `textbox` draws it).
 
+mod rich;
+
 use std::ops::Range;
+
+use super::dress::{CODE, Dress};
 
 /// Characters a text can have.
 pub const MAX_TEXT: usize = 20_000;
 /// Steps that can be undone.
 const MAX_UNDO: usize = 100;
 
+/// What the mouse selects by: a double click takes words, a triple click lines.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Unit {
+    #[default]
+    Char,
+    Word,
+    Line,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Text {
     text: String,
+    /// Only `rich` puts anything but plain in here.
+    dress: Dress,
+    /// The look chosen for what is typed next.
+    pen: Option<u8>,
     /// Where the next character goes, and where the selection began (bytes).
     caret: usize,
     anchor: usize,
-    /// The text and the caret before each step.
-    before: Vec<(String, usize)>,
+    /// The text, its looks and the caret before each step.
+    before: Vec<(String, Dress, usize)>,
     /// The last step was typing a word's letter: the next one joins it.
     in_word: bool,
 }
 
 impl Text {
     pub fn new(text: &str) -> Text {
-        Text { text: text.into(), caret: text.len(), anchor: text.len(), ..Text::default() }
+        Text { text: text.into(), dress: Dress::plain(text), caret: text.len(), anchor: text.len(), ..Text::default() }
     }
 
     pub fn as_str(&self) -> &str {
@@ -48,6 +65,25 @@ impl Text {
             self.anchor = self.caret;
         }
         self.in_word = false;
+        self.pen = None;
+    }
+
+    /// The word or line that has the character at `at`.
+    pub fn unit_at(&self, at: usize, unit: Unit) -> Range<usize> {
+        let at = whole(&self.text, at);
+        match unit {
+            Unit::Char => at..at,
+            Unit::Word => word_at(&self.text, at),
+            Unit::Line => line_at(&self.text, at),
+        }
+    }
+
+    /// Selects from one word or line to another, both whole, with the caret
+    /// at the side of the last one.
+    pub fn select(&mut self, first: Range<usize>, last: Range<usize>) {
+        let back = last.start < first.start;
+        self.go_to(if back { first.end } else { first.start }, false);
+        self.go_to(if back { last.start } else { last.end.max(first.end) }, true);
     }
 
     pub fn select_all(&mut self) {
@@ -103,10 +139,26 @@ impl Text {
 
     /// False when there is nothing left to undo.
     pub fn undo(&mut self) -> bool {
-        let Some((text, caret)) = self.before.pop() else { return false };
-        self.text = text;
+        let Some((text, dress, caret)) = self.before.pop() else { return false };
+        (self.text, self.dress) = (text, dress);
         self.go_to(caret, false);
         true
+    }
+
+    fn keep_step(&mut self) {
+        self.before.push((self.text.clone(), self.dress.clone(), self.caret));
+        if self.before.len() > MAX_UNDO {
+            self.before.remove(0);
+        }
+    }
+
+    /// The look that goes on at `at`: the one before it in the line. Code
+    /// goes on only inside of it.
+    fn look_at(&self, at: usize) -> u8 {
+        let bits = self.dress.bits();
+        let (before, after) = (at.checked_sub(1).filter(|i| self.text.as_bytes()[*i] != b'\n').map(|i| bits[i]), bits.get(at).copied().unwrap_or(0));
+        let look = before.unwrap_or(after);
+        if before.is_none() || after & CODE == 0 { look & !CODE } else { look }
     }
 
     fn remove(&mut self, else_this: Range<usize>) {
@@ -128,11 +180,18 @@ impl Text {
             return;
         }
         if !joins {
-            self.before.push((self.text.clone(), self.caret));
-            if self.before.len() > MAX_UNDO {
-                self.before.remove(0);
-            }
+            self.keep_step();
         }
+        let look = match self.pen {
+            Some(look) => look,
+            None if gone.is_empty() => self.look_at(gone.start),
+            None => self.dress.bits()[gone.start],
+        };
+        let mut new = Dress::plain(&with);
+        for (i, _) in with.bytes().enumerate().filter(|(_, b)| *b != b'\n') {
+            new.put(i..i + 1, look, true);
+        }
+        self.dress.splice(&self.text, gone.clone(), &new);
         self.text.replace_range(gone.clone(), &with);
         self.go_to(gone.start + with.len(), false);
     }
@@ -160,6 +219,55 @@ fn word_end(text: &str, at: usize) -> usize {
     let rest = &text[at..];
     let blank = rest.len() - rest.trim_start_matches(char::is_whitespace).len();
     rest[blank..].find(char::is_whitespace).map_or(text.len(), |i| at + blank + i)
+}
+
+/// The line `at` is in, without its line end.
+fn line_at(text: &str, at: usize) -> Range<usize> {
+    let start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    start..text[at..].find('\n').map_or(text.len(), |i| at + i)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Blank,
+    Mark,
+    Letter,
+}
+
+/// Anything that is neither blank nor punctuation is part of a word: the
+/// signs of many scripts are no letters by themselves.
+fn kind(c: char) -> Kind {
+    match c {
+        '_' | '\u{200C}' | '\u{200D}' => Kind::Letter,
+        c if c.is_whitespace() => Kind::Blank,
+        c if c.is_ascii_punctuation() => Kind::Mark,
+        '¡' | '§' | '«' | '¶' | '·' | '»' | '¿' | '।' | '॥' => Kind::Mark,
+        '\u{2010}'..='\u{205E}' | '\u{3001}'..='\u{3003}' | '\u{3008}'..='\u{301F}' => Kind::Mark,
+        '！'..='／' | '：'..='＠' | '［'..='｀' | '｛'..='･' => Kind::Mark,
+        _ => Kind::Letter,
+    }
+}
+
+/// The word `at` is in, or the run of blanks or of punctuation; past the end
+/// of a line, its last one.
+fn word_at(text: &str, at: usize) -> Range<usize> {
+    let line = line_at(text, at);
+    if line.is_empty() {
+        return line;
+    }
+    let at = if at == line.end { before(text, at) } else { at };
+    let chars: Vec<(usize, char)> = text[line.clone()].char_indices().map(|(i, c)| (line.start + i, c)).collect();
+    let mut kinds: Vec<Kind> = chars.iter().map(|(_, c)| kind(*c)).collect();
+    // An apostrophe between letters is part of the word.
+    for i in 1..kinds.len().saturating_sub(1) {
+        if matches!(chars[i].1, '\'' | '’') && kinds[i - 1] == Kind::Letter && kinds[i + 1] == Kind::Letter {
+            kinds[i] = Kind::Letter;
+        }
+    }
+    let i = chars.iter().rposition(|(p, _)| *p <= at).unwrap_or(0);
+    let from = kinds[..i].iter().rposition(|k| *k != kinds[i]).map_or(0, |p| p + 1);
+    let to = kinds[i..].iter().position(|k| *k != kinds[i]).map(|p| chars[i + p].0);
+    chars[from].0..to.unwrap_or(line.end)
 }
 
 /// Windows counts in UTF-16 units.
@@ -231,6 +339,51 @@ mod tests {
         t.right(false, true);
         t.right(false, true);
         assert_eq!(t.selected(), "d");
+    }
+
+    fn word(text: &str, at: usize) -> &str {
+        &text[Text::new(text).unit_at(at, Unit::Word)]
+    }
+
+    #[test]
+    fn a_word_ends_at_blanks_and_punctuation() {
+        let s = "cd C:\\my_files  (l'été, now)";
+        assert_eq!(word(s, 0), "cd");
+        assert_eq!(word(s, 2), " ");
+        assert_eq!(word(s, 4), ":\\");
+        assert_eq!(word(s, 8), "my_files");
+        assert_eq!(word(s, 15), "  ");
+        assert_eq!(word(s, s.find('t').unwrap()), "l'été");
+        assert_eq!(word(s, s.find('\'').unwrap()), "l'été");
+        assert_eq!(word(s, s.len()), ")");
+        assert_eq!(word("say 'yes'", 5), "yes");
+        // Signs that are no letters by themselves stay in their word.
+        assert_eq!(word("চাঁদ উঠেছে।", 3), "চাঁদ");
+        assert_eq!(word("e\u{301}te\u{301} x", 0), "e\u{301}te\u{301}");
+        assert_eq!(word("", 0), "");
+    }
+
+    #[test]
+    fn words_and_lines_stay_in_their_line() {
+        let s = "one two\n\nthree";
+        assert_eq!(word(s, 7), "two", "past the end of the line");
+        assert_eq!(word(s, 8), "", "an empty line");
+        assert_eq!(word(s, 9), "three");
+        let t = Text::new(s);
+        assert_eq!(t.unit_at(5, Unit::Line), 0..7);
+        assert_eq!(t.unit_at(8, Unit::Line), 8..8);
+        assert_eq!(t.unit_at(s.len(), Unit::Line), 9..14);
+    }
+
+    #[test]
+    fn selecting_by_words_keeps_the_first_whole_on_both_sides() {
+        let mut t = Text::new("one two three");
+        t.select(4..7, 8..13);
+        assert_eq!((t.selected(), t.caret()), ("two three", 13));
+        t.select(4..7, 0..3);
+        assert_eq!((t.selected(), t.caret()), ("one two", 0));
+        t.select(4..7, 4..7);
+        assert_eq!((t.selected(), t.caret()), ("two", 7));
     }
 
     #[test]

@@ -27,10 +27,10 @@ Alt+Space	Alt+Espace
 Always	Toujours
 Animation speed	Vitesse d'animation
 Anime	Anime
+Another website: copy its link, then press Paste link.	Un autre site : copiez son lien, puis appuyez sur Coller le lien.
 Answer what is running…	Répondez au programme en cours…
 App	Application
 Appearance	Apparence
-Apps listed in the Task Manager tab	Applications de l'onglet Gestionnaire des tâches
 Apps on each screen	Applications sur chaque écran
 Apps, Windows settings and your files, by name	Applications, paramètres Windows et vos fichiers, par nom
 Area	Zone
@@ -49,6 +49,7 @@ Brightness	Luminosité
 Built-in screen	Écran intégré
 Commands run with your account's rights	Les commandes s'exécutent avec les droits de votre compte
 Couldn't start {}: {}	Impossible de démarrer {} : {}
+Ideas and testing: {}	Idées et tests : {}
 Screen {}	Écran {}
 Brightness can't be changed on this screen	Impossible de modifier la luminosité de cet écran
 Built on the code of {}	Basé sur le code de {}
@@ -64,6 +65,8 @@ Num Lock	Verr. num
 Scroll Lock	Arrêt défil
 Insert	Inser
 Only in a text field	Seulement dans une zone de texte
+Only music	Musique seule
+Only music, or films and videos from any app too	Seulement la musique, ou aussi les films et vidéos de toute appli
 Cast	Caster
 Changing…	Modification…
 Check for updates	Rechercher des mises à jour
@@ -126,6 +129,7 @@ Default apps	Applications par défaut
 Delete it?	Le supprimer ?
 Remove?	Retirer ?
 Skip this app?	Ignorer l'appli ?
+Smooth	Fluide
 Disconnect	Se déconnecter
 Display	Écran
 Drag all	Tout glisser
@@ -143,7 +147,9 @@ Energy saver	Économiseur d'énergie
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Entrée ouvre  ·  Ctrl+Entrée affiche le dossier  ·  Échap ferme
 Events from the calendars you use	Événements de vos calendriers
 Every screen	Tous les écrans
+Everything	Tout
 Extend	Étendre
+Fast	Rapide
 Fetched from LRCLIB using only the song title and artist	Récupérées sur LRCLIB à partir du titre et de l'artiste uniquement
 File shelf	Étagère à fichiers
 Files	Fichiers
@@ -265,9 +271,12 @@ Move to {}	Déplacer vers {}
 Moved to {}	Déplacé vers {}
 Multitasking	Multitâche
 Music	Musique
+Music on the closed island	Musique sur l'îlot fermé
+Music websites	Sites de musique
 Muted	Muet
 Muted apps	Applications en sourdine
 NET	RÉSEAU
+Name	Nom
 Narrator	Narrateur
 Nature	Nature
 Nearby sharing	Partage de proximité
@@ -370,6 +379,7 @@ Ripple's own dock	Le dock de Ripple
 Popup time	Durée des popups
 Popups	Popups
 Power and battery	Alimentation et batterie
+Preset	Préréglage
 Press Enter to save	Appuyez sur Entrée pour enregistrer
 Preview files with Space	Aperçu des fichiers avec Espace
 Printers and scanners	Imprimantes et scanners
@@ -408,6 +418,7 @@ Search the web for “{}”	Rechercher « {} » sur le web
 Second screen only	Deuxième écran uniquement
 Secured	Sécurisé
 Set up	Configurer
+Sets the three below at once	Règle les trois ci-dessous en une fois
 Setting up	Configuration
 Settings	Paramètres
 Settings and clipboard history live here	Les paramètres et l'historique du Presse-papiers sont stockés ici
@@ -473,6 +484,7 @@ That time is over	Cette heure est passée
 The dock sits in the middle of this edge	Le dock se place au milieu de ce bord
 The last ones show here	Vos captures récentes s’affichent ici
 The link didn't answer: check the internet connection, or copy it again.	Le lien ne répond pas : vérifiez la connexion Internet ou copiez-le à nouveau.
+The list is full: take one off first.	La liste est pleine : retirez-en un d'abord.
 The notch already shows the time when nothing is playing	L'encoche affiche déjà l'heure quand rien n'est en lecture
 The picture service didn't answer	Le service d'images ne répond pas
 The shelf is full	L'étagère est pleine
@@ -603,6 +615,7 @@ Windows' picture support is missing	La prise en charge des images de Windows est
 Windows' search isn't running, so files are left out	La recherche Windows ne fonctionne pas : les fichiers sont exclus
 With Auto-hide on	Avec le masquage auto
 With more than one screen	Avec plusieurs écrans
+With only music, these show from a browser; click to turn one off or on	En musique seule, ceux-ci s'affichent depuis un navigateur ; cliquez pour changer
 Working on it…	En cours…
 Write something down…	Notez quelque chose…
 W{}	S{}
@@ -661,6 +674,7 @@ Keyboard language	Langue du clavier
 Shown when you have more than one; a click switches	Visible si le clavier a plusieurs langues. Cliquez pour changer de langue
 Start button	Bouton Démarrer
 The Windows logo in your accent colour, or in Windows' blue	Le logo Windows dans votre couleur d'accentuation ou en bleu Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Les applications les plus actives de l'onglet Gestionnaire des tâches ; par nom, il les affiche toutes
 Windows blue	Bleu Windows
 Keep room for the island	Réserver de la place pour l'îlot
 Maximised and snapped windows stop below it	Les fenêtres agrandies et ancrées s'arrêtent en dessous
@@ -704,6 +718,7 @@ Automatic	Automatique
 Click one to show or hide it in the AI tab	Cliquez sur un assistant pour l’afficher ou le masquer dans l’onglet IA
 Click to add	Cliquer pour ajouter
 It is in the AI tab already.	Cet assistant figure déjà dans l’onglet IA.
+It is on the list already.	Il est déjà dans la liste.
 Looking for apps on this PC…	Recherche des apps sur ce PC…
 No AI apps found on this PC.	Aucune app d'IA trouvée sur ce PC.
 Nothing to do	Rien à faire
@@ -711,6 +726,7 @@ Or copy a website's link or a program's path, then press Paste link.	Ou copiez l
 Player to follow	Lecteur préféré
 The AI tab is full: hide one to add another.	L’onglet IA est plein. Masquez un assistant pour en ajouter un autre.
 The clipboard has no link or program path.	Le presse-papiers ne contient ni lien ni chemin de programme.
+The clipboard has no website link.	Le presse-papiers ne contient pas de lien de site web.
 The one playing	Lecteur actif
 Website	Site web
 When several apps have music, the island shows this one	Si plusieurs applications diffusent de la musique, l’îlot affiche le lecteur choisi

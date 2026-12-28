@@ -27,10 +27,10 @@ Alt+Space	Alt+Leertaste
 Always	Immer
 Animation speed	Animationstempo
 Anime	Anime
+Another website: copy its link, then press Paste link.	Andere Website: Link kopieren, dann auf „Link einfügen“ klicken.
 Answer what is running…	Dem laufenden Programm antworten…
 App	App
 Appearance	Darstellung
-Apps listed in the Task Manager tab	Apps im Tab „Task-Manager“
 Apps on each screen	Apps auf jedem Bildschirm
 Apps, Windows settings and your files, by name	Apps, Windows-Einstellungen und Ihre Dateien nach Namen
 Area	Bereich
@@ -49,6 +49,7 @@ Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
 Commands run with your account's rights	Befehle laufen mit den Rechten deines Kontos
 Couldn't start {}: {}	{} konnte nicht gestartet werden: {}
+Ideas and testing: {}	Ideen und Tests: {}
 Screen {}	Bildschirm {}
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
 Built on the code of {}	Basiert auf dem Code von {}
@@ -64,6 +65,8 @@ Num Lock	Num-Taste
 Scroll Lock	Rollen-Taste
 Insert	Einfg
 Only in a text field	Nur in einem Textfeld
+Only music	Nur Musik
+Only music, or films and videos from any app too	Nur Musik oder auch Filme und Videos aus jeder App
 Cast	Übertragen
 Changing…	Wird geändert…
 Check for updates	Nach Updates suchen
@@ -126,6 +129,7 @@ Default apps	Standard-Apps
 Delete it?	Löschen?
 Remove?	Entfernen?
 Skip this app?	App auslassen?
+Smooth	Sanft
 Disconnect	Trennen
 Display	Bildschirm
 Drag all	Alle ziehen
@@ -143,7 +147,9 @@ Energy saver	Energiesparmodus
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Eingabe öffnet  ·  Strg+Eingabe zeigt den Ordner  ·  Esc schließt
 Events from the calendars you use	Termine aus Ihren Kalendern
 Every screen	Alle Bildschirme
+Everything	Alles
 Extend	Erweitern
+Fast	Schnell
 Fetched from LRCLIB using only the song title and artist	Von LRCLIB, nur anhand von Titel und Interpret
 File shelf	Dateiablage
 Files	Dateien
@@ -265,9 +271,12 @@ Move to {}	Nach {} verschieben
 Moved to {}	Nach {} verschoben
 Multitasking	Multitasking
 Music	Musik
+Music on the closed island	Musik auf der geschlossenen Insel
+Music websites	Musik-Websites
 Muted	Stumm
 Muted apps	Stummgeschaltete Apps
 NET	NETZ
+Name	Name
 Narrator	Sprachausgabe
 Nature	Natur
 Nearby sharing	Umgebungsfreigabe
@@ -370,6 +379,7 @@ Ripple's own dock	Das eigene Dock von Ripple
 Popup time	Popup-Dauer
 Popups	Popups
 Power and battery	Netzbetrieb und Akku
+Preset	Voreinstellung
 Press Enter to save	Zum Speichern Eingabe drücken
 Preview files with Space	Dateivorschau mit Leertaste
 Printers and scanners	Drucker und Scanner
@@ -408,6 +418,7 @@ Search the web for “{}”	Im Web nach „{}“ suchen
 Second screen only	Nur zweiter Bildschirm
 Secured	Gesichert
 Set up	Einrichten
+Sets the three below at once	Stellt die drei Werte darunter auf einmal ein
 Setting up	Wird eingerichtet
 Settings	Einstellungen
 Settings and clipboard history live here	Hier liegen Einstellungen und Zwischenablageverlauf
@@ -473,6 +484,7 @@ That time is over	Diese Zeit ist vorbei
 The dock sits in the middle of this edge	Das Dock sitzt mittig an diesem Rand
 The last ones show here	Hier erscheinen Ihre letzten Screenshots
 The link didn't answer: check the internet connection, or copy it again.	Der Link antwortet nicht: Prüfen Sie die Internetverbindung oder kopieren Sie ihn erneut.
+The list is full: take one off first.	Die Liste ist voll: Entfernen Sie zuerst einen Eintrag.
 The notch already shows the time when nothing is playing	Die Notch zeigt bereits die Uhrzeit, wenn nichts läuft
 The picture service didn't answer	Der Bilderdienst antwortet nicht
 The shelf is full	Die Ablage ist voll
@@ -603,6 +615,7 @@ Windows' picture support is missing	Die Bildunterstützung von Windows fehlt
 Windows' search isn't running, so files are left out	Die Windows-Suche läuft nicht, daher fehlen Dateien
 With Auto-hide on	Bei automatischem Ausblenden
 With more than one screen	Mit mehreren Bildschirmen
+With only music, these show from a browser; click to turn one off or on	Bei „Nur Musik“ erscheinen diese aus dem Browser; Klick schaltet um
 Working on it…	Wird ausgeführt…
 Write something down…	Etwas notieren…
 W{}	KW {}
@@ -661,6 +674,7 @@ Keyboard language	Tastatursprache
 Shown when you have more than one; a click switches	Bei mehreren Tastatursprachen sichtbar. Zum Wechseln klicken
 Start button	Start-Schaltfläche
 The Windows logo in your accent colour, or in Windows' blue	Das Windows-Logo in Ihrer Akzentfarbe oder in Windows-Blau
+The busiest apps in the Task Manager tab; by name it lists them all	Die aktivsten Apps im Tab „Task-Manager“; nach Name zeigt er alle
 Windows blue	Windows-Blau
 Keep room for the island	Platz für die Insel freihalten
 Maximised and snapped windows stop below it	Maximierte und angedockte Fenster enden darunter
@@ -704,6 +718,7 @@ Automatic	Automatisch
 Click one to show or hide it in the AI tab	Klicken Sie auf einen Assistenten, um ihn im KI-Tab ein- oder auszublenden
 Click to add	Zum Hinzufügen klicken
 It is in the AI tab already.	Dieser Assistent ist schon im KI-Tab.
+It is on the list already.	Sie steht schon auf der Liste.
 Looking for apps on this PC…	Suche Apps auf diesem PC…
 No AI apps found on this PC.	Keine KI-Apps auf diesem PC gefunden.
 Nothing to do	Nichts zu tun
@@ -711,6 +726,7 @@ Or copy a website's link or a program's path, then press Paste link.	Oder kopier
 Player to follow	Bevorzugter Player
 The AI tab is full: hide one to add another.	Der KI-Tab ist voll. Blenden Sie zuerst einen Assistenten aus.
 The clipboard has no link or program path.	Die Zwischenablage enthält keinen Link und keinen Programmpfad.
+The clipboard has no website link.	Die Zwischenablage enthält keinen Website-Link.
 The one playing	Aktiver Player
 Website	Website
 When several apps have music, the island shows this one	Wenn mehrere Apps Musik abspielen, zeigt die Insel diesen Player an

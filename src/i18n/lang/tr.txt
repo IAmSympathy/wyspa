@@ -28,10 +28,10 @@ Alt+Space	Alt+Space
 Always	Her zaman
 Animation speed	Animasyon hızı
 Anime	Anime
+Another website: copy its link, then press Paste link.	Başka bir site: bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Answer what is running…	Çalışan programa yanıt verin…
 App	Uygulama
 Appearance	Görünüm
-Apps listed in the Task Manager tab	Görev Yöneticisi sekmesinde listelenen uygulamalar
 Apps on each screen	Her ekrandaki uygulamalar
 Apps, Windows settings and your files, by name	Uygulamalar, Windows ayarları ve dosyalarınız, ada göre
 Area	Alan
@@ -50,6 +50,7 @@ Brightness	Parlaklık
 Built-in screen	Dahili ekran
 Commands run with your account's rights	Komutlar hesabınızın yetkileriyle çalışır
 Couldn't start {}: {}	{} başlatılamadı: {}
+Ideas and testing: {}	Fikirler ve test: {}
 Screen {}	Ekran {}
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
 Built on the code of {}	{} kodu üzerine kuruldu
@@ -65,6 +66,8 @@ Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
 Only in a text field	Yalnızca metin alanında
+Only music	Yalnızca müzik
+Only music, or films and videos from any app too	Yalnızca müzik ya da her uygulamadan film ve videolar da
 Cast	Yayınla
 Changing…	Değiştiriliyor…
 Check for updates	Güncellemeleri denetle
@@ -128,6 +131,7 @@ Default apps	Varsayılan uygulamalar
 Delete it?	Silinsin mi?
 Remove?	Kaldırılsın mı?
 Skip this app?	Uygulama atlansın mı?
+Smooth	Akıcı
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
 Disabled	Devre dışı
 Disconnect	Bağlantıyı kes
@@ -148,7 +152,9 @@ Energy saver	Enerji tasarrufu
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter açar  ·  Ctrl+Enter klasörü gösterir  ·  Esc kapatır
 Events from the calendars you use	Kullandığınız takvimlerdeki etkinlikler
 Every screen	Her ekran
+Everything	Her şey
 Extend	Genişlet
+Fast	Hızlı
 Fetched from LRCLIB using only the song title and artist	Yalnızca şarkı adı ve sanatçı kullanılarak LRCLIB'den alındı
 File shelf	Dosya rafı
 Files	Dosyalar
@@ -280,9 +286,12 @@ Move to {}	{} konumuna taşı
 Moved to {}	{} konumuna taşındı
 Multitasking	Çoklu görev
 Music	Müzik
+Music on the closed island	Kapalı adada müzik
+Music websites	Müzik siteleri
 Muted	Sessiz
 Muted apps	Sessize alınan uygulamalar
 NET	AĞ
+Name	Ad
 Narrator	Ekran Okuyucusu
 Nature	Doğa
 Nearby sharing	Yakındaki paylaşım
@@ -389,6 +398,7 @@ Ripple's own dock	Ripple'ın kendi dock'u
 Popup time	Açılır pencere süresi
 Popups	Açılır pencereler
 Power and battery	Güç ve pil
+Preset	Hazır ayar
 Press Enter to save	Kaydetmek için Enter'a basın
 Preview files with Space	Space ile dosya önizleme
 Printers and scanners	Yazıcılar ve tarayıcılar
@@ -429,6 +439,7 @@ Search the web for “{}”	Web'de ara: “{}”
 Second screen only	Yalnızca ikinci ekran
 Secured	Güvenli
 Set up	Ayarla
+Sets the three below at once	Aşağıdaki üçünü birden ayarlar
 Setting up	Ayarlanıyor
 Settings	Ayarlar
 Settings and clipboard history live here	Ayarlar ve pano geçmişi burada durur
@@ -494,12 +505,14 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	Bu b
 That picture couldn't be written	Bu resim yazılamadı
 That time is over	Bu saat geçti
 The Windows logo in your accent colour, or in Windows' blue	Vurgu renginizde veya Windows mavisinde Windows logosu
+The busiest apps in the Task Manager tab; by name it lists them all	Görev Yöneticisi sekmesindeki en yoğun uygulamalar; ada göre hepsi listelenir
 The closed island stays a thin line; hover it to see the music	Kapalıyken ince bir çizgi görünür. Müzik bilgileri için işaretçiyi üzerine getirin
 Song title on the closed island	Kapalı adada şarkı adı
 Wider while music plays, with the title and artist beside the cover	Müzik çalarken daha geniş; kapağın yanında şarkı adı ve sanatçı
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
 The last ones show here	Son ekran görüntüleri burada görünür
 The link didn't answer: check the internet connection, or copy it again.	Bağlantı yanıt vermedi: internet bağlantısını denetleyin veya yeniden kopyalayın.
+The list is full: take one off first.	Liste dolu: önce birini kaldırın.
 The notch already shows the time when nothing is playing	Hiçbir şey çalmıyorken çentik zaten saati gösterir
 The picture service didn't answer	Resim hizmeti yanıt vermedi
 The shelf is full	Raf dolu
@@ -644,6 +657,7 @@ Wired	Kablolu
 With Auto-hide off: maximised windows fill the screen	Otomatik gizleme kapalıyken: ekranı kaplayan pencereler tüm ekranı doldurur
 With Auto-hide on	Otomatik gizleme açıkken
 With more than one screen	Birden fazla ekranla
+With only music, these show from a browser; click to turn one off or on	Yalnızca müzikte tarayıcıdan bunlar görünür; değiştirmek için tıklayın
 Without it, the strip lights up only under the pointer	Bu kapalıyken şerit yalnızca işaretçinin altında yanar
 Working on it…	Üzerinde çalışılıyor…
 Write something down…	Bir şeyler yazın…
@@ -702,6 +716,7 @@ Automatic	Otomatik
 Click one to show or hide it in the AI tab	Asistanı Yapay zekâ sekmesinde göstermek veya gizlemek için üzerine tıklayın
 Click to add	Eklemek için tıklayın
 It is in the AI tab already.	Zaten yapay zekâ sekmesinde.
+It is on the list already.	Zaten listede.
 Looking for apps on this PC…	Bu bilgisayardaki uygulamalar aranıyor…
 No AI apps found on this PC.	Bu bilgisayarda yapay zekâ uygulaması bulunamadı.
 Nothing to do	Yapılacak bir şey yok
@@ -709,6 +724,7 @@ Or copy a website's link or a program's path, then press Paste link.	Bir site ba
 Player to follow	İzlenecek oynatıcı
 The AI tab is full: hide one to add another.	Yapay zekâ sekmesi dolu. Yeni asistan eklemek için mevcut asistanlardan birini gizleyin.
 The clipboard has no link or program path.	Panoda bağlantı veya program yolu yok.
+The clipboard has no website link.	Panoda bir web sitesi bağlantısı yok.
 The one playing	Çalan
 Website	Web sitesi
 When several apps have music, the island shows this one	Birden çok uygulamada müzik varken ada bunu gösterir
