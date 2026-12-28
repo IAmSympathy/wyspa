@@ -49,7 +49,7 @@ const BUTTON_W: f32 = 40.0;
 const PLAY_W: f32 = 48.0;
 const BUTTON_GAP: f32 = 0.0;
 /// Beside the cover at least: the buttons and a volume bar that can still be used.
-const SIDE_MIN: f32 = 260.0;
+const SIDE_MIN: f32 = 290.0;
 /// Under the title: the artist, the quiet line, and the lyrics or the note that there are none.
 const ARTIST: (f32, f32) = (27.0, 20.0);
 const QUIET: (f32, f32) = (47.0, 18.0);

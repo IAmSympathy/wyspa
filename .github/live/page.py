@@ -6,4 +6,5 @@ with wave.open(os.path.join(d, "a.wav"), "wb") as w:
 for n in ("zen", "fox"):
     open(os.path.join(d, n + ".html"), "w", encoding="utf-8").write(f"""<!doctype html><title>Evening {n} | YouTube Music</title><h1>{n}</h1><audio id=a src=a.wav loop autoplay controls></audio>
 <script>navigator.mediaSession.metadata=new MediaMetadata({{title:'Evening {n}',artist:'The Lanterns'}});a.play().catch(e=>document.title='blocked '+e)</script>""")
+open(os.path.join(d, "other.html"), "w").write("<!doctype html><title>Something else</title>")
 http.server.ThreadingHTTPServer(("127.0.0.1", 8000), functools.partial(http.server.SimpleHTTPRequestHandler, directory=d)).serve_forever()

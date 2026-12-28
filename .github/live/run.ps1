@@ -12,13 +12,15 @@ foreach ($n in "zen", "fox") {
     'user_pref("browser.shell.checkDefaultBrowser", false);', 'user_pref("datareporting.policy.dataSubmissionEnabled", false);', 'user_pref("browser.startup.homepage_override.mstone", "ignore");', 'user_pref("termsofuse.bypassNotification", true);', 'user_pref("browser.preonboarding.enabled", false);') | Set-Content "$t\p-$n\user.js"
 }
 Start-Sleep 2
-Start-Process $zen -ArgumentList "-no-remote", "-profile", "$t\p-zen", "http://127.0.0.1:8000/zen.html"
-Start-Process $fox -ArgumentList "-no-remote", "-profile", "$t\p-fox", "http://127.0.0.1:8000/fox.html"
-Start-Sleep 25
-Get-Process zen, firefox -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | Select-Object Name, MainWindowTitle | Format-List
-cargo test --locked live_firefox -- --ignored --nocapture --test-threads 1
-# The song goes on in the background, behind another tab.
-Start-Process $zen -ArgumentList "-profile", "$t\p-zen", "-new-tab", "about:blank"
-Start-Sleep 8
-"== behind another tab"
-cargo test --locked live_firefox -- --ignored --nocapture --test-threads 1
+# As at home: the browser's own window with two tabs, the song in the second one and then in front.
+foreach ($front in "song", "other") {
+  "######## in front: $front"
+  $pages = if ($front -eq "song") { "http://127.0.0.1:8000/zen.html" } else { "http://127.0.0.1:8000/other.html|http://127.0.0.1:8000/zen.html" }
+  Add-Content "$t\p-zen\user.js" ('user_pref("browser.startup.page", 1); user_pref("browser.startup.homepage", "' + $pages + '");')
+  Start-Process $zen -ArgumentList "-no-remote", "-profile", "$t\p-zen"
+  Start-Sleep 20
+  Get-Process zen | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle
+  cargo test --locked live_firefox -- --ignored --nocapture --test-threads 1
+  cargo test --locked live_tree -- --ignored --nocapture --test-threads 1
+  Get-Process zen | Stop-Process -Force; Start-Sleep 3
+}

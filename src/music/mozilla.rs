@@ -62,7 +62,7 @@ pub fn name(app_id: &str) -> Option<String> {
 const K0: u64 = 0xc3a5_c85c_97cb_3127;
 const K1: u64 = 0xb492_b66f_be98_f273;
 const K2: u64 = 0x9ae1_6a3b_2f90_404f;
-const K3: u64 = 0xc949_c7de_c4cb_f5c5;
+const K3: u64 = 0xc949_d7c7_509e_6557;
 
 fn u64_at(s: &[u8], at: usize) -> u64 {
     u64::from_le_bytes(s[at..at + 8].try_into().unwrap_or_default())

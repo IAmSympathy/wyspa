@@ -517,6 +517,43 @@ fn look(asks: &Receiver<Option<Ask>>, tx: &EventSender) {
     }
 }
 
+/// For the live test: Zen's window, part by part.
+#[cfg(test)]
+#[test]
+#[ignore = "needs Zen"]
+fn live_tree() {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let r = Reader::new().unwrap();
+    fn show(r: &Reader, el: &IUIAutomationElement, depth: usize, n: &mut usize) {
+        *n += 1;
+        if *n > 600 {
+            return;
+        }
+        unsafe {
+            let kind = el.CachedControlType().unwrap_or_default();
+            let front = el.GetCachedPropertyValue(UIA_SelectionItemIsSelectedPropertyId).ok().and_then(|v| bool::try_from(&v).ok());
+            let value = el.GetCachedPropertyValue(UIA_ValueValuePropertyId).ok().and_then(|v| BSTR::try_from(&v).ok()).map(|v| words(&v));
+            println!("TREE {depth} {}kind {} class {:?} name {:?} value {value:?} front {front:?}", " ".repeat(depth), kind.0, words(&el.CachedClassName().unwrap_or_default()), words(&el.CachedName().unwrap_or_default()));
+            if kind == UIA_DocumentControlTypeId && depth > 0 {
+                return;
+            }
+            let mut next = r.walker.GetFirstChildElementBuildCache(el, &r.cache).ok();
+            while let Some(child) = next {
+                show(r, &child, depth + 1, n);
+                next = r.walker.GetNextSiblingElementBuildCache(&child, &r.cache).ok();
+            }
+        }
+    }
+    for (h, title) in windows_of("F0DC299D809B9700") {
+        println!("TREE window {title:?}");
+        if let Ok(root) = unsafe { r.uia.ElementFromHandleBuildCache(h, &r.cache) } {
+            show(&r, &root, 0, &mut 0);
+        }
+    }
+}
+
 /// For the live test: the tabs and what they say of the song.
 #[cfg(test)]
 pub fn live_say(app: &str, title: &str, artist: &str) -> String {
