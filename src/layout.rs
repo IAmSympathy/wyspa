@@ -96,18 +96,28 @@ pub const OPEN_WIDTH_MIN: f32 = 520.0;
 pub const SLIM_H_MIN: f32 = 2.0;
 pub const SLIM_H_MAX: f32 = 12.0;
 
+/// How wide the island is open: never too narrow for its tabs.
+pub fn open_width(cfg: &IslandCfg) -> f32 {
+    cfg.expanded_w.max(OPEN_WIDTH_MIN)
+}
+
+/// How wide it is closed: never wider than open.
+pub fn closed_width(cfg: &IslandCfg) -> f32 {
+    cfg.collapsed_w.min(open_width(cfg))
+}
+
 /// Island size in DIPs for a state.
 pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
     match size {
         SizeClass::Slim => (cfg.slim_w, cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
-        SizeClass::Idle => ((IDLE_WIDTH + 2.0 * shoulder_dip(cfg, size)).min(cfg.collapsed_w), IDLE_HEIGHT.min(cfg.collapsed_h)),
-        SizeClass::Collapsed => (cfg.collapsed_w, cfg.collapsed_h),
-        SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(cfg.expanded_w.max(OPEN_WIDTH_MIN)), cfg.collapsed_h),
+        SizeClass::Idle => ((IDLE_WIDTH + 2.0 * shoulder_dip(cfg, size)).min(closed_width(cfg)), IDLE_HEIGHT.min(cfg.collapsed_h)),
+        SizeClass::Collapsed => (closed_width(cfg), cfg.collapsed_h),
+        SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(open_width(cfg)), cfg.collapsed_h),
         SizeClass::Level | SizeClass::Popup => {
             let (w, h) = if size == SizeClass::Level { LEVEL_SIZE } else { POPUP_SIZE };
             ((w + 2.0 * shoulder_dip(cfg, size)).min(cfg.expanded_w), h)
         }
-        SizeClass::Expanded => (cfg.expanded_w.max(OPEN_WIDTH_MIN), cfg.expanded_h),
+        SizeClass::Expanded => (open_width(cfg), cfg.expanded_h),
     }
 }
 
@@ -390,6 +400,15 @@ mod tests {
     #[test]
     fn default_shape_is_the_hanging_notch() {
         assert_eq!(IslandCfg::default().shape, Shape::Hanging);
+    }
+
+    #[test]
+    fn the_closed_island_is_as_wide_as_the_open_one_at_most() {
+        let width = |collapsed_w, expanded_w| island_size_dip(&IslandCfg { collapsed_w, expanded_w, ..IslandCfg::default() }, SizeClass::Collapsed).0;
+        assert_eq!((width(700.0, 800.0), width(800.0, 800.0)), (700.0, 800.0));
+        // The open one was made narrower after it.
+        assert_eq!(width(800.0, 600.0), 600.0);
+        assert_eq!(width(800.0, 440.0), OPEN_WIDTH_MIN);
     }
 
     #[test]
