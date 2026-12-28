@@ -65,7 +65,8 @@ are encrypted for your Windows account.
 It goes online only for: lyrics (title and artist, to [LRCLIB](https://lrclib.net)), the weather in the Widgets and Clock
 tabs (the places you type, to [Open-Meteo](https://open-meteo.com)), calendars you add by link, and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem
 Picsum). Search and AI only open pages in your browser.
-To tell where a browser's music comes from, the island reads its tabs' names and the address bar while it plays: only on your PC, never the pages, and nothing of it is saved or sent.
+To tell where a browser's music comes from, the island reads its tabs' names and the address bar while it plays (in Firefox and its kin, like Zen, the open pages'
+titles and addresses): only on your PC, never what is in the pages, and nothing of it is saved or sent.
 
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files
 opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
