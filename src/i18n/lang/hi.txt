@@ -49,7 +49,10 @@ Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
 Commands run with your account's rights	कमांड आपके खाते के अधिकारों से चलते हैं
 Couldn't start {}: {}	{} शुरू नहीं हो सका: {}
+Ctrl+Shift+Space	Ctrl+Shift+Space
+From any app, games too	किसी भी ऐप से, गेम में भी
 Ideas and testing: {}	विचार और परीक्षण: {}
+Key to open the island	आइलैंड खोलने की कुंजी
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Built on the code of {}	{} के कोड पर आधारित
@@ -508,6 +511,7 @@ Thunderstorm	आँधी-तूफ़ान
 Time's up	समय समाप्त
 Timer	टाइमर
 Alarm	अलार्म
+Win+Space	Win+Space
 World clock	विश्व घड़ी
 Stopwatch	स्टॉपवॉच
 Next alarm: {}	अगला अलार्म: {}

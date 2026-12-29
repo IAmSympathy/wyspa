@@ -132,6 +132,8 @@ impl NotesPanel {
         self.open = i.min(self.notes.len() - 1);
         let n = &self.notes[self.open];
         self.text.set_dressed(&n.text, n.looks.dress(&n.text));
+        // To be read from its first line; one writes on at its end.
+        self.text.to_start();
         self.confirm.forget();
     }
 

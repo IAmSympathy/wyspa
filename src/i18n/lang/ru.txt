@@ -49,7 +49,10 @@ Brightness	Яркость
 Built-in screen	Встроенный экран
 Commands run with your account's rights	Команды выполняются с правами вашей учётной записи
 Couldn't start {}: {}	Не удалось запустить {}: {}
+Ctrl+Shift+Space	Ctrl+Shift+Пробел
+From any app, games too	Из любого приложения, и в играх
 Ideas and testing: {}	Идеи и тестирование: {}
+Key to open the island	Клавиши открытия острова
 Screen {}	Экран {}
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
 Built on the code of {}	Создано на основе кода {}
@@ -508,6 +511,7 @@ Thunderstorm	Гроза
 Time's up	Время вышло
 Timer	Таймер
 Alarm	Будильник
+Win+Space	Win+Пробел
 World clock	Мир
 Stopwatch	Секундомер
 Next alarm: {}	Следующий будильник: {}

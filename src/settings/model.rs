@@ -19,6 +19,7 @@ fn panel_words(id: PanelId) -> &'static str {
 }
 
 const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
+const OPEN_KEYS: &[(&str, &str)] = &[("ctrl+shift+space", k!("Ctrl+Shift+Space")), ("win+space", k!("Win+Space")), ("off", k!("Off"))];
 const SHOT_KEYS: &[(&str, &str)] = &[("ctrl+printscreen", k!("Ctrl+Print Screen")), ("ctrl+shift+s", k!("Ctrl+Shift+S")), ("off", k!("Off"))];
 
 /// Which of `options` is in use; none when config.toml has other keys.
@@ -273,6 +274,16 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ).apart(),
+                row(
+                    k!("Key to open the island"),
+                    k!("From any app, games too"),
+                    Control::Choice {
+                        table: "island",
+                        key: "key",
+                        options: OPEN_KEYS,
+                        get: |c| chosen_key(OPEN_KEYS, c.island.key),
+                    },
+                ),
                 row(
                     k!("Always hide the island"),
                     k!("Nothing shows until the pointer rests at the top edge, or a popup comes"),
@@ -824,7 +835,7 @@ mod tests {
 
     #[test]
     fn rows_are_grouped_into_cards() {
-        assert_eq!(cards_of("General"), [0..3, 3..9, 9..12, 12..13]);
+        assert_eq!(cards_of("General"), [0..3, 3..10, 10..13, 13..14]);
         // The theme cards stand alone; sizes and corners each have their own card.
         assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
         let behaviour = cards_of("Behaviour");

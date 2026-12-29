@@ -50,7 +50,10 @@ Brightness	Parlaklık
 Built-in screen	Dahili ekran
 Commands run with your account's rights	Komutlar hesabınızın yetkileriyle çalışır
 Couldn't start {}: {}	{} başlatılamadı: {}
+Ctrl+Shift+Space	Ctrl+Shift+Space
+From any app, games too	Her uygulamadan, oyunlarda da
 Ideas and testing: {}	Fikirler ve test: {}
+Key to open the island	Adayı açma tuşu
 Screen {}	Ekran {}
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
 Built on the code of {}	{} kodu üzerine kuruldu
@@ -537,6 +540,7 @@ Thunderstorm	Gök gürültülü fırtına
 Time's up	Süre doldu
 Timer	Zamanlayıcı
 Alarm	Alarm
+Win+Space	Win+Space
 World clock	Dünya saati
 Stopwatch	Kronometre
 Next alarm: {}	Sonraki alarm: {}

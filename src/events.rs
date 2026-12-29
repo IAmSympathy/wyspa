@@ -50,6 +50,8 @@ pub const WM_APP_PULL: u32 = WM_APP + 17;
 pub const WM_APP_TWINS: u32 = WM_APP + 18;
 /// The screen refreshed while something moves (`render::frames`).
 pub const WM_APP_FRAME: u32 = WM_APP + 19;
+/// The key that opens and closes the island was pressed.
+pub const WM_APP_OPEN_KEY: u32 = WM_APP + 20;
 
 #[derive(Debug)]
 pub enum AppEvent {

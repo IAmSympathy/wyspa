@@ -146,6 +146,8 @@ pub struct IslandCfg {
     pub collapse_delay_ms: u32,
     /// How long the pointer must rest on the closed island before it opens.
     pub hover_delay_ms: u32,
+    /// Opens and closes it from any app, also over a fullscreen one.
+    pub key: Hotkey,
     pub hide_in_fullscreen: bool,
     /// The closed island isn't shown at all: only the open one and popups are.
     pub always_hide: bool,
@@ -190,6 +192,7 @@ impl Default for IslandCfg {
             top_offset: 8.0,
             collapse_delay_ms: 350,
             hover_delay_ms: 250,
+            key: Hotkey::parse("ctrl+shift+space").unwrap_or_default(),
             hide_in_fullscreen: true,
             always_hide: false,
             dodge: Dodge::Slim,

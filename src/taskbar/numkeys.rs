@@ -11,8 +11,7 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_CONTROL, VK_LWIN,
-    VK_MENU, VK_RWIN, VK_SHIFT,
+    GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetMessageW, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLKHF_UP, MSG, PM_NOREMOVE, PeekMessageW, PostMessageW,
@@ -20,6 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::events::WM_APP_NUMBER;
+use crate::window::keyhook::press_nothing;
 
 /// Which modifier keys are down.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -40,9 +40,6 @@ pub fn number(vk: u32, m: Mods) -> Option<usize> {
 static TARGET: AtomicIsize = AtomicIsize::new(0);
 /// The digit taken and still held, whose repeats do nothing.
 static HELD: AtomicU32 = AtomicU32::new(0);
-/// A key Windows gives no meaning: pressed while Win is down, it keeps
-/// Start from opening when Win is let go (the digit itself never arrives).
-const VK_NOTHING: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
 
 /// The hook and its thread; dropping it gives the keys back to Windows.
 pub struct NumberKeys {
@@ -107,16 +104,6 @@ fn down(vk: VIRTUAL_KEY) -> bool {
 
 fn mods() -> Mods {
     Mods { win: down(VK_LWIN) || down(VK_RWIN), shift: down(VK_SHIFT), other: down(VK_CONTROL) || down(VK_MENU) }
-}
-
-fn press_nothing() {
-    let key = |flags: KEYBD_EVENT_FLAGS| INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_NOTHING, dwFlags: flags, ..Default::default() } },
-    };
-    unsafe {
-        SendInput(&[key(KEYBD_EVENT_FLAGS(0)), key(KEYEVENTF_KEYUP)], size_of::<INPUT>() as i32);
-    }
 }
 
 /// Runs for every key on the system: only looks closer at a digit.

@@ -12,12 +12,18 @@ use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::render::device::RenderDevice;
-use crate::render::image::upload_pbgra;
+use crate::render::image::{decode_pixels, upload_pbgra};
 use crate::taskbar::icons::icon_pixels;
 use crate::taskbar::pins::valid_app_id;
 
 /// Pictures are read at this size (px) and drawn smaller.
 const PX: i32 = 64;
+/// Before a file's path or an address: a notification's own picture, asked
+/// for as an app's is.
+pub const PICTURE: &str = "picture:";
+/// Read at this size (px), and no file or answer larger than this.
+const PICTURE_PX: u32 = 128;
+const PICTURE_BYTES: u32 = 5 * 1024 * 1024;
 
 thread_local! {
     /// None: asked for, or the app has no picture.
@@ -47,6 +53,16 @@ pub fn start(tx: EventSender) {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         }
         while let Ok(aumid) = asked.recv() {
+            if let Some(src) = aumid.strip_prefix(PICTURE) {
+                // On a thread of its own: an address may take a while.
+                let (src, key, tx) = (src.to_string(), aumid.clone(), tx.clone());
+                crate::net::spawn("notification picture", move || {
+                    if let Some((w, h, pixels)) = picture_bytes(&src).and_then(|b| decode_pixels(&b, PICTURE_PX).ok()) {
+                        tx.send(AppEvent::AppIcon { aumid: key, size: (w, h), pixels });
+                    }
+                });
+                continue;
+            }
             let Some(source) = icon_source(&aumid) else { continue };
             if let Ok((w, h, pixels)) = icon_pixels(&source, PX) {
                 tx.send(AppEvent::AppIcon { aumid, size: (w, h), pixels });
@@ -59,6 +75,14 @@ pub fn start(tx: EventSender) {
     }
 }
 
+fn picture_bytes(src: &str) -> Option<Vec<u8>> {
+    if src.starts_with("http") {
+        return crate::net::Net::new().ok()?.bytes_up_to(src, PICTURE_BYTES).ok().flatten();
+    }
+    let small = std::fs::metadata(src).is_ok_and(|m| m.is_file() && m.len() <= u64::from(PICTURE_BYTES));
+    small.then(|| std::fs::read(src).ok()).flatten()
+}
+
 /// The picture of `aumid` if it is ready; the first time, it is asked for.
 pub fn get(aumid: &str) -> Option<ID2D1Bitmap1> {
     ICONS.with_borrow_mut(|icons| {
@@ -69,6 +93,12 @@ pub fn get(aumid: &str) -> Option<ID2D1Bitmap1> {
         ASK.with_borrow(|a| a.as_ref().map(|a| a.send(aumid.to_string())));
         None
     })
+}
+
+/// A made-up picture, for the README's pictures.
+#[cfg(test)]
+pub fn put(key: &str, bmp: ID2D1Bitmap1) {
+    ICONS.with_borrow_mut(|icons| icons.insert(key.to_string(), Some(bmp)));
 }
 
 /// A picture read on the thread, made ready to draw.

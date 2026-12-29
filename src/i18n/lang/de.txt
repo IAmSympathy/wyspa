@@ -49,7 +49,10 @@ Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
 Commands run with your account's rights	Befehle laufen mit den Rechten deines Kontos
 Couldn't start {}: {}	{} konnte nicht gestartet werden: {}
+Ctrl+Shift+Space	Strg+Umschalt+Leertaste
+From any app, games too	Aus jeder App, auch in Spielen
 Ideas and testing: {}	Ideen und Tests: {}
+Key to open the island	Taste zum Öffnen der Insel
 Screen {}	Bildschirm {}
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
 Built on the code of {}	Basiert auf dem Code von {}
@@ -508,6 +511,7 @@ Thunderstorm	Gewitter
 Time's up	Zeit abgelaufen
 Timer	Timer
 Alarm	Wecker
+Win+Space	Win+Leertaste
 World clock	Weltuhr
 Stopwatch	Stoppuhr
 Next alarm: {}	Nächster Wecker: {}

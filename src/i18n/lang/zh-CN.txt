@@ -49,7 +49,10 @@ Brightness	亮度
 Built-in screen	内置屏幕
 Commands run with your account's rights	命令以你的账户权限运行
 Couldn't start {}: {}	无法启动 {}：{}
+Ctrl+Shift+Space	Ctrl+Shift+Space
+From any app, games too	在任何应用中均可使用，包括游戏
 Ideas and testing: {}	创意与测试：{}
+Key to open the island	打开灵动岛的快捷键
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Built on the code of {}	基于 {} 的代码开发
@@ -508,6 +511,7 @@ Thunderstorm	雷暴
 Time's up	时间到
 Timer	计时器
 Alarm	闹钟
+Win+Space	Win+Space
 World clock	世界时钟
 Stopwatch	秒表
 Next alarm: {}	下一个闹钟：{}

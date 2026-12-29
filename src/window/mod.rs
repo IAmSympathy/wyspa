@@ -5,3 +5,4 @@ pub mod twin;
 pub mod handle;
 pub mod hotkeys;
 pub mod keyhook;
+pub mod openkey;

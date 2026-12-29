@@ -11,7 +11,7 @@ use std::time::Instant;
 use windows::Foundation::Numerics::Vector2;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::SystemInformation::GetTickCount64;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_LWIN};
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_ESCAPE, VK_LWIN};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
@@ -24,7 +24,7 @@ use windows::core::{HSTRING, Result, w};
 use crate::i18n::{tr, trf};
 use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_OPEN_KEY, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
 };
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip, pull_range, pulled};
 use crate::log;
@@ -33,19 +33,23 @@ use crate::monitors::{self, MonitorInfo};
 use crate::music::ears::Ears;
 use crate::music::panel::MusicPanel;
 use crate::panels::{Ctx, Panel, PanelId, panel_order};
+use crate::notifications::activate;
+use crate::notifications::controls::{self, Ctl};
+use crate::notifications::panel::NotifAction;
 use crate::popups::lock_keys::LockKeys;
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch};
 use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, rest_size, seen};
+use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, presence_beside_start, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::frames::FrameClock;
 use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
-use crate::taskbar::{self, clock};
+use crate::taskbar::{self, clock, winwatch::shell_panel_in_front};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
+use crate::ui::field::Keyboard;
 use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
 use crate::ui::cursor::{self, Cursor};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on, draw_top};
@@ -56,6 +60,8 @@ use crate::window::tray::{Tray, TrayCommand};
 use crate::window::handle::Handle;
 use crate::window::twin::Twin;
 use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
+use crate::window::keyhook::press_nothing;
+use crate::window::openkey::OpenKey;
 use crate::window::{foreground, overlay};
 
 const TIMER_COLLAPSE: usize = 1;
@@ -67,6 +73,10 @@ const TIMER_TICK: usize = 4;
 /// can finish writing (reading at once makes its write fail).
 const TIMER_CLIP: usize = 5;
 const CLIP_SETTLE_MS: u32 = 150;
+/// A popup being used stays this long after.
+const IN_USE_MS: u64 = 2500;
+/// Where a popup's buttons begin, under its two lines (DIP).
+const CHOICES_TOP: f32 = 56.0;
 /// Windows' volume popup can come a little after ours.
 const OSD_AWAY_MS: u64 = 2500;
 /// The idle island's clock moves on.
@@ -241,6 +251,13 @@ pub struct App {
     lock_keys: Option<LockKeys>,
     hotkeys: Hotkeys,
     refused: Refused,
+    open_key: Option<OpenKey>,
+    /// Opened with its key, or beside Start over a fullscreen app: it isn't hidden for that app until it has closed again.
+    called: bool,
+    /// Start was asked to go, and the island takes the keyboard until then.
+    after_start: Option<u64>,
+    /// The keyboard while it is open that way.
+    keyboard: Keyboard,
     preview: Option<Preview>,
     picker: Option<Picker>,
     /// The screenshot waiting for the island to close is of the whole screen.
@@ -270,9 +287,14 @@ pub struct App {
     mutex: HANDLE,
 }
 
+/// The counts on the tabs' icons.
+fn badges(panels: &[Box<dyn Panel>]) -> Vec<(PanelId, usize)> {
+    panels.iter().filter(|p| p.badge() > 0).map(|p| (p.id(), p.badge())).collect()
+}
+
 /// The row of tabs, with the update button when there is one; returns the panel's area.
-fn draw_row(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, hits: &mut Vec<HitRegion>) -> RectF {
-    draw_tabs(p, full, order, active, open, matches!(update::status(), Status::Ready(_)), hits)
+fn draw_row(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, badges: &[(PanelId, usize)], hits: &mut Vec<HitRegion>) -> RectF {
+    draw_tabs(p, full, order, active, open, matches!(update::status(), Status::Ready(_)), badges, hits)
 }
 
 /// Corner radius (px), whether the top is flush with the screen edge, and
@@ -414,7 +436,7 @@ fn draw_closed(
             }
         }
         // A popup on its way out has nothing left to show.
-        SizeClass::Level | SizeClass::Popup => {}
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices => {}
         SizeClass::Collapsed | SizeClass::Music => {
             let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
             let mut x = full.x + full.w - 14.0 - 16.0 * indicators.len() as f32;
@@ -523,6 +545,11 @@ fn path_of_popup(popup: Option<&PopupKind>) -> Option<&std::path::Path> {
         Some(PopupKind::Done { path, .. }) => Some(path),
         _ => None,
     }
+}
+
+/// Whether `popup` has buttons of its own.
+fn has_controls(popup: Option<&PopupKind>) -> bool {
+    matches!(popup, Some(PopupKind::Notification { toast, .. }) if toast.has_controls())
 }
 
 /// The app a click on `popup` opens: a notification's, when known.
@@ -636,6 +663,10 @@ impl App {
             lock_keys: None,
             hotkeys: Hotkeys::default(),
             refused: Refused::default(),
+            open_key: None,
+            called: false,
+            after_start: None,
+            keyboard: Keyboard::default(),
             preview: None,
             picker: None,
             shot_whole: false,
@@ -721,6 +752,7 @@ impl App {
         self.update_daily();
         update::sync(self.cfg.current.general.updates, &self.tx);
         self.update_hotkeys();
+        self.update_open_key();
         if !self.cfg.current.preview.enabled {
             self.preview = None;
         } else if self.preview.is_none() {
@@ -755,6 +787,76 @@ impl App {
                     let _ = KillTimer(Some(hwnd), TIMER_KEYS);
                 }
             }
+        }
+    }
+
+    /// The island's own key, unless it is paused: then Windows has it.
+    fn update_open_key(&mut self) {
+        let key = if self.paused { Default::default() } else { self.cfg.current.island.key };
+        let hwnd = self.hwnd();
+        if let Err(e) = OpenKey::sync(&mut self.open_key, hwnd, key) {
+            log::debug(&e);
+        }
+    }
+
+    /// The island's key: opens it on the screen in use, over a fullscreen app too, or closes it.
+    fn toggle_island(&mut self) {
+        if self.size == SizeClass::Expanded {
+            self.collapse();
+            return;
+        }
+        if self.paused || self.picker.is_some() {
+            return;
+        }
+        self.called = true;
+        if choose_monitor(&self.cfg.current).is_some_and(|m| m.id != self.monitor.id) {
+            self.refresh_monitor();
+        }
+        self.on_foreground();
+        self.pick_first_tab(Self::now_ms());
+        self.expand();
+        if self.size != SizeClass::Expanded {
+            self.called = false;
+            self.on_foreground();
+            return;
+        }
+        self.held_until = Some(u64::MAX);
+        // With the keyboard, Esc closes it, and a game that kept the pointer to itself lets it go. One that holds the screen would
+        // minimise.
+        if !monitors::game_holds_screen() {
+            let hwnd = self.hwnd();
+            self.keyboard.focus(hwnd);
+        }
+    }
+
+    /// Opened by the pointer beside Start, over a fullscreen app: Start lies over every other window and lets none have the keyboard, so
+    /// it goes first (Esc).
+    fn close_start(&mut self) {
+        if self.size == SizeClass::Expanded && self.called && shell_panel_in_front().is_some() {
+            self.after_start = Some(Self::now_ms() + AFTER_START_MS);
+            crate::controls::system::send_keys(&[VK_ESCAPE.0]);
+        }
+    }
+
+    /// Start goes, and the app under it comes to the front, once or twice: the island takes the keyboard each time, before a game keeps
+    /// the pointer to itself again.
+    fn follow_start(&mut self) {
+        let Some(until) = self.after_start else { return };
+        if Self::now_ms() >= until {
+            self.after_start = None;
+            return;
+        }
+        // The game may move the pointer off it.
+        self.held_until = Some(u64::MAX);
+        if shell_panel_in_front().is_some() || self.keyboard.has_keyboard() {
+            return;
+        }
+        // Windows lets the last program with input come to the front.
+        press_nothing();
+        let hwnd = self.hwnd();
+        self.keyboard.focus(hwnd);
+        if let Some(app) = foreground::fullscreen_window(self.monitor.rect) {
+            self.keyboard.give_back_to(app);
         }
     }
 
@@ -892,7 +994,9 @@ impl App {
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
-            if k.can_wait() {
+            // A notification that came while it is open shows once it has
+            // closed; while it is hidden, Windows' own rules hold.
+            if k.can_wait() || (self.size == SizeClass::Expanded && k.outlasts_opening()) {
                 self.waiting.push(k);
             }
             return;
@@ -905,12 +1009,50 @@ impl App {
         self.show_current_popup();
     }
 
+    /// Something for the Notifications tab, also while another one shows.
+    fn tell_notifications(&mut self, a: NotifAction) {
+        let hwnd = self.tx.hwnd();
+        let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+        if let Some(p) = self.panels.iter_mut().find(|p| p.id() == PanelId::Notifications) {
+            p.on_action(&Action::Notif(a), &mut ctx);
+        }
+    }
+
+    /// One of the buttons or lists of a notification's popup.
+    fn press_popup(&mut self, a: NotifAction) {
+        self.tell_notifications(a);
+        let now = Self::now_ms();
+        if !matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
+            self.popups.hold(now, IN_USE_MS);
+            return self.show_current_popup();
+        }
+        self.popups.done(now);
+        // The island doesn't open under the pointer that pressed it.
+        self.dwell.block_until_leave();
+        if self.popups.current(now).is_some() {
+            return self.show_current_popup();
+        }
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
+        }
+        overlay::set_click_through(self.hwnd(), true);
+        self.close_popup();
+    }
+
+    /// Whether the point is on the row of buttons of the showing popup, or
+    /// where one comes to it from: the island mustn't open then.
+    fn over_popup_buttons(&self, pt: POINT) -> bool {
+        let below = (CHOICES_TOP * self.monitor.scale).round() as i32;
+        self.size == SizeClass::Choices && self.target_rect.contains(pt.x, pt.y) && pt.y >= self.target_rect.top + below
+    }
+
     /// The island can be seen again, closed: what has waited for that.
     fn show_waiting(&mut self) {
         // An alarm stopped in the open island has nothing more to say.
         let ringing = self.panels.iter().any(|p| p.ringing());
         for k in std::mem::take(&mut self.waiting) {
-            if ringing || !matches!(k, PopupKind::Alarm { rings: true, .. }) {
+            // Not what was seen on its tab meanwhile.
+            if (ringing || !matches!(k, PopupKind::Alarm { rings: true, .. })) && self.panels.iter().all(|p| p.popup_wanted(&k)) {
                 self.push_popup(k);
             }
         }
@@ -923,7 +1065,7 @@ impl App {
         let current = self.popups.current(now);
         // A notification can be clicked to open its app; the rest let
         // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some();
+        let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some() || has_controls(current);
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -1293,21 +1435,22 @@ impl App {
             self.update_twins();
             return;
         }
+        let badges = badges(&self.panels);
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut lyrics = None;
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
-                    let area = draw_row(p, full, &order, order[active], open, &mut hits);
+                    let area = draw_row(p, full, &order, order[active], open, &badges, &mut hits);
                     panels[active].draw(p, area, &mut hits);
                     lyrics = panels[active].lyrics();
                     let grip = RectF { x: full.x + (full.w - GRIP.0) / 2.0, y: full.y + full.h - GRIP.1 - 5.0, w: GRIP.0, h: GRIP.1 };
                     p.round_rect(grip, GRIP.1 / 2.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x48));
                 }
-                SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
+                SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        popup::draw(p, full, k);
+                        popup::draw(p, full, k, &mut hits);
                     }
                 }
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
@@ -1430,9 +1573,10 @@ impl App {
         let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         let active = order[self.active];
         let theme = self.cfg.current.active_theme();
+        let badges = badges(&self.panels);
         // The places to click are those of the last `redraw`: where the tabs are going.
         let res = draw_top(self.visual.content_surface(), top, &self.dev.dwrite, &self.text, theme, s, |p| {
-            draw_row(p, full, &order, active, open, &mut Vec::new());
+            draw_row(p, full, &order, active, open, &badges, &mut Vec::new());
         });
         if let Err(e) = res {
             log::debug(&format!("tab frame failed: {e}"));
@@ -1553,6 +1697,8 @@ impl App {
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
             return;
         }
+        // Typing in it closes Start: it stays all the same.
+        self.called |= self.over_fullscreen();
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
@@ -1578,6 +1724,7 @@ impl App {
 
     fn collapse(&mut self) {
         self.collapse_pending = false;
+        self.after_start = None;
         self.held_until = None;
         if self.size != SizeClass::Expanded {
             return;
@@ -1594,6 +1741,7 @@ impl App {
         }
         let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
         self.with_active(|p, ctx| p.on_close(ctx));
+        self.keyboard.release();
         self.keep_tab();
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("collapse failed: {e}"));
@@ -1601,6 +1749,12 @@ impl App {
         let inside = self.cursor_inside();
         self.dwell.closed(inside);
         self.come_back_soon();
+        if self.called {
+            // Over a fullscreen app it goes again once it has shrunk.
+            unsafe {
+                SetTimer(Some(self.hwnd()), TIMER_GONE, self.visual.closed_ms(), None);
+            }
+        }
     }
 
     /// Runs `f` on the active panel with a context.
@@ -1760,6 +1914,10 @@ impl App {
     /// The mouse cursor for a client point (physical px).
     fn cursor_at(&mut self, x: i32, y: i32) -> Cursor {
         if self.size.is_popup() {
+            let ((ox, oy), s) = (self.island_origin(), self.monitor.scale);
+            if hit_test(&self.hits, (x - ox) as f32 / s, (y - oy) as f32 / s).is_some() {
+                return Cursor::Hand;
+            }
             let now = self.popups.current(Self::now_ms());
             return Cursor::over(app_of_popup(now).is_some() || path_of_popup(now).is_some());
         }
@@ -2040,6 +2198,7 @@ impl App {
         if paused {
             self.collapse();
         }
+        self.update_open_key();
         self.apply_visibility();
         self.refresh_rest();
     }
@@ -2148,13 +2307,25 @@ impl App {
     }
 
     fn compute_presence(&self) -> Presence {
-        self.presence_on(self.monitor.rect)
+        match self.presence_on(self.monitor.rect) {
+            Presence::Hidden if self.called => Presence::Slim,
+            p => p,
+        }
     }
 
     fn presence_on(&self, screen: RectI) -> Presence {
         let cfg = &self.cfg.current.island;
         let (fullscreen, maximized) = foreground::screen_state(&foreground::app_windows(screen), screen);
-        presence(fullscreen, maximized, cfg)
+        match presence(fullscreen, maximized, cfg) {
+            Presence::Hidden if shell_panel_in_front().is_some() => presence_beside_start(fullscreen, maximized, cfg),
+            p => p,
+        }
+    }
+
+    /// Whether a fullscreen app would hide it if Start weren't open.
+    fn over_fullscreen(&self) -> bool {
+        let screen = self.monitor.rect;
+        self.cfg.current.island.hide_in_fullscreen && foreground::screen_state(&foreground::app_windows(screen), screen).0
     }
 
     fn on_foreground(&mut self) {
@@ -2200,7 +2371,13 @@ impl App {
         let delay = self.cfg.current.island.hover_delay_ms;
         if self.size == SizeClass::Expanded {
             self.dwell.update(inside, now, delay);
-            if inside {
+            if self.after_start.is_some() {
+                self.follow_start();
+                return;
+            }
+            // Clicked elsewhere: done with it.
+            let left = self.keyboard.active() && !self.keyboard.has_keyboard();
+            if inside || left {
                 self.held_until = None;
             }
             if !inside && !self.collapse_pending && !held_open(self.held_until, now) && !self.panels[self.active].holds_open() {
@@ -2209,12 +2386,17 @@ impl App {
             return;
         }
         let hidden = self.presence == Presence::Hidden;
-        if !hidden && !self.away() && self.dwell.update(inside, now, delay) {
+        let using = !hidden && self.over_popup_buttons(pt);
+        if using {
+            self.popups.hold(now, IN_USE_MS);
+        }
+        if !hidden && !self.away() && self.dwell.update(inside && !using, now, delay) {
             self.pick_first_tab(now);
             self.expand();
+            self.close_start();
             return;
         }
-        if !hidden && !self.waiting.is_empty() {
+        if !hidden && !self.called && !self.waiting.is_empty() {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);
@@ -2423,6 +2605,10 @@ impl App {
                 if self.closing_to_nothing() {
                     self.finish_shrink();
                 }
+                if self.called && self.size != SizeClass::Expanded {
+                    self.called = false;
+                    self.on_foreground();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_GLASS => {
@@ -2452,6 +2638,7 @@ impl App {
                     SetTimer(Some(self.hwnd()), TIMER_SETTLE, SETTLE_MS, None);
                     SetTimer(Some(self.hwnd()), TIMER_RECHECK, RECHECK_MS, None);
                 }
+                self.follow_start();
                 self.on_foreground();
                 taskbar::on_foreground();
                 Some(LRESULT(0))
@@ -2557,6 +2744,8 @@ impl App {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
                     self.redraw();
+                } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
+                    self.collapse();
                 }
                 Some(LRESULT(0))
             }
@@ -2564,6 +2753,10 @@ impl App {
                 if let (Some(p), Some(s)) = (&mut self.preview, Signal::from_id(wparam.0)) {
                     p.on_signal(s, lparam, &self.dev, self.cfg.current.active_theme());
                 }
+                Some(LRESULT(0))
+            }
+            WM_APP_OPEN_KEY => {
+                self.toggle_island();
                 Some(LRESULT(0))
             }
             WM_APP_PICKER => {
@@ -2747,12 +2940,30 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
+                let (x, y) = self.dip_from_lparam(lparam);
+                if let Some(Action::Notif(a)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
+                    self.press_popup(a);
+                    return Some(LRESULT(0));
+                }
+                // A notification goes where its app said, not only to the app.
+                let notice = match self.popups.current(Self::now_ms()) {
+                    Some(PopupKind::Notification { id, toast, .. }) => Some((*id, toast.clone())),
+                    _ => None,
+                };
+                if let Some((id, _)) = &notice {
+                    self.tell_notifications(NotifAction::Seen(*id));
+                }
                 let now = self.popups.current(Self::now_ms());
                 let (app, path) = (app_of_popup(now).map(str::to_owned), path_of_popup(now).map(std::path::Path::to_path_buf));
                 if app.is_some() || path.is_some() {
                     // Checked and opened as a shell item, never as a command line.
-                    if let Some(id) = app {
-                        crate::taskbar::pins::launch_app(&id);
+                    if let Some(aumid) = app {
+                        match &notice {
+                            Some((id, toast)) => activate::perform(&aumid, &toast.click, controls::chosen(*id, toast)),
+                            None => {
+                                crate::taskbar::pins::launch_app(&aumid);
+                            }
+                        }
                     }
                     if let Some(path) = path {
                         crate::files::show(&path);
@@ -2927,6 +3138,8 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
+/// How long Start and the app under it may take to settle.
+const AFTER_START_MS: u64 = 800;
 
 /// How long it waits for a pointer that pulled its grip further than it goes.
 const PULL_HOLD_MS: u64 = 1_500;
@@ -3081,7 +3294,7 @@ mod tests {
         });
         shot::clear("popup-done", 380, 60, |p| {
             let done = PopupKind::Done { title: "Copied to Backup".into(), detail: "D:\\Backup".into(), path: "D:/".into() };
-            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done);
+            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done, &mut Vec::new());
         });
     }
 
@@ -3117,7 +3330,7 @@ mod tests {
     }
 
     fn notice(aumid: &str) -> PopupKind {
-        PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: "There".into(), aumid: aumid.into() }
+        PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: "There".into(), aumid: aumid.into(), id: 1, toast: Default::default() }
     }
 
     #[test]

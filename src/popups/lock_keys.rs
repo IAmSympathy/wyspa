@@ -8,6 +8,7 @@
 //! read: the popup shows the key's on/off state as Windows keeps it, like
 //! for the other three.
 
+use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::time::Duration;
 
@@ -39,6 +40,9 @@ const AGAIN_MS: [u64; 3] = [100, 200, 400];
 /// The key code of the extra shifts keyboards send around some keys.
 const FAKE_KEY: u16 = 0xFF;
 
+/// The window that listens now (0: none).
+static LISTENS: AtomicIsize = AtomicIsize::new(0);
+
 /// Listens to the keyboard while it exists.
 pub struct LockKeys {
     insert: InsertKey,
@@ -54,6 +58,7 @@ impl LockKeys {
 
     pub fn new(hwnd: HWND, tx: EventSender) -> Result<Self> {
         listen(RIDEV_INPUTSINK, hwnd)?;
+        LISTENS.store(hwnd.0 as isize, Ordering::Relaxed);
         Ok(Self { insert: InsertKey::default(), ask: start_looking(tx) })
     }
 
@@ -80,7 +85,19 @@ impl LockKeys {
 
 impl Drop for LockKeys {
     fn drop(&mut self) {
+        LISTENS.store(0, Ordering::Relaxed);
         let _ = listen(RIDEV_REMOVE, HWND::default());
+    }
+}
+
+/// The island got the keyboard, or lost it. Windows calls none of a program's
+/// keyboard hooks while it listens to raw input and has the keyboard itself,
+/// and then the island's own key couldn't close it. An open island shows no
+/// popup for these keys anyway, so it stops listening for that long.
+pub fn island_has_keyboard(has: bool) {
+    let h = LISTENS.load(Ordering::Relaxed);
+    if h != 0 {
+        let _ = if has { listen(RIDEV_REMOVE, HWND::default()) } else { listen(RIDEV_INPUTSINK, HWND(h as *mut _)) };
     }
 }
 

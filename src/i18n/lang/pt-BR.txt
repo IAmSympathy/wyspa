@@ -49,7 +49,10 @@ Brightness	Brilho
 Built-in screen	Tela integrada
 Commands run with your account's rights	Os comandos são executados com as permissões da sua conta
 Couldn't start {}: {}	Não foi possível iniciar {}: {}
+Ctrl+Shift+Space	Ctrl+Shift+Espaço
+From any app, games too	De qualquer aplicativo, inclusive jogos
 Ideas and testing: {}	Ideias e testes: {}
+Key to open the island	Tecla para abrir a ilha
 Screen {}	Tela {}
 Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Built on the code of {}	Baseado no código do {}
@@ -508,6 +511,7 @@ Thunderstorm	Tempestade
 Time's up	Tempo esgotado
 Timer	Temporizador
 Alarm	Alarme
+Win+Space	Win+Espaço
 World clock	Relógio mundial
 Stopwatch	Cronômetro
 Next alarm: {}	Próximo alarme: {}

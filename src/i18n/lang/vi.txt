@@ -48,7 +48,10 @@ Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
 Commands run with your account's rights	Lệnh chạy với quyền của tài khoản bạn
 Couldn't start {}: {}	Không thể khởi động {}: {}
+Ctrl+Shift+Space	Ctrl+Shift+Space
+From any app, games too	Từ mọi ứng dụng, cả trong trò chơi
 Ideas and testing: {}	Ý tưởng và kiểm thử: {}
+Key to open the island	Phím mở đảo
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
 Built on the code of {}	Xây dựng trên mã nguồn của {}
@@ -514,6 +517,7 @@ Thunderstorm	Dông
 Time's up	Hết giờ
 Timer	Hẹn giờ
 Alarm	Báo thức
+Win+Space	Win+Space
 World clock	Giờ thế giới
 Stopwatch	Bấm giờ
 Next alarm: {}	Báo thức tiếp theo: {}

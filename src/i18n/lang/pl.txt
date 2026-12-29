@@ -59,7 +59,10 @@ Camera	Aparat
 Can't be read	Nie można odczytać
 Cancel	Anuluj
 Caps Lock	Caps Lock
+Ctrl+Shift+Space	Ctrl+Shift+Spacja
+From any app, games too	Z każdej aplikacji, także w grach
 Ideas and testing: {}	Pomysły i testy: {}
+Key to open the island	Skrót otwierający wyspę
 Num Lock	Num Lock
 Scroll Lock	Scroll Lock
 Insert	Insert
@@ -566,6 +569,7 @@ Thunderstorm	Burza
 Time's up	Koniec czasu
 Timer	Minutnik
 Alarm	Budzik
+Win+Space	Win+Spacja
 World clock	Zegar światowy
 Stopwatch	Stoper
 Next alarm: {}	Następny budzik: {}

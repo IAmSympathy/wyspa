@@ -123,7 +123,7 @@ impl Drop for Stmt {
 }
 
 /// The notifications with this id, as their apps sent them.
-fn payloads(db: &Path, id: u32) -> Result<Vec<Vec<u8>>, String> {
+pub(super) fn payloads(db: &Path, id: u32) -> Result<Vec<Vec<u8>>, String> {
     let file = db.to_str().and_then(|p| CString::new(p).ok()).ok_or("the database's path isn't text")?;
     let mut handle = null_mut();
     let opened = unsafe { sqlite3_open_v2(file.as_ptr(), &mut handle, OPEN_READONLY, std::ptr::null()) };

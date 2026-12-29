@@ -49,7 +49,10 @@ Brightness	Luminosité
 Built-in screen	Écran intégré
 Commands run with your account's rights	Les commandes s'exécutent avec les droits de votre compte
 Couldn't start {}: {}	Impossible de démarrer {} : {}
+Ctrl+Shift+Space	Ctrl+Maj+Espace
+From any app, games too	Depuis toute application, jeux compris
 Ideas and testing: {}	Idées et tests : {}
+Key to open the island	Touche pour ouvrir l'îlot
 Screen {}	Écran {}
 Brightness can't be changed on this screen	Impossible de modifier la luminosité de cet écran
 Built on the code of {}	Basé sur le code de {}
@@ -508,6 +511,7 @@ Thunderstorm	Orage
 Time's up	Temps écoulé
 Timer	Minuteur
 Alarm	Alarme
+Win+Space	Win+Espace
 World clock	Fuseaux
 Stopwatch	Chronomètre
 Next alarm: {}	Prochaine alarme : {}

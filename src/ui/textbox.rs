@@ -158,6 +158,12 @@ impl TextBox {
         }
     }
 
+    /// Shows the start, wherever the caret is, until it moves.
+    pub fn to_start(&mut self) {
+        self.scroll = 0.0;
+        self.follow = false;
+    }
+
     /// Shows the end from the next drawing on.
     pub fn to_end(&mut self) {
         self.scroll = f32::MAX;
@@ -675,6 +681,19 @@ mod tests {
     fn long_texts_scroll_to_where_one_writes() {
         let b = with(&"line\n".repeat(40));
         assert!(b.scroll > 400.0);
+    }
+
+    #[test]
+    fn a_text_to_read_shows_its_start_until_one_writes() {
+        let mut b = TextBox::default();
+        b.set(&"line\n".repeat(40));
+        b.to_start();
+        drawn(&mut b);
+        drawn(&mut b);
+        assert_eq!(b.scroll, 0.0);
+        b.on_char('x', HWND::default());
+        drawn(&mut b);
+        assert!(b.text().ends_with("line\nx") && b.scroll > 400.0);
     }
 
     #[test]

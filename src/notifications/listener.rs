@@ -16,6 +16,9 @@ use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 
 use super::store::NotifItem;
+use super::toast::Toast;
+use super::{activate, pictures, silent, toast};
+use windows::core::GUID;
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 
@@ -133,8 +136,10 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
     let mut last = 0u64;
     let mut known = HashMap::new();
     let mut polls = 0;
+    let mut extras = Extras::default();
     let mut send = |l: &UserNotificationListener| match read_all(l, &known) {
-        Ok(items) => {
+        Ok(mut items) => {
+            extras.fill(&mut items);
             polls += 1;
             known = if events || polls % POLLS_KNOWN == 0 { HashMap::new() } else { items.iter().map(|i| ((i.id, i.at_ms), i.clone())).collect() };
             let h = digest(&items);
@@ -159,14 +164,64 @@ fn serve(l: &UserNotificationListener, tx: &EventSender, rx: &Receiver<Cmd>, eve
                     log::debug(&format!("dismiss failed: {e}"));
                 }
             }
-            Cmd::DismissAll => {
-                if let Err(e) = l.ClearNotifications() {
-                    log::debug(&format!("dismiss all failed: {e}"));
-                }
-            }
+            Cmd::DismissAll => clear_all(l),
             Cmd::Refresh | Cmd::Stop => {}
         }
         send(l);
+    }
+}
+
+/// Empties Windows' notification centre. Each one still there afterwards is
+/// taken away by itself: emptying it all at once doesn't always do that.
+fn clear_all(l: &UserNotificationListener) {
+    if let Err(e) = l.ClearNotifications() {
+        log::debug(&format!("dismiss all failed: {e}"));
+    }
+    let left = l.GetNotificationsAsync(NotificationKinds::Toast).and_then(|r| r.join());
+    for id in left.into_iter().flatten().filter_map(|n| n.Id().ok()) {
+        if let Err(e) = l.RemoveNotification(id) {
+            log::debug(&format!("dismiss failed: {e}"));
+        }
+    }
+}
+
+/// So new, a notification may not be in Windows' database yet.
+const STORED_LATE_MS: i64 = 5000;
+
+/// What the database says of each notification besides its texts.
+#[derive(Default)]
+struct Extras {
+    /// By id and time.
+    read: HashMap<(u32, i64), Toast>,
+    activators: HashMap<String, Option<GUID>>,
+}
+
+impl Extras {
+    fn fill(&mut self, items: &mut [NotifItem]) {
+        let Some(db) = silent::database() else { return };
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        for i in items.iter_mut() {
+            if let Some(t) = self.read.get(&(i.id, i.at_ms)) {
+                i.toast = t.clone();
+                continue;
+            }
+            let mut found = silent::payloads(&db, i.id);
+            for _ in 0..3 {
+                if !matches!(&found, Ok(f) if f.is_empty()) || now - i.at_ms > STORED_LATE_MS {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(150));
+                found = silent::payloads(&db, i.id);
+            }
+            let Some(xml) = found.ok().and_then(|f| f.into_iter().next()) else { continue };
+            let aumid = &i.aumid;
+            let activator = *self.activators.entry(aumid.clone()).or_insert_with(|| activate::activator(aumid));
+            let mut t = toast::parse(&String::from_utf8_lossy(&xml), activator.is_some());
+            t.picture = t.picture.and_then(|p| pictures::resolve(&p.src, aumid).map(|src| toast::Picture { src, ..p }));
+            self.read.insert((i.id, i.at_ms), t.clone());
+            i.toast = t;
+        }
+        self.read.retain(|k, _| items.iter().any(|i| (i.id, i.at_ms) == *k));
     }
 }
 
@@ -214,13 +269,13 @@ fn to_item(n: &UserNotification) -> windows::core::Result<NotifItem> {
         .unwrap_or_default();
     let (title, body) = split_text(&lines);
     let at_ms = winrt_time_to_unix_ms(n.CreationTime()?.universal_time);
-    Ok(NotifItem { id: n.Id()?, aumid, app, title, body, at_ms })
+    Ok(NotifItem { id: n.Id()?, aumid, app, title, body, at_ms, toast: Toast::default() })
 }
 
 fn digest(items: &[NotifItem]) -> u64 {
     let mut h = DefaultHasher::new();
     for i in items {
-        (i.id, &i.title, &i.body).hash(&mut h);
+        (i.id, &i.title, &i.body, &i.toast).hash(&mut h);
     }
     h.finish().max(1)
 }

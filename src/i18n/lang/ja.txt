@@ -49,7 +49,10 @@ Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
 Commands run with your account's rights	コマンドはあなたのアカウントの権限で実行されます
 Couldn't start {}: {}	{} を起動できませんでした: {}
+Ctrl+Shift+Space	Ctrl+Shift+Space
+From any app, games too	ゲーム中も含め、どのアプリからでも
 Ideas and testing: {}	アイデアとテスト: {}
+Key to open the island	アイランドを開くキー
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Built on the code of {}	{} のコードを基に作成
@@ -508,6 +511,7 @@ Thunderstorm	雷雨
 Time's up	時間です
 Timer	タイマー
 Alarm	アラーム
+Win+Space	Win+Space
 World clock	世界時計
 Stopwatch	ストップウォッチ
 Next alarm: {}	次のアラーム: {}

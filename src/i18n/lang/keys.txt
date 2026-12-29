@@ -121,6 +121,7 @@ Couldn't start {}: {}
 Counts an app's new notifications on its icon
 Ctrl+Print Screen
 Ctrl+Shift+S
+Ctrl+Shift+Space
 Ctrl+Space
 DISK
 Daily
@@ -179,6 +180,7 @@ Force end
 Forest
 Found 1 event in {} ✓
 Found {} events in {} ✓
+From any app, games too
 From the section you switch "Daily" on for in the Wallpapers tab
 Full over maximised windows
 Full width
@@ -241,6 +243,7 @@ Keep pill
 Keep room for the island
 Keep what you copy
 Kept in the Tools tab
+Key to open the island
 Keyboard language
 Language
 Language and region
@@ -658,6 +661,7 @@ Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
 Wider while music plays, with the title and artist beside the cover
 Widgets
+Win+Space
 Windows
 Windows Security
 Windows Update

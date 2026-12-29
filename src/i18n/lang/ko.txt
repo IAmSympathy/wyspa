@@ -49,7 +49,10 @@ Brightness	밝기
 Built-in screen	내장 화면
 Commands run with your account's rights	명령은 내 계정 권한으로 실행됩니다
 Couldn't start {}: {}	{}을(를) 시작할 수 없음: {}
+Ctrl+Shift+Space	Ctrl+Shift+Space
+From any app, games too	게임을 포함한 모든 앱에서
 Ideas and testing: {}	아이디어 및 테스트: {}
+Key to open the island	아일랜드를 여는 키
 Screen {}	화면 {}
 Brightness can't be changed on this screen	이 화면에서는 밝기를 변경할 수 없습니다
 Built on the code of {}	{} 코드를 기반으로 제작
@@ -508,6 +511,7 @@ Thunderstorm	뇌우
 Time's up	시간 종료
 Timer	타이머
 Alarm	알람
+Win+Space	Win+Space
 World clock	세계 시계
 Stopwatch	스톱워치
 Next alarm: {}	다음 알람: {}
