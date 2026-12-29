@@ -200,7 +200,7 @@ Hold it down and drag	누른 채로 끌어 놓으세요
 How fast the dock moves	독이 움직이는 속도
 How large the app icons are	앱 아이콘 크기
 How long the pointer rests before it opens	열리기 전 포인터를 올려 둘 시간
-How quickly the island opens and closes	아일랜드가 열리고 닫히는 속도
+When the island opens, hides or makes room	아일랜드가 열리고, 숨고, 자리를 비우는 때
 How thick the dock is	독 두께
 How thick the line is over maximised windows	최대화된 창 위에 표시되는 선의 두께
 Icon size	아이콘 크기
@@ -243,7 +243,7 @@ Look for updates	업데이트 찾기
 Looking outside…	바깥 날씨 확인 중…
 Looking…	찾는 중…
 Looking… Windows may ask for your location first	찾는 중… Windows에서 먼저 위치를 물을 수 있습니다
-Lyrics and colours while something plays	재생 중 가사와 색상
+What the island shows while music plays	음악이 재생될 때 아일랜드에 표시할 내용
 Magnifier	돋보기
 Main screen	기본 화면
 Make it…	변환 형식…
@@ -381,6 +381,8 @@ Ripple's own dock	Ripple 전용 독
 How long they stay	표시 시간
 Over games and fullscreen apps	게임 및 전체 화면 앱 위에 표시
 Only notifications and reminders	알림과 미리 알림만
+Pop up when one arrives	도착하면 팝업으로 표시
+Errors	오류
 Volume, lock keys and the like	볼륨, 잠금 키 등
 Notifications with buttons	버튼이 있는 알림
 Bluetooth devices and tools	Bluetooth 장치 및 도구
@@ -596,7 +598,7 @@ Whatever you start shows up here	재생하는 음악이 여기에 표시됩니�
 When nothing is playing	재생 중이 아닐 때
 Where things are kept, and the version	저장 위치 및 버전
 Which monitor shows the island	아일랜드를 표시할 모니터
-Which tabs the open island has, and their keys	열린 아일랜드의 탭과 단축키
+Which tabs the open island has, and their options	열린 아일랜드의 탭과 옵션
 While something plays	재생 중일 때
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi가 꺼져 있음

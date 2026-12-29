@@ -209,7 +209,7 @@ Hold it down and drag	Basılı tutup sürükleyin
 How fast the dock moves	Dock'un ne kadar hızlı hareket ettiği
 How large the app icons are	Uygulama simgelerinin boyutu
 How long the pointer rests before it opens	Açılmadan önce işaretçinin ne kadar bekleyeceği
-How quickly the island opens and closes	Adanın ne kadar hızlı açılıp kapandığı
+When the island opens, hides or makes room	Adanın ne zaman açıldığı, gizlendiği veya yer açtığı
 How thick the dock is	Dock'un kalınlığı
 How thick the line is over maximised windows	Ekranı kaplayan pencerelerin üstündeki çizginin kalınlığı
 Icon size	Simge boyutu
@@ -256,7 +256,7 @@ Look for updates	Güncellemeleri ara
 Looking outside…	Hava durumu alınıyor…
 Looking…	Aranıyor…
 Looking… Windows may ask for your location first	Aranıyor… Windows önce konumunuzu sorabilir
-Lyrics and colours while something plays	Bir şey çalarken şarkı sözleri ve renkler
+What the island shows while music plays	Müzik çalarken adanın gösterdikleri
 Magnifier	Büyüteç
 Main screen	Ana ekran
 Make it…	Dönüştür…
@@ -400,6 +400,8 @@ Ripple's own dock	Ripple'ın kendi dock'u
 How long they stay	Ne kadar kalacakları
 Over games and fullscreen apps	Oyunların ve tam ekranın üzerinde
 Only notifications and reminders	Yalnızca bildirimler ve anımsatıcılar
+Pop up when one arrives	Geldiğinde göster
+Errors	Hatalar
 Volume, lock keys and the like	Ses, kilit tuşları ve benzerleri
 Notifications with buttons	Düğmeli bildirimler
 Bluetooth devices and tools	Bluetooth aygıtları ve araçlar
@@ -628,7 +630,7 @@ Whatever you start shows up here	Başlattığınız her şey burada görünür
 When nothing is playing	Hiçbir şey çalmıyorken
 Where things are kept, and the version	Verilerin saklandığı yer ve sürüm
 Which monitor shows the island	Adanın gösterileceği monitör
-Which tabs the open island has, and their keys	Açık adadaki sekmeler ve tuşları
+Which tabs the open island has, and their options	Açık adadaki sekmeler ve seçenekleri
 While something plays	Bir şey çalarken
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi kapalı

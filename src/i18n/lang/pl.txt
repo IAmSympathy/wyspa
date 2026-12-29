@@ -215,7 +215,7 @@ Hold it down and drag	Przytrzymaj i przeciągnij
 How fast the dock moves	Jak szybko porusza się dok
 How large the app icons are	Jak duże są ikony aplikacji
 How long the pointer rests before it opens	Ile kursor musi spoczywać, zanim się otworzy
-How quickly the island opens and closes	Jak szybko wyspa się otwiera i zamyka
+When the island opens, hides or makes room	Kiedy wyspa się otwiera, ukrywa lub robi miejsce
 How thick the dock is	Jak gruby jest dok
 How thick the line is over maximised windows	Jak gruba jest kreska nad zmaksymalizowanymi oknami
 Icon size	Rozmiar ikon
@@ -266,7 +266,7 @@ Looking for apps on this PC…	Szukam aplikacji na tym komputerze…
 Looking outside…	Sprawdzam pogodę…
 Looking…	Szukam…
 Looking… Windows may ask for your location first	Szukam… Windows może najpierw zapytać o lokalizację
-Lyrics and colours while something plays	Tekst i kolory, gdy coś gra
+What the island shows while music plays	Co wyspa pokazuje, gdy gra muzyka
 Magnifier	Lupa
 Main screen	Główny ekran
 Make it…	Zamień na…
@@ -420,6 +420,8 @@ Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
 How long they stay	Jak długo są widoczne
 Over games and fullscreen apps	Nad grami i pełnym ekranem
 Only notifications and reminders	Tylko powiadomienia i przypomnienia
+Pop up when one arrives	Pokazuj po nadejściu
+Errors	Błędy
 Volume, lock keys and the like	Głośność, klawisze blokad i podobne
 Notifications with buttons	Powiadomienia z przyciskami
 Bluetooth devices and tools	Urządzenia Bluetooth i narzędzia
@@ -662,7 +664,7 @@ When several apps have music, the island shows this one	Gdy gra kilka aplikacji,
 Where things are kept, and the version	Gdzie trzymane są dane i która to wersja
 Which assistants the AI tab shows	Których asystentów pokazuje zakładka AI
 Which monitor shows the island	Na którym monitorze jest wyspa
-Which tabs the open island has, and their keys	Jakie zakładki ma otwarta wyspa i ich skróty
+Which tabs the open island has, and their options	Jakie zakładki ma otwarta wyspa i ich opcje
 While something plays	Gdy coś gra
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi jest wyłączone

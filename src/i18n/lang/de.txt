@@ -200,7 +200,7 @@ Hold it down and drag	Gedrückt halten und ziehen
 How fast the dock moves	Wie schnell sich das Dock bewegt
 How large the app icons are	Größe der App-Symbole
 How long the pointer rests before it opens	Verweildauer des Zeigers vor dem Öffnen
-How quickly the island opens and closes	Wie schnell die Insel öffnet und schließt
+When the island opens, hides or makes room	Wann die Insel öffnet, sich ausblendet oder Platz macht
 How thick the dock is	Dicke des Docks
 How thick the line is over maximised windows	Dicke der Linie über maximierten Fenstern
 Icon size	Symbolgröße
@@ -243,7 +243,7 @@ Look for updates	Nach Updates suchen
 Looking outside…	Blick nach draußen…
 Looking…	Suche läuft…
 Looking… Windows may ask for your location first	Suche läuft… Windows fragt evtl. zuerst nach Ihrem Standort
-Lyrics and colours while something plays	Songtexte und Farben während der Wiedergabe
+What the island shows while music plays	Was die Insel während der Musik zeigt
 Magnifier	Bildschirmlupe
 Main screen	Hauptbildschirm
 Make it…	Umwandeln in…
@@ -381,6 +381,8 @@ Ripple's own dock	Das eigene Dock von Ripple
 How long they stay	Anzeigedauer
 Over games and fullscreen apps	Über Spielen und Vollbild-Apps
 Only notifications and reminders	Nur Benachrichtigungen und Erinnerungen
+Pop up when one arrives	Beim Eintreffen einblenden
+Errors	Fehler
 Volume, lock keys and the like	Lautstärke, Feststelltasten und Ähnliches
 Notifications with buttons	Benachrichtigungen mit Schaltflächen
 Bluetooth devices and tools	Bluetooth-Geräte und Werkzeuge
@@ -596,7 +598,7 @@ Whatever you start shows up here	Alles, was Sie starten, erscheint hier
 When nothing is playing	Wenn nichts läuft
 Where things are kept, and the version	Speicherort und Version
 Which monitor shows the island	Welcher Bildschirm die Insel zeigt
-Which tabs the open island has, and their keys	Tabs der geöffneten Insel und ihre Tasten
+Which tabs the open island has, and their options	Tabs der geöffneten Insel und ihre Optionen
 While something plays	Während der Wiedergabe
 Wi-Fi	WLAN
 Wi-Fi is off	WLAN ist aus

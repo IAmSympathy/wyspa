@@ -201,7 +201,7 @@ Hold it down and drag	Giữ và kéo
 How fast the dock moves	Tốc độ di chuyển của dock
 How large the app icons are	Kích thước biểu tượng ứng dụng
 How long the pointer rests before it opens	Thời gian con trỏ dừng trước khi mở
-How quickly the island opens and closes	Tốc độ island mở và đóng
+When the island opens, hides or makes room	Khi nào island mở, ẩn hoặc nhường chỗ
 How thick the dock is	Độ dày của dock
 How thick the line is over maximised windows	Độ dày của đường kẻ trên các cửa sổ phóng to
 Icon size	Kích thước biểu tượng
@@ -245,7 +245,7 @@ Look for updates	Tìm bản cập nhật
 Looking outside…	Đang tải thông tin thời tiết…
 Looking…	Đang tìm…
 Looking… Windows may ask for your location first	Đang tìm… Windows có thể hỏi vị trí của bạn trước
-Lyrics and colours while something plays	Lời bài hát và màu sắc khi đang phát nhạc
+What the island shows while music plays	Những gì island hiển thị khi phát nhạc
 Magnifier	Kính lúp
 Main screen	Màn hình chính
 Make it…	Chuyển sang…
@@ -383,6 +383,8 @@ Ripple's own dock	Dock riêng của Ripple
 How long they stay	Thời gian hiển thị
 Over games and fullscreen apps	Trên trò chơi và ứng dụng toàn màn hình
 Only notifications and reminders	Chỉ thông báo và lời nhắc
+Pop up when one arrives	Hiện khi có thông báo mới
+Errors	Lỗi
 Volume, lock keys and the like	Âm lượng, phím khóa và tương tự
 Notifications with buttons	Thông báo có nút
 Bluetooth devices and tools	Thiết bị Bluetooth và công cụ
@@ -603,7 +605,7 @@ Whatever you start shows up here	Bất cứ thứ gì bạn khởi chạy sẽ h
 When nothing is playing	Khi không phát gì
 Where things are kept, and the version	Nơi lưu dữ liệu và phiên bản
 Which monitor shows the island	Màn hình nào hiển thị island
-Which tabs the open island has, and their keys	Các tab của island khi mở và phím tắt của chúng
+Which tabs the open island has, and their options	Các tab của island khi mở và tùy chọn của chúng
 While something plays	Khi đang phát nhạc
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi đang tắt

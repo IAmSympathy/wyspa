@@ -200,7 +200,7 @@ Hold it down and drag	Maintenez enfoncé et faites glisser
 How fast the dock moves	Vitesse de déplacement du dock
 How large the app icons are	Taille des icônes d'application
 How long the pointer rests before it opens	Durée de survol avant l'ouverture
-How quickly the island opens and closes	Vitesse d'ouverture et de fermeture de l'îlot
+When the island opens, hides or makes room	Quand l'îlot s'ouvre, se masque ou laisse la place
 How thick the dock is	Épaisseur du dock
 How thick the line is over maximised windows	Épaisseur de la ligne sur les fenêtres agrandies
 Icon size	Taille des icônes
@@ -243,7 +243,7 @@ Look for updates	Rechercher les mises à jour
 Looking outside…	Coup d'œil dehors…
 Looking…	Recherche…
 Looking… Windows may ask for your location first	Recherche… Windows peut d'abord demander votre position
-Lyrics and colours while something plays	Paroles et couleurs pendant la lecture
+What the island shows while music plays	Ce que l'îlot affiche pendant la musique
 Magnifier	Loupe
 Main screen	Écran principal
 Make it…	Convertir en…
@@ -381,6 +381,8 @@ Ripple's own dock	Le dock de Ripple
 How long they stay	Durée d'affichage
 Over games and fullscreen apps	Par-dessus les jeux et le plein écran
 Only notifications and reminders	Seulement les notifications et les rappels
+Pop up when one arrives	Afficher à l'arrivée
+Errors	Erreurs
 Volume, lock keys and the like	Volume, touches de verrouillage, etc.
 Notifications with buttons	Notifications avec boutons
 Bluetooth devices and tools	Appareils Bluetooth et outils
@@ -440,7 +442,7 @@ Show hidden icons	Afficher les icônes cachées
 Show it	Afficher
 Show notch	Afficher l'encoche
 Show notifications	Afficher les notifications
-Show tray icon	Afficher l'icône de notification
+Show tray icon	Afficher l'icône près de l'horloge
 Showers	Averses
 Shows when it's muted or in use; a click opens its settings	Visible si le micro est coupé ou utilisé. Cliquez pour ouvrir ses paramètres
 Shrink to a thin line so it never covers tabs	Se réduit à une fine ligne pour ne jamais masquer les onglets
@@ -596,7 +598,7 @@ Whatever you start shows up here	Tout ce que vous lancez apparaît ici
 When nothing is playing	Quand rien n'est en lecture
 Where things are kept, and the version	Emplacement des données et version
 Which monitor shows the island	Écran qui affiche l'îlot
-Which tabs the open island has, and their keys	Onglets de l'îlot ouvert et leurs raccourcis
+Which tabs the open island has, and their options	Onglets de l'îlot ouvert et leurs options
 While something plays	Pendant la lecture
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi désactivé
@@ -671,7 +673,7 @@ Open network	Réseau ouvert
 Clear sky	Ciel dégagé
 Thin line while music plays	Ligne fine pendant la musique
 The closed island stays a thin line; hover it to see the music	L'îlot fermé reste une ligne fine ; survolez-le pour voir la musique
-Song title on the closed island	Titre du morceau sur l'île fermée
+Song title on the closed island	Titre du morceau sur l'îlot fermé
 Wider while music plays, with the title and artist beside the cover	Plus large pendant la musique, avec le titre et l'artiste à côté de la pochette
 Windows go under the dock	Les fenêtres passent sous le dock
 With Auto-hide off: maximised windows fill the screen	Masquage auto désactivé : les fenêtres agrandies occupent tout l'écran
@@ -718,7 +720,7 @@ Apps not kept	Applications exclues
 Their copies stay out of the history	Le contenu copié depuis ces applications ne figure pas dans l’historique.
 None. Use the button on a clipboard item to skip its app.	Aucune. Pour exclure une application, utilisez le bouton de l’un de ses éléments dans le presse-papiers.
 Ready to paste; each one is saved in your Screenshots folder too	Prêtes à coller ; chacune est aussi enregistrée dans votre dossier Captures d'écran
-Without it, right-click the island for Settings and Quit	Sans elle, clic droit sur l'île pour Paramètres et Quitter
+Without it, right-click the island for Settings and Quit	Sans elle, clic droit sur l'îlot pour Paramètres et Quitter
 AI apps on this PC, a website, or any program	Apps d'IA sur ce PC, un site web ou n'importe quel programme
 Add a task, e.g. Pay rent friday	Ajouter une tâche, ex. Payer le loyer 18:00
 Add your own	Ajouter les vôtres

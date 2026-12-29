@@ -200,7 +200,7 @@ Hold it down and drag	Mantenha pressionado e arraste
 How fast the dock moves	A rapidez com que o dock se move
 How large the app icons are	O tamanho dos ícones dos aplicativos
 How long the pointer rests before it opens	Quanto tempo o ponteiro fica parado antes de abrir
-How quickly the island opens and closes	A rapidez com que a ilha abre e fecha
+When the island opens, hides or makes room	Quando a ilha abre, some ou abre espaço
 How thick the dock is	A espessura do dock
 How thick the line is over maximised windows	A espessura da linha sobre janelas maximizadas
 Icon size	Tamanho dos ícones
@@ -243,7 +243,7 @@ Look for updates	Procurar atualizações
 Looking outside…	Olhando lá fora…
 Looking…	Procurando…
 Looking… Windows may ask for your location first	Procurando… O Windows pode pedir sua localização antes
-Lyrics and colours while something plays	Letras e cores enquanto algo toca
+What the island shows while music plays	O que a ilha mostra enquanto a música toca
 Magnifier	Lupa
 Main screen	Tela principal
 Make it…	Converter em…
@@ -381,6 +381,8 @@ Ripple's own dock	O dock do próprio Ripple
 How long they stay	Quanto tempo ficam
 Over games and fullscreen apps	Sobre jogos e apps em tela cheia
 Only notifications and reminders	Só notificações e lembretes
+Pop up when one arrives	Mostrar ao chegar
+Errors	Erros
 Volume, lock keys and the like	Volume, teclas de bloqueio e similares
 Notifications with buttons	Notificações com botões
 Bluetooth devices and tools	Dispositivos Bluetooth e ferramentas
@@ -596,7 +598,7 @@ Whatever you start shows up here	O que você tocar aparece aqui
 When nothing is playing	Quando nada está tocando
 Where things are kept, and the version	Onde as coisas ficam guardadas e a versão
 Which monitor shows the island	Qual monitor mostra a ilha
-Which tabs the open island has, and their keys	Quais guias a ilha aberta tem e suas teclas
+Which tabs the open island has, and their options	Quais guias a ilha aberta tem e suas opções
 While something plays	Enquanto algo toca
 Wi-Fi	Wi-Fi
 Wi-Fi is off	O Wi-Fi está desativado

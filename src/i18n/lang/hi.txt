@@ -200,7 +200,7 @@ Hold it down and drag	दबाए रखें और खींचें
 How fast the dock moves	डॉक कितनी तेज़ी से चलता है
 How large the app icons are	ऐप आइकन कितने बड़े हों
 How long the pointer rests before it opens	खुलने से पहले पॉइंटर कितनी देर रुके
-How quickly the island opens and closes	आइलैंड कितनी जल्दी खुलता और बंद होता है
+When the island opens, hides or makes room	आइलैंड कब खुले, छिपे या जगह दे
 How thick the dock is	डॉक कितना मोटा हो
 How thick the line is over maximised windows	अधिकतम विंडो पर लाइन कितनी मोटी हो
 Icon size	आइकन का आकार
@@ -243,7 +243,7 @@ Look for updates	अपडेट देखें
 Looking outside…	बाहर का मौसम देखा जा रहा है…
 Looking…	खोजा जा रहा है…
 Looking… Windows may ask for your location first	खोजा जा रहा है… Windows पहले आपका स्थान पूछ सकता है
-Lyrics and colours while something plays	कुछ चलने पर बोल और रंग
+What the island shows while music plays	संगीत चलने पर आइलैंड क्या दिखाए
 Magnifier	आवर्धक
 Main screen	मुख्य स्क्रीन
 Make it…	इसे बनाएँ…
@@ -381,6 +381,8 @@ Ripple's own dock	Ripple का अपना डॉक
 How long they stay	कितनी देर दिखें
 Over games and fullscreen apps	गेम और फ़ुलस्क्रीन ऐप के ऊपर
 Only notifications and reminders	केवल सूचनाएँ और रिमाइंडर
+Pop up when one arrives	आने पर पॉपअप दिखाएँ
+Errors	त्रुटियाँ
 Volume, lock keys and the like	वॉल्यूम, लॉक कुंजियाँ आदि
 Notifications with buttons	बटन वाली सूचनाएँ
 Bluetooth devices and tools	Bluetooth डिवाइस और टूल
@@ -596,7 +598,7 @@ Whatever you start shows up here	आप जो भी चलाएँगे, व
 When nothing is playing	जब कुछ नहीं चल रहा हो
 Where things are kept, and the version	चीज़ें कहाँ रखी हैं, और संस्करण
 Which monitor shows the island	आइलैंड किस मॉनिटर पर दिखे
-Which tabs the open island has, and their keys	खुले आइलैंड में कौन-से टैब हों, और उनकी कुंजियाँ
+Which tabs the open island has, and their options	खुले आइलैंड में कौन-से टैब हों, और उनके विकल्प
 While something plays	कुछ चलने के दौरान
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi बंद है

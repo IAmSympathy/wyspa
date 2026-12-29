@@ -46,7 +46,7 @@ add-on list and its folders keep that name.
 - **Health reminders** (Settings, Health; off at first): to drink, to rest your eyes, to take a break and to go to bed. They drop down for a
   moment and go by themselves. The first three count only the time you are at the PC, and nothing of it is kept.
 - **Yours to arrange**: drag the tabs into your order, choose how fast the island opens and closes, or hide it until the pointer rests at the
-  top edge (Settings, Tabs, Behaviour and General).
+  top edge (Settings, Tabs and Behaviour).
 - **Asks before it deletes**: the first click asks in red, only the second one does it.
 - **Shelf, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
 - Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.

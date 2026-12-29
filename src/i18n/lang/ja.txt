@@ -200,7 +200,7 @@ Hold it down and drag	押したままドラッグ
 How fast the dock moves	ドックが動く速さ
 How large the app icons are	アプリ アイコンの大きさ
 How long the pointer rests before it opens	開くまでポインターを置いておく時間
-How quickly the island opens and closes	アイランドが開閉する速さ
+When the island opens, hides or makes room	アイランドが開く、隠れる、場所を空けるタイミング
 How thick the dock is	ドックの太さ
 How thick the line is over maximised windows	最大化ウィンドウ上での線の太さ
 Icon size	アイコンのサイズ
@@ -243,7 +243,7 @@ Look for updates	更新を自動確認
 Looking outside…	天気を取得中…
 Looking…	検索中…
 Looking… Windows may ask for your location first	検索中… 先に Windows から位置情報を求められる場合があります
-Lyrics and colours while something plays	再生中の歌詞と色
+What the island shows while music plays	音楽の再生中にアイランドに表示するもの
 Magnifier	拡大鏡
 Main screen	メイン画面
 Make it…	変換先…
@@ -381,6 +381,8 @@ Ripple's own dock	Ripple 独自のドック
 How long they stay	表示時間
 Over games and fullscreen apps	ゲームや全画面アプリの上にも表示
 Only notifications and reminders	通知とリマインダーのみ
+Pop up when one arrives	届いたらポップアップ
+Errors	エラー
 Volume, lock keys and the like	音量、ロックキーなど
 Notifications with buttons	ボタン付きの通知
 Bluetooth devices and tools	Bluetooth デバイスとツール
@@ -596,7 +598,7 @@ Whatever you start shows up here	起動したものがここに表示されま�
 When nothing is playing	何も再生していないとき
 Where things are kept, and the version	データの保存場所とバージョン
 Which monitor shows the island	アイランドを表示するモニター
-Which tabs the open island has, and their keys	開いたアイランドのタブとそのキー
+Which tabs the open island has, and their options	開いたアイランドのタブとその設定
 While something plays	再生中
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi はオフです

@@ -200,7 +200,7 @@ Hold it down and drag	Зажмите и перетащите
 How fast the dock moves	Как быстро движется док
 How large the app icons are	Размер значков приложений
 How long the pointer rests before it opens	Сколько держать указатель до открытия
-How quickly the island opens and closes	Как быстро остров открывается и закрывается
+When the island opens, hides or makes room	Когда остров открывается, скрывается или уступает место
 How thick the dock is	Толщина дока
 How thick the line is over maximised windows	Толщина линии над развернутыми окнами
 Icon size	Размер значков
@@ -243,7 +243,7 @@ Look for updates	Искать обновления
 Looking outside…	Смотрим в окно…
 Looking…	Поиск…
 Looking… Windows may ask for your location first	Поиск… Windows может сначала запросить ваше расположение
-Lyrics and colours while something plays	Текст песни и цвета во время воспроизведения
+What the island shows while music plays	Что показывает остров, пока играет музыка
 Magnifier	Экранная лупа
 Main screen	Основной экран
 Make it…	Преобразовать в…
@@ -381,6 +381,8 @@ Ripple's own dock	Собственный док Ripple
 How long they stay	Сколько они видны
 Over games and fullscreen apps	Поверх игр и полноэкранных приложений
 Only notifications and reminders	Только уведомления и напоминания
+Pop up when one arrives	Показывать при поступлении
+Errors	Ошибки
 Volume, lock keys and the like	Громкость, клавиши блокировки и подобное
 Notifications with buttons	Уведомления с кнопками
 Bluetooth devices and tools	Устройства Bluetooth и инструменты
@@ -596,7 +598,7 @@ Whatever you start shows up here	Здесь появится все, что вы
 When nothing is playing	Когда ничего не играет
 Where things are kept, and the version	Где хранятся данные, и версия
 Which monitor shows the island	На каком мониторе показывать остров
-Which tabs the open island has, and their keys	Какие вкладки есть у открытого острова и их клавиши
+Which tabs the open island has, and their options	Какие вкладки есть у открытого острова и их параметры
 While something plays	Во время воспроизведения
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi выключен

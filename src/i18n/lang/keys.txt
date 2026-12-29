@@ -158,6 +158,7 @@ End
 End task
 Energy saver
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
+Errors
 Events from the calendars you use
 Every day
 Every screen
@@ -222,7 +223,6 @@ How large the app icons are
 How long each reminder stays
 How long the pointer rests before it opens
 How long they stay
-How quickly the island opens and closes
 How thick the dock is
 How thick the line is over maximised windows
 Icon size
@@ -279,7 +279,6 @@ Looking for it…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
-Lyrics and colours while something plays
 Magnifier
 Main screen
 Make it…
@@ -439,6 +438,7 @@ Pinned items are always kept
 Play a sound
 Player to follow
 Pop up when Windows' banners are off
+Pop up when one arrives
 Popups
 Power and battery
 Preset
@@ -673,14 +673,16 @@ Weekends
 What drops down from the island
 What the closed island shows
 What the commands in the Terminal tab run in
+What the island shows while music plays
 What you copy, kept for later
 Whatever you start shows up here
 When nothing is playing
 When several apps have music, the island shows this one
+When the island opens, hides or makes room
 Where things are kept, and the version
 Which assistants the AI tab shows
 Which monitor shows the island
-Which tabs the open island has, and their keys
+Which tabs the open island has, and their options
 While something plays
 Wi-Fi
 Wi-Fi is off

@@ -200,7 +200,7 @@ Hold it down and drag	Mantén pulsado y arrastra
 How fast the dock moves	Lo rápido que se mueve el dock
 How large the app icons are	El tamaño de los iconos de las aplicaciones
 How long the pointer rests before it opens	Cuánto tiempo descansa el puntero antes de abrirse
-How quickly the island opens and closes	Lo rápido que se abre y se cierra la isla
+When the island opens, hides or makes room	Cuándo la isla se abre, se oculta o deja sitio
 How thick the dock is	El grosor del dock
 How thick the line is over maximised windows	El grosor de la línea sobre ventanas maximizadas
 Icon size	Tamaño de iconos
@@ -243,7 +243,7 @@ Look for updates	Comprobar actualizaciones
 Looking outside…	Mirando fuera…
 Looking…	Buscando…
 Looking… Windows may ask for your location first	Buscando… Windows puede pedirte tu ubicación antes
-Lyrics and colours while something plays	Letras y colores mientras suena algo
+What the island shows while music plays	Lo que muestra la isla mientras suena música
 Magnifier	Lupa
 Main screen	Pantalla principal
 Make it…	Convertir en…
@@ -381,6 +381,8 @@ Ripple's own dock	El propio dock de Ripple
 How long they stay	Cuánto permanecen
 Over games and fullscreen apps	Sobre juegos y pantalla completa
 Only notifications and reminders	Solo notificaciones y recordatorios
+Pop up when one arrives	Mostrar al llegar
+Errors	Errores
 Volume, lock keys and the like	Volumen, teclas de bloqueo y similares
 Notifications with buttons	Notificaciones con botones
 Bluetooth devices and tools	Dispositivos Bluetooth y herramientas
@@ -596,7 +598,7 @@ Whatever you start shows up here	Lo que pongas aparece aquí
 When nothing is playing	Cuando no suena nada
 Where things are kept, and the version	Dónde se guardan las cosas y la versión
 Which monitor shows the island	Qué monitor muestra la isla
-Which tabs the open island has, and their keys	Qué pestañas tiene la isla abierta y sus teclas
+Which tabs the open island has, and their options	Qué pestañas tiene la isla abierta y sus opciones
 While something plays	Mientras suena algo
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi está desactivado
