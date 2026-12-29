@@ -17,7 +17,7 @@ function Shot($name) {
   "PNG $name " + [Convert]::ToBase64String($m.ToArray())
 }
 $env:WYSPA_DATA = "$PWD\d"; mkdir $env:WYSPA_DATA | Out-Null
-"[health]`nwater = true`nwater_min = 1`neyes = true`neyes_min = 1`nsound = true`nshow_s = 20`n[island]`nhide_in_fullscreen = true`n" | Set-Content "$env:WYSPA_DATA\config.toml"
+"[health]`nwater = true`nwater_min = 1`neyes = true`neyes_min = 1`nsound = true`n[island]`nhide_in_fullscreen = true`n" | Set-Content "$env:WYSPA_DATA\config.toml"
 if ($mode -eq "over") { Add-Content "$env:WYSPA_DATA\config.toml" "[popups]`nover_fullscreen = true" }
 if ($mode -ne "desktop") {
   $f = New-Object Windows.Forms.Form
