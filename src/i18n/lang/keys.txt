@@ -52,6 +52,7 @@ Black
 Bluetooth
 Bluetooth and devices
 Bluetooth devices
+Bluetooth devices and tools
 Bluetooth is off
 Bottom
 Brightness
@@ -218,8 +219,9 @@ Hold it down and drag
 Hours
 How fast the dock moves
 How large the app icons are
+How long each reminder stays
 How long the pointer rests before it opens
-How long volume, caps lock… popups stay
+How long they stay
 How quickly the island opens and closes
 How thick the dock is
 How thick the line is over maximised windows
@@ -294,6 +296,7 @@ Minimal
 Minutes
 Mirror Windows notifications in the island
 Missed alarm
+Missed alarms too
 Mobile hotspot
 Mobile hotspot isn't available on this connection
 Mono
@@ -378,6 +381,7 @@ Notification access is off
 Notifications
 Notifications couldn't be set up: {}
 Notifications need your permission
+Notifications with buttons
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
 Num Lock
@@ -433,7 +437,6 @@ Pinned items are always kept
 Play a sound
 Player to follow
 Pop up when Windows' banners are off
-Popup time
 Popups
 Power and battery
 Preset
@@ -456,6 +459,7 @@ Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
 Reminder
+Reminders and events
 Remote Desktop
 Remove?
 Reset
@@ -607,6 +611,7 @@ Thunderstorm
 Time between two
 Time for bed
 Time for some water
+Time on the screen
 Time to go to bed
 Time without a break
 Time's up
@@ -655,6 +660,7 @@ Volume mixer
 Volume per app
 Volume with the wheel
 Volume, Wi-Fi and more in one click
+Volume, lock keys and the like
 Wait for this one first
 Wallpaper
 Wallpapers

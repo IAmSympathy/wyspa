@@ -77,7 +77,7 @@ titles and addresses): only on your PC, never what is in the pages, and nothing 
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders, its choice of a task manager and the journals of running copies, and Windows' list
 of the files opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
 
-With the notification sound on, it also looks up in Windows' own notification database, without changing it, whether a message is a silent one.
+For a notification's picture and buttons, and with the notification sound on whether a message is a silent one, it looks them up in Windows' own notification database, without changing it.
 The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd with the rights of your account.
 
 ## New in 0.3.0
@@ -97,6 +97,8 @@ restarts Explorer instead of closing it.
 0.3.7 is IAmSympathy's too: a key opens the island from any app, games too, and a long note opens at its top.
 
 0.3.8 makes that key Ctrl+Shift+Space, so that Win+Space keeps switching the keyboard layout; Win+Space is a choice in Settings.
+
+0.3.9 is IAmSympathy's: notifications show an unread count, their pictures, buttons and lists, and a click goes where the app said. Only pictures kept on this PC are shown: nothing is fetched from the internet or another computer.
 
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.

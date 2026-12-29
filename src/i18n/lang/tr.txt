@@ -209,7 +209,6 @@ Hold it down and drag	Basılı tutup sürükleyin
 How fast the dock moves	Dock'un ne kadar hızlı hareket ettiği
 How large the app icons are	Uygulama simgelerinin boyutu
 How long the pointer rests before it opens	Açılmadan önce işaretçinin ne kadar bekleyeceği
-How long volume, caps lock… popups stay	Ses düzeyi, Caps Lock… açılır pencerelerinin ekranda kalma süresi
 How quickly the island opens and closes	Adanın ne kadar hızlı açılıp kapandığı
 How thick the dock is	Dock'un kalınlığı
 How thick the line is over maximised windows	Ekranı kaplayan pencerelerin üstündeki çizginin kalınlığı
@@ -398,7 +397,12 @@ What the commands in the Terminal tab run in	Terminal sekmesindeki komutların �
 Ripple Island Settings	Ripple Island Ayarları
 Ripple's controls on the island, or Windows' quick settings	Adadaki Ripple denetimleri veya Windows hızlı ayarları
 Ripple's own dock	Ripple'ın kendi dock'u
-Popup time	Açılır pencere süresi
+How long they stay	Ne kadar kalacakları
+Volume, lock keys and the like	Ses, kilit tuşları ve benzerleri
+Notifications with buttons	Düğmeli bildirimler
+Bluetooth devices and tools	Bluetooth aygıtları ve araçlar
+Reminders and events	Anımsatıcılar ve etkinlikler
+Missed alarms too	Kaçırılan alarmlar da
 Popups	Açılır pencereler
 Power and battery	Güç ve pil
 Preset	Hazır ayar
@@ -765,3 +769,5 @@ Bedtime	Yatma vakti
 Once every evening	Her akşam bir kez
 Time to go to bed	Yatma saati
 Windows' own notification sound	Windows'un bildirim sesi
+Time on the screen	Ekranda kalma süresi
+How long each reminder stays	Her hatırlatmanın ne kadar kalacağı

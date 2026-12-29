@@ -200,7 +200,6 @@ Hold it down and drag	Зажмите и перетащите
 How fast the dock moves	Как быстро движется док
 How large the app icons are	Размер значков приложений
 How long the pointer rests before it opens	Сколько держать указатель до открытия
-How long volume, caps lock… popups stay	Сколько видны окна громкости, Caps Lock…
 How quickly the island opens and closes	Как быстро остров открывается и закрывается
 How thick the dock is	Толщина дока
 How thick the line is over maximised windows	Толщина линии над развернутыми окнами
@@ -379,7 +378,12 @@ What the commands in the Terminal tab run in	В чём выполняются к
 Ripple Island Settings	Параметры Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Элементы управления Ripple на острове или быстрые параметры Windows
 Ripple's own dock	Собственный док Ripple
-Popup time	Время показа окон
+How long they stay	Сколько они видны
+Volume, lock keys and the like	Громкость, клавиши блокировки и подобное
+Notifications with buttons	Уведомления с кнопками
+Bluetooth devices and tools	Устройства Bluetooth и инструменты
+Reminders and events	Напоминания и события
+Missed alarms too	И пропущенные будильники
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
 Preset	Готовый набор
@@ -765,3 +769,5 @@ Bedtime	Отход ко сну
 Once every evening	Один раз каждый вечер
 Time to go to bed	Когда ложиться спать
 Windows' own notification sound	Звук уведомлений Windows
+Time on the screen	Время показа
+How long each reminder stays	Сколько видно каждое напоминание

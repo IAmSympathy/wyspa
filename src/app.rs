@@ -970,7 +970,11 @@ impl App {
             }
             return;
         }
-        let dur = self.cfg.current.popups.duration_ms as u64;
+        let cfg = &self.cfg.current;
+        let dur = match k {
+            PopupKind::Health(_) => u64::from(cfg.health.show_s.max(1)) * 1000,
+            _ => k.duration(&cfg.popups),
+        };
         if k.doubles_windows() {
             popup::osd::keep_away(dur.max(OSD_AWAY_MS));
         }

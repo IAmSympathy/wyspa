@@ -200,7 +200,6 @@ Hold it down and drag	Gedrückt halten und ziehen
 How fast the dock moves	Wie schnell sich das Dock bewegt
 How large the app icons are	Größe der App-Symbole
 How long the pointer rests before it opens	Verweildauer des Zeigers vor dem Öffnen
-How long volume, caps lock… popups stay	Anzeigedauer der Popups (Lautstärke, Feststelltaste…)
 How quickly the island opens and closes	Wie schnell die Insel öffnet und schließt
 How thick the dock is	Dicke des Docks
 How thick the line is over maximised windows	Dicke der Linie über maximierten Fenstern
@@ -379,7 +378,12 @@ What the commands in the Terminal tab run in	Worin die Befehle im Tab „Termina
 Ripple Island Settings	Ripple Island-Einstellungen
 Ripple's controls on the island, or Windows' quick settings	Ripple-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
 Ripple's own dock	Das eigene Dock von Ripple
-Popup time	Popup-Dauer
+How long they stay	Anzeigedauer
+Volume, lock keys and the like	Lautstärke, Feststelltasten und Ähnliches
+Notifications with buttons	Benachrichtigungen mit Schaltflächen
+Bluetooth devices and tools	Bluetooth-Geräte und Werkzeuge
+Reminders and events	Erinnerungen und Termine
+Missed alarms too	Auch verpasste Wecker
 Popups	Popups
 Power and battery	Netzbetrieb und Akku
 Preset	Voreinstellung
@@ -765,3 +769,5 @@ Bedtime	Schlafenszeit
 Once every evening	Einmal jeden Abend
 Time to go to bed	Uhrzeit zum Schlafengehen
 Windows' own notification sound	Der Benachrichtigungston von Windows
+Time on the screen	Anzeigedauer
+How long each reminder stays	Wie lange jede Erinnerung bleibt

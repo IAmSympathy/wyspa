@@ -1716,6 +1716,10 @@ mod tests {
             let mut v = view("Health", Pointer::default());
             (v.cfg.health.water, v.cfg.health.bedtime) = (true, true);
             drawn(&format!("settings-health-{name}"), &v);
+            let mut v = view("Popups", Pointer::default());
+            v.scroll = f32::MAX;
+            v.clamp_scroll();
+            drawn(&format!("settings-popups-{name}"), &v);
         }
         set(Lang::En);
     }

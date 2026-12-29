@@ -10,6 +10,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-
       - run: cargo build --release --locked
       - name: Package
         shell: pwsh
@@ -25,6 +32,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-
       - run: cargo test --locked --no-fail-fast
       - shell: pwsh
         run: |
@@ -39,6 +53,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-
       - run: cargo build --locked
       - shell: pwsh
         run: .github/live.ps1 ${{ matrix.mode }}

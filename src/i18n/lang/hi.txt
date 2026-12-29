@@ -200,7 +200,6 @@ Hold it down and drag	दबाए रखें और खींचें
 How fast the dock moves	डॉक कितनी तेज़ी से चलता है
 How large the app icons are	ऐप आइकन कितने बड़े हों
 How long the pointer rests before it opens	खुलने से पहले पॉइंटर कितनी देर रुके
-How long volume, caps lock… popups stay	वॉल्यूम, Caps Lock… पॉपअप कितनी देर दिखें
 How quickly the island opens and closes	आइलैंड कितनी जल्दी खुलता और बंद होता है
 How thick the dock is	डॉक कितना मोटा हो
 How thick the line is over maximised windows	अधिकतम विंडो पर लाइन कितनी मोटी हो
@@ -379,7 +378,12 @@ What the commands in the Terminal tab run in	टर्मिनल टैब क
 Ripple Island Settings	Ripple Island सेटिंग्स
 Ripple's controls on the island, or Windows' quick settings	आइलैंड पर Ripple के नियंत्रण या Windows की त्वरित सेटिंग्स
 Ripple's own dock	Ripple का अपना डॉक
-Popup time	पॉपअप समय
+How long they stay	कितनी देर दिखें
+Volume, lock keys and the like	वॉल्यूम, लॉक कुंजियाँ आदि
+Notifications with buttons	बटन वाली सूचनाएँ
+Bluetooth devices and tools	Bluetooth डिवाइस और टूल
+Reminders and events	रिमाइंडर और इवेंट
+Missed alarms too	छूटे हुए अलार्म भी
 Popups	पॉपअप
 Power and battery	पावर और बैटरी
 Preset	प्रीसेट
@@ -765,3 +769,5 @@ Bedtime	सोने का वक़्त
 Once every evening	हर शाम एक बार
 Time to go to bed	बिस्तर पर जाने का समय
 Windows' own notification sound	Windows की सूचना ध्वनि
+Time on the screen	स्क्रीन पर समय
+How long each reminder stays	हर रिमाइंडर कितनी देर दिखे

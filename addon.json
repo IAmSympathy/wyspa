@@ -7,18 +7,18 @@
   "author": "DrQwerciaks",
   "experimental": true,
   "source": "https://github.com/DrQwerciaks/wyspa",
-  "icon": "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/ripple-256.png",
+  "icon": "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/ripple-256.png",
   "files": {},
   "uninstall": "--uninstall",
   "summary": "An island at the top of the screen in rustyfiles' own look: music with lyrics, your drives and folders, running copies and downloads, alarms, shelf, clipboard and more",
   "description": "A small pill at the top edge of the screen that opens when you hover it. It takes rustyfiles' colours, accent, font, text size, language and HyperGlass, and follows them while it runs. Music has a large cover, volume and synced lyrics; while a music player or a music website plays, the closed island comes out a little with how far the song is, the cover and title, the lyrics flowing along as they are sung, and bars that move to that app's sound (nothing of it is kept), and it can take the cover's colour, which flows into the next song's; it can show on every screen; pushed up, the island stays away as a thin line until you pull it back; Files shows the drives, your pinned folders (they open in rustyfiles), the files opened last and how far a running copy or a HyperDownload download is; files dragged onto the island go to a folder or a drive, or stay on the shelf; the Clock tab has alarms (the island has to run for them to ring), the time and temperature in other cities, a stopwatch and a timer; then a shelf for files, clipboard history, calendar, notes, weather, screenshots and conversions, notifications by date or by app and quick controls. Its tabs can be dragged into your order, its animations can be calmer or quicker, it can stay hidden until the pointer rests at the top edge, and it asks before it deletes. More tabs can be turned on in its Settings, among them a terminal, which runs what you type in PowerShell or cmd with the rights of your account. It hides while a program is full screen. It goes online only for lyrics (title and artist, to LRCLIB), the weather in the Widgets and Clock tabs (the places you type, to Open-Meteo), calendars you add by link and, if you turn that tab on, wallpapers (Bing, Wallhaven, Lorem Picsum). Called Wyspa up to 0.1.0. Ideas and testing for most of 0.3.0: IAmSympathy. Built on PixelPerch by Rover1218 (MIT).",
   "usage": "Install it, then Open it. Hover the top edge of the screen. The gear at the right of its tabs opens its Settings, as does opening it again; starting with Windows is there too and off at first. Settings and data are in %APPDATA%\\Wyspa.",
   "screenshots": [
-    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/music.png",
-    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/files.png",
-    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/clock.png",
-    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/popup.png",
-    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/clipboard.png",
-    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.8/assets/shelf.png"
+    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/music.png",
+    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/files.png",
+    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/clock.png",
+    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/popup.png",
+    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/clipboard.png",
+    "https://raw.githubusercontent.com/DrQwerciaks/wyspa/v0.3.9/assets/shelf.png"
   ]
 }

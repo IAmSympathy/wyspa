@@ -200,7 +200,6 @@ Hold it down and drag	누른 채로 끌어 놓으세요
 How fast the dock moves	독이 움직이는 속도
 How large the app icons are	앱 아이콘 크기
 How long the pointer rests before it opens	열리기 전 포인터를 올려 둘 시간
-How long volume, caps lock… popups stay	볼륨, Caps Lock… 팝업이 표시되는 시간
 How quickly the island opens and closes	아일랜드가 열리고 닫히는 속도
 How thick the dock is	독 두께
 How thick the line is over maximised windows	최대화된 창 위에 표시되는 선의 두께
@@ -379,7 +378,12 @@ What the commands in the Terminal tab run in	터미널 탭의 명령을 실행�
 Ripple Island Settings	Ripple Island 설정
 Ripple's controls on the island, or Windows' quick settings	아일랜드의 Ripple 컨트롤 또는 Windows 빠른 설정
 Ripple's own dock	Ripple 전용 독
-Popup time	팝업 표시 시간
+How long they stay	표시 시간
+Volume, lock keys and the like	볼륨, 잠금 키 등
+Notifications with buttons	버튼이 있는 알림
+Bluetooth devices and tools	Bluetooth 장치 및 도구
+Reminders and events	미리 알림 및 일정
+Missed alarms too	놓친 알람 포함
 Popups	팝업
 Power and battery	전원 및 배터리
 Preset	프리셋
@@ -765,3 +769,5 @@ Bedtime	취침 시간
 Once every evening	매일 저녁 한 번
 Time to go to bed	잠자리에 드는 시각
 Windows' own notification sound	Windows 알림 소리
+Time on the screen	표시 시간
+How long each reminder stays	각 알림이 표시되는 시간

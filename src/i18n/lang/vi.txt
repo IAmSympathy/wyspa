@@ -201,7 +201,6 @@ Hold it down and drag	Giữ và kéo
 How fast the dock moves	Tốc độ di chuyển của dock
 How large the app icons are	Kích thước biểu tượng ứng dụng
 How long the pointer rests before it opens	Thời gian con trỏ dừng trước khi mở
-How long volume, caps lock… popups stay	Thời gian hiện các popup âm lượng, caps lock…
 How quickly the island opens and closes	Tốc độ island mở và đóng
 How thick the dock is	Độ dày của dock
 How thick the line is over maximised windows	Độ dày của đường kẻ trên các cửa sổ phóng to
@@ -381,7 +380,12 @@ What the commands in the Terminal tab run in	Các lệnh trong thẻ Terminal ch
 Ripple Island Settings	Cài đặt Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Các điều khiển của Ripple trên island, hoặc cài đặt nhanh của Windows
 Ripple's own dock	Dock riêng của Ripple
-Popup time	Thời gian hiện popup
+How long they stay	Thời gian hiển thị
+Volume, lock keys and the like	Âm lượng, phím khóa và tương tự
+Notifications with buttons	Thông báo có nút
+Bluetooth devices and tools	Thiết bị Bluetooth và công cụ
+Reminders and events	Lời nhắc và sự kiện
+Missed alarms too	Cả báo thức bị lỡ
 Popups	Popup
 Power and battery	Nguồn & pin
 Preset	Thiết lập sẵn
@@ -765,3 +769,5 @@ Bedtime	Giờ ngủ
 Once every evening	Mỗi tối một lần
 Time to go to bed	Giờ lên giường
 Windows' own notification sound	Âm thanh thông báo của Windows
+Time on the screen	Thời gian hiển thị
+How long each reminder stays	Mỗi lời nhắc hiện trong bao lâu

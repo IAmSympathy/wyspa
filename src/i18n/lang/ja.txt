@@ -200,7 +200,6 @@ Hold it down and drag	押したままドラッグ
 How fast the dock moves	ドックが動く速さ
 How large the app icons are	アプリ アイコンの大きさ
 How long the pointer rests before it opens	開くまでポインターを置いておく時間
-How long volume, caps lock… popups stay	音量や Caps Lock などのポップアップの表示時間
 How quickly the island opens and closes	アイランドが開閉する速さ
 How thick the dock is	ドックの太さ
 How thick the line is over maximised windows	最大化ウィンドウ上での線の太さ
@@ -379,7 +378,12 @@ What the commands in the Terminal tab run in	ターミナルタブのコマン�
 Ripple Island Settings	Ripple Island の設定
 Ripple's controls on the island, or Windows' quick settings	アイランドの Ripple コントロール、または Windows のクイック設定
 Ripple's own dock	Ripple 独自のドック
-Popup time	ポップアップの表示時間
+How long they stay	表示時間
+Volume, lock keys and the like	音量、ロックキーなど
+Notifications with buttons	ボタン付きの通知
+Bluetooth devices and tools	Bluetooth デバイスとツール
+Reminders and events	リマインダーと予定
+Missed alarms too	逃したアラームも含む
 Popups	ポップアップ
 Power and battery	電源とバッテリー
 Preset	プリセット
@@ -765,3 +769,5 @@ Bedtime	就寝時刻
 Once every evening	毎晩 1 回
 Time to go to bed	寝る時刻
 Windows' own notification sound	Windows の通知音
+Time on the screen	表示時間
+How long each reminder stays	各リマインダーを表示する長さ

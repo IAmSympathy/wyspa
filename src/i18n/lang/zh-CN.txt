@@ -200,7 +200,6 @@ Hold it down and drag	按住并拖动
 How fast the dock moves	程序坞的移动速度
 How large the app icons are	应用图标的大小
 How long the pointer rests before it opens	指针停留多久后打开
-How long volume, caps lock… popups stay	音量、大写锁定等弹窗的显示时长
 How quickly the island opens and closes	灵动岛打开和关闭的速度
 How thick the dock is	程序坞的粗细
 How thick the line is over maximised windows	窗口最大化时细线的粗细
@@ -379,7 +378,12 @@ What the commands in the Terminal tab run in	终端标签页中的命令用什�
 Ripple Island Settings	Ripple Island 设置
 Ripple's controls on the island, or Windows' quick settings	灵动岛上的 Ripple 控件，或 Windows 快速设置
 Ripple's own dock	Ripple 自己的程序坞
-Popup time	弹窗时长
+How long they stay	显示时长
+Volume, lock keys and the like	音量、锁定键等
+Notifications with buttons	带按钮的通知
+Bluetooth devices and tools	蓝牙设备和工具
+Reminders and events	提醒和日程
+Missed alarms too	包括错过的闹钟
 Popups	弹窗
 Power and battery	电源和电池
 Preset	预设
@@ -765,3 +769,5 @@ Bedtime	就寝时间
 Once every evening	每晚一次
 Time to go to bed	上床睡觉的时间
 Windows' own notification sound	Windows 的通知声音
+Time on the screen	显示时长
+How long each reminder stays	每条提醒停留的时间

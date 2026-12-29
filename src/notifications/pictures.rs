@@ -1,16 +1,14 @@
-//! Where the picture a notification names is: a file on this PC or an
-//! address on the internet.
+//! Where the picture a notification names is. Only a file on this PC is taken:
+//! fetching an address would tell its owner who was notified and when, and a
+//! path to another computer would sign in to it with the user's Windows name.
 
 use std::path::PathBuf;
 
-/// `src` as a file's path or an `http` address; None for what isn't either.
+/// `src` as the path of a file on a drive; None for anything else.
 pub fn resolve(src: &str, aumid: &str) -> Option<String> {
     let lower = src.to_ascii_lowercase();
-    if lower.starts_with("https://") || lower.starts_with("http://") {
-        return Some(src.to_string());
-    }
     if lower.starts_with("file:///") {
-        return Some(unescape(&src[8..]).replace('/', "\\"));
+        return on_a_drive(unescape(&src[8..]).replace('/', "\\"));
     }
     let family = aumid.split_once('!').map(|(f, _)| f).filter(|f| crate::taskbar::pins::valid_app_id(f) && !f.contains(['\\', '/']));
     if lower.starts_with("ms-appdata:///") {
@@ -27,8 +25,13 @@ pub fn resolve(src: &str, aumid: &str) -> Option<String> {
     if lower.starts_with("ms-appx:///") {
         return inside(super::activate::package_folder(family?)?, &src[11..]);
     }
-    let b = src.as_bytes();
-    (b.len() > 3 && b[0].is_ascii_alphabetic() && &src[1..3] == ":\\").then(|| src.to_string())
+    on_a_drive(src.to_string())
+}
+
+/// `path` when it begins with a drive's letter: never `\\server\...`.
+fn on_a_drive(path: String) -> Option<String> {
+    let b = path.as_bytes();
+    (b.len() > 3 && b[0].is_ascii_alphabetic() && &b[1..3] == b":\\").then_some(path)
 }
 
 /// `rest` under `folder`, which it may not leave.
@@ -71,9 +74,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn files_and_addresses_are_told_apart() {
+    fn only_files_on_a_drive_are_taken() {
         assert_eq!(resolve("file:///C:/Users/a%20b/%C3%A9.png", "x").as_deref(), Some(r"C:\Users\a b\é.png"));
-        assert_eq!(resolve("https://a.b/p.png", "x").as_deref(), Some("https://a.b/p.png"));
+        for no in ["https://a.b/p.png", "http://a.b/p.png", "file://///server/share/p.png", "file:///%5C%5Cserver%5Cshare%5Cp.png", "file:///%2F%2Fserver/p.png", "file://server/share/p.png"] {
+            assert_eq!(resolve(no, "x"), None, "{no}");
+        }
         assert_eq!(resolve(r"C:\p.png", "x").as_deref(), Some(r"C:\p.png"));
         assert_eq!(resolve("p.png", "x"), None);
         assert_eq!(resolve(r"\\server\share\p.png", "x"), None);

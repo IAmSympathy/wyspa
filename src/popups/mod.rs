@@ -12,7 +12,7 @@ use std::mem::discriminant;
 
 use crate::health::Kind as Health;
 use crate::i18n::{tr, trf};
-use crate::config::Rgba;
+use crate::config::{PopupsCfg, Rgba};
 use crate::notifications::controls;
 use crate::notifications::toast::Toast;
 use crate::ui::hit::HitRegion;
@@ -47,28 +47,21 @@ pub enum PopupKind {
     Done { title: String, detail: String, path: std::path::PathBuf },
 }
 
-const ERROR_MS: u64 = 5000;
-const TIMER_MS: u64 = 8000;
-const REMINDER_MS: u64 = 12_000;
-const LONG_MS: u64 = 3000;
-/// A notification with buttons: time to choose one.
-const CONTROLS_MS: u64 = 8000;
-/// Time to reach it with the pointer.
-const DONE_MS: u64 = 5000;
-
 impl PopupKind {
-    /// How long this kind shows; `configured` is `popups.duration_ms`.
-    fn duration(&self, configured: u64) -> u64 {
-        match self {
-            PopupKind::Error(_) => ERROR_MS,
-            PopupKind::Timer { .. } => TIMER_MS,
-            PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
-            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_) => REMINDER_MS,
-            PopupKind::Notification { toast, .. } if toast.has_controls() => CONTROLS_MS,
-            PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
-            PopupKind::Done { .. } => DONE_MS,
-            _ => configured,
-        }
+    /// How long this kind shows (ms); a health reminder has its own setting.
+    pub fn duration(&self, times: &PopupsCfg) -> u64 {
+        let seconds = match self {
+            PopupKind::Alarm { rings: true, .. } => return crate::clock::ring::LONGEST_MS,
+            PopupKind::Error(_) => times.error_s,
+            PopupKind::Timer { .. } => times.timer_s,
+            PopupKind::Reminder { .. } | PopupKind::Alarm { .. } => times.reminder_s,
+            PopupKind::Notification { toast, .. } if toast.has_controls() => times.buttons_s,
+            PopupKind::Notification { .. } => times.notification_s,
+            PopupKind::Bluetooth { .. } | PopupKind::Note { .. } => times.note_s,
+            PopupKind::Done { .. } => times.done_s,
+            _ => return times.duration_ms.into(),
+        };
+        u64::from(seconds.max(1)) * 1000
     }
 
     /// The island's size for it.
@@ -125,8 +118,8 @@ pub struct PopupQueue {
 }
 
 impl PopupQueue {
-    pub fn push(&mut self, k: PopupKind, now_ms: u64, duration_ms: u64) {
-        let dur = k.duration(duration_ms);
+    /// Shows `k` for `dur` ms, now or once it is its turn.
+    pub fn push(&mut self, k: PopupKind, now_ms: u64, dur: u64) {
         if let Some((cur, deadline)) = &mut self.showing {
             if cur.same_variant(&k) {
                 *cur = k;
@@ -325,6 +318,25 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>)
 mod tests {
     use super::*;
 
+    /// As the settings are at first, but for the short ones' time.
+    fn push(q: &mut PopupQueue, k: PopupKind, now_ms: u64, duration_ms: u32) {
+        let dur = k.duration(&PopupsCfg { duration_ms, ..PopupsCfg::default() });
+        q.push(k, now_ms, dur);
+    }
+
+    #[test]
+    fn every_kind_stays_as_long_as_its_setting_says() {
+        let t = PopupsCfg { duration_ms: 900, notification_s: 1, buttons_s: 2, note_s: 3, done_s: 4, reminder_s: 5, timer_s: 6, error_s: 0, ..PopupsCfg::default() };
+        let alarm = |rings| PopupKind::Alarm { title: String::new(), detail: String::new(), rings };
+        let toast = |toast| PopupKind::Notification { app: String::new(), title: String::new(), body: String::new(), aumid: String::new(), id: 1, toast };
+        let reminder = PopupKind::Reminder { what: String::new(), when: String::new() };
+        let done = PopupKind::Done { title: String::new(), detail: String::new(), path: "D:/".into() };
+        let all = [PopupKind::Caps(true), toast(Toast::default()), PopupKind::Bluetooth { name: String::new(), battery: None }, done, reminder, alarm(false), PopupKind::Timer { minutes: 1 }];
+        assert_eq!(all.map(|k| k.duration(&t)), [900, 1000, 3000, 4000, 5000, 5000, 6000]);
+        assert_eq!(PopupKind::Error(String::new()).duration(&t), 1000, "never nothing");
+        assert_eq!(alarm(true).duration(&t), crate::clock::ring::LONGEST_MS, "it rings until it is stopped");
+    }
+
     #[test]
     fn volume_content_shows_percent_and_mute_glyph() {
         let c = popup_content(&PopupKind::Volume { level: 0.42, muted: false });
@@ -392,8 +404,8 @@ mod tests {
     #[test]
     fn same_kind_replaces_and_extends() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Volume { level: 0.2, muted: false }, 0, 1500);
-        q.push(PopupKind::Volume { level: 0.4, muted: false }, 1000, 1500);
+        push(&mut q, PopupKind::Volume { level: 0.2, muted: false }, 0, 1500);
+        push(&mut q, PopupKind::Volume { level: 0.4, muted: false }, 1000, 1500);
         assert_eq!(q.current(2400), Some(&PopupKind::Volume { level: 0.4, muted: false }));
         assert_eq!(q.current(2600), None);
     }
@@ -401,8 +413,8 @@ mod tests {
     #[test]
     fn different_kind_queues_fifo() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Caps(true), 0, 1500);
-        q.push(PopupKind::Mic(true), 100, 1500);
+        push(&mut q, PopupKind::Caps(true), 0, 1500);
+        push(&mut q, PopupKind::Mic(true), 100, 1500);
         assert_eq!(q.current(200), Some(&PopupKind::Caps(true)));
         assert_eq!(q.current(1600), Some(&PopupKind::Mic(true)));
         assert_eq!(q.current(3200), None);
@@ -412,12 +424,12 @@ mod tests {
     fn two_reminders_for_the_same_time_both_show() {
         let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into() };
         let mut q = PopupQueue::default();
-        q.push(r("a"), 0, 1000);
-        q.push(r("b"), 0, 1000);
-        q.push(r("c"), 0, 1000);
-        assert_eq!(q.current(REMINDER_MS - 1), Some(&r("a")));
-        assert_eq!(q.current(REMINDER_MS + 1), Some(&r("b")));
-        assert_eq!(q.current(2 * REMINDER_MS + 1), Some(&r("c")));
+        push(&mut q, r("a"), 0, 1000);
+        push(&mut q, r("b"), 0, 1000);
+        push(&mut q, r("c"), 0, 1000);
+        assert_eq!(q.current(12_000 - 1), Some(&r("a")));
+        assert_eq!(q.current(12_000 + 1), Some(&r("b")));
+        assert_eq!(q.current(2 * 12_000 + 1), Some(&r("c")));
     }
 
     #[test]
@@ -434,9 +446,9 @@ mod tests {
     fn opening_the_island_keeps_the_reminders_not_shown_yet() {
         let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into() };
         let mut q = PopupQueue::default();
-        q.push(r("seen"), 0, 1000);
-        q.push(PopupKind::Timer { minutes: 5 }, 0, 1000);
-        q.push(r("next"), 0, 1000);
+        push(&mut q, r("seen"), 0, 1000);
+        push(&mut q, PopupKind::Timer { minutes: 5 }, 0, 1000);
+        push(&mut q, r("next"), 0, 1000);
         assert_eq!(q.clear(), [r("next")]);
         assert_eq!(q.current(0), None);
     }
@@ -445,20 +457,20 @@ mod tests {
     fn notifications_that_come_together_all_show() {
         let n = |id, title: &str| PopupKind::Notification { app: "Chat".into(), title: title.into(), body: String::new(), aumid: String::new(), id, toast: Toast::default() };
         let mut q = PopupQueue::default();
-        q.push(n(1, "a"), 0, 1000);
-        q.push(n(2, "b"), 0, 1000);
-        q.push(n(2, "b, changed"), 0, 1000);
-        q.push(n(3, "c"), 0, 1000);
+        push(&mut q, n(1, "a"), 0, 1000);
+        push(&mut q, n(2, "b"), 0, 1000);
+        push(&mut q, n(2, "b, changed"), 0, 1000);
+        push(&mut q, n(3, "c"), 0, 1000);
         assert_eq!(q.current(1), Some(&n(1, "a")));
-        assert_eq!(q.current(LONG_MS + 1), Some(&n(2, "b, changed")));
+        assert_eq!(q.current(3000 + 1), Some(&n(2, "b, changed")));
         assert_eq!(q.clear(), [n(3, "c")]);
     }
 
     #[test]
     fn a_popup_in_use_stays_and_a_done_one_makes_way() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Caps(true), 0, 1000);
-        q.push(PopupKind::Mic(true), 0, 1000);
+        push(&mut q, PopupKind::Caps(true), 0, 1000);
+        push(&mut q, PopupKind::Mic(true), 0, 1000);
         q.hold(900, 2000);
         assert_eq!(q.current(2000), Some(&PopupKind::Caps(true)));
         q.done(2000);
@@ -469,8 +481,8 @@ mod tests {
     #[test]
     fn expired_popup_advances() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Brightness(50), 0, 1000);
-        q.push(PopupKind::Caps(false), 0, 1000);
+        push(&mut q, PopupKind::Brightness(50), 0, 1000);
+        push(&mut q, PopupKind::Caps(false), 0, 1000);
         assert_eq!(q.current(1001), Some(&PopupKind::Caps(false)));
         assert!(q.deadline().is_some());
     }
@@ -478,7 +490,7 @@ mod tests {
     #[test]
     fn error_uses_5000ms() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Error("bad".into()), 0, 1500);
+        push(&mut q, PopupKind::Error("bad".into()), 0, 1500);
         assert!(q.current(4999).is_some());
         assert!(q.current(5001).is_none());
     }
@@ -486,7 +498,7 @@ mod tests {
     #[test]
     fn bluetooth_and_notification_use_3000ms() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Bluetooth { name: "Buds".into(), battery: Some(80) }, 0, 1500);
+        push(&mut q, PopupKind::Bluetooth { name: "Buds".into(), battery: Some(80) }, 0, 1500);
         assert!(q.current(2999).is_some());
         assert!(q.current(3001).is_none());
     }
@@ -494,9 +506,9 @@ mod tests {
     #[test]
     fn same_kind_waiting_in_queue_is_updated_in_place() {
         let mut q = PopupQueue::default();
-        q.push(PopupKind::Caps(true), 0, 1000);
-        q.push(PopupKind::Volume { level: 0.1, muted: false }, 0, 1000);
-        q.push(PopupKind::Volume { level: 0.9, muted: false }, 10, 1000);
+        push(&mut q, PopupKind::Caps(true), 0, 1000);
+        push(&mut q, PopupKind::Volume { level: 0.1, muted: false }, 0, 1000);
+        push(&mut q, PopupKind::Volume { level: 0.9, muted: false }, 10, 1000);
         assert_eq!(q.current(1001), Some(&PopupKind::Volume { level: 0.9, muted: false }));
     }
 }
