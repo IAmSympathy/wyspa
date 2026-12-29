@@ -18,14 +18,15 @@ function Shot($name) {
 }
 $env:WYSPA_DATA = "$PWD\d"; mkdir $env:WYSPA_DATA | Out-Null
 "[health]`nwater = true`nwater_min = 1`neyes = true`neyes_min = 1`nsound = true`nshow_s = 20`n[island]`nhide_in_fullscreen = true`n" | Set-Content "$env:WYSPA_DATA\config.toml"
-if ($mode -eq "game") {
+if ($mode -eq "over") { Add-Content "$env:WYSPA_DATA\config.toml" "[popups]`nover_fullscreen = true" }
+if ($mode -ne "desktop") {
   $f = New-Object Windows.Forms.Form
   $f.FormBorderStyle = "None"; $f.StartPosition = "Manual"; $f.Bounds = $b; $f.BackColor = "DarkGreen"
   $f.Show(); $f.Activate(); [Windows.Forms.Application]::DoEvents()
 }
 Start-Process target\debug\wyspa.exe
 $t = [Diagnostics.Stopwatch]::StartNew()
-$end = if ($mode -eq "game") { 84 } else { 90 }
+$end = if ($mode -eq "game") { 84 } else { 96 }
 $next = 50
 while ($t.Elapsed.TotalSeconds -lt $end) {
   [W]::mouse_event(1, 0, (1, -1)[[int]($t.Elapsed.TotalSeconds) % 2], 0, [IntPtr]::Zero)

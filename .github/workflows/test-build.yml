@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [desktop, game]
+        mode: [desktop, game, over]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
