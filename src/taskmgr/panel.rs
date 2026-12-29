@@ -6,8 +6,9 @@ use std::collections::{HashMap, VecDeque};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 
-use super::calc::{AppRow, ProcId};
+use super::calc::{AppRow, ProcId, is_explorer};
 use super::endtask::{self, EndEvent, EndState, FORCE_AFTER_MS, end_step};
+use super::explorer;
 use super::sampler::{Sampler, SystemSample};
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
@@ -55,6 +56,7 @@ const C_NET: Rgba = Rgba(0x4D, 0xA6, 0xFF, 0xFF);
 const C_HOT: Rgba = Rgba(0xFF, 0xB8, 0x4D, 0xFF);
 const TILE_VALUE: f32 = 12.0;
 const GLYPH_CLOSE: char = '\u{E711}';
+const GLYPH_RESTART: char = '\u{E72C}';
 const GLYPH_OPEN: char = '\u{E8A7}';
 const GLYPH_APP: char = '\u{ECAA}';
 const GLYPH_FIND: char = '\u{E721}';
@@ -211,6 +213,11 @@ impl TaskPanel {
         self.sample.as_ref()?.apps.iter().find(|r| r.key == key)
     }
 
+    /// Whether the flow is about Explorer, which is started again.
+    fn restarting(&self) -> bool {
+        endtask::target(&self.end).is_some_and(is_explorer)
+    }
+
     fn act(&mut self, a: &TaskAction) {
         let now = now_ms();
         match a {
@@ -226,14 +233,21 @@ impl TaskPanel {
                 self.end = end_step(&self.end, EndEvent::Request(key.clone()), now);
             }
             TaskAction::ConfirmEnd => {
+                let restart = self.restarting();
                 self.end = end_step(&self.end, EndEvent::Confirm, now);
-                if endtask::polite_close(&self.end_procs) == 0 {
+                if restart {
+                    explorer::restart(&self.end_procs);
+                } else if endtask::polite_close(&self.end_procs) == 0 {
                     // No window to ask: offer Force end straight away.
                     self.end = end_step(&self.end, EndEvent::Tick, now + FORCE_AFTER_MS);
                 }
             }
             TaskAction::ForceEnd => {
-                endtask::force_end(&self.end_procs);
+                if self.restarting() {
+                    explorer::restart(&self.end_procs);
+                } else {
+                    endtask::force_end(&self.end_procs);
+                }
                 self.end = end_step(&self.end, EndEvent::Force, now);
             }
             TaskAction::Cancel => self.end = end_step(&self.end, EndEvent::Cancel, now),
@@ -361,12 +375,14 @@ impl TaskPanel {
             p.text(tr("admin"), end, &st);
         } else if !row.protected {
             p.button(end);
-            p.icon(GLYPH_CLOSE, end, 9.0, theme.subtext);
+            let (glyph, size) = if is_explorer(&row.key) { (GLYPH_RESTART, 10.5) } else { (GLYPH_CLOSE, 9.0) };
+            p.icon(glyph, end, size, theme.subtext);
             hits.push(HitRegion { rect: end, action: Action::Task(TaskAction::End(row.key.clone())), drag: false });
         }
     }
 
-    /// Confirm / Closing… / Force end, and Cancel, right-aligned in `r`.
+    /// Confirm / Closing… / Force end, and Cancel, right-aligned in `r`; for
+    /// Explorer, Restart in place of both.
     fn draw_end_controls(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         // Each pill fits its words, and is never narrower than in English.
@@ -380,13 +396,15 @@ impl TaskPanel {
         let main = |w: f32| RectF { x: cancel.x - 6.0 - w, w, ..cancel };
         match &self.end {
             EndState::Confirm { .. } => {
-                let b = main(fit(p, tr("End"), 48.0));
-                alert(p, b, tr("End"));
+                let label = if self.restarting() { tr("Restart") } else { tr("End") };
+                let b = main(fit(p, label, 48.0));
+                alert(p, b, label);
                 hits.push(HitRegion { rect: b, action: Action::Task(TaskAction::ConfirmEnd), drag: false });
             }
             EndState::OfferForce { .. } => {
-                let b = main(fit(p, tr("Force end"), 78.0));
-                alert(p, b, tr("Force end"));
+                let label = if self.restarting() { tr("Restart") } else { tr("Force end") };
+                let b = main(fit(p, label, 78.0));
+                alert(p, b, label);
                 hits.push(HitRegion { rect: b, action: Action::Task(TaskAction::ForceEnd), drag: false });
             }
             _ => {

@@ -156,6 +156,12 @@ pub fn is_protected(image: &str) -> bool {
     PROTECTED.contains(&lower.as_str())
 }
 
+/// Whether the app is Windows' own desktop and taskbar: ending it would leave
+/// the screen empty, so it is started again instead.
+pub fn is_explorer(key: &str) -> bool {
+    key.eq_ignore_ascii_case("explorer.exe")
+}
+
 /// Engine instance name -> its engine type (`..._engtype_3D` -> `3D`).
 fn engine_type(instance: &str) -> Option<&str> {
     instance.rsplit_once("_engtype_").map(|(_, t)| t).filter(|t| !t.trim().is_empty())
@@ -349,6 +355,12 @@ mod tests {
         assert!(is_protected("Wyspa.exe"));
         assert!(is_protected("Memory Compression"));
         assert!(!is_protected("chrome.exe"));
+    }
+
+    #[test]
+    fn only_explorer_itself_is_started_again() {
+        assert!(is_explorer("explorer.exe") && is_explorer("Explorer.EXE"));
+        assert!(!is_explorer("iexplore.exe") && !is_explorer("explorer++.exe") && !is_explorer("explorer"));
     }
 
     #[test]
