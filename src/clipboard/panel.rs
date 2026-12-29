@@ -312,7 +312,7 @@ impl ClipPanel {
         }
     }
 
-    fn draw_head(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw_head(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let mut x = r.x;
         for (label, kind) in TABS {
@@ -442,7 +442,7 @@ impl ClipPanel {
 
     fn draw_empty(&self, p: &mut Painter, r: RectF) {
         let theme = p.theme.clone();
-        let (title, sub) = if self.search.text.is_empty() {
+        let (title, sub) = if self.search.text().is_empty() {
             (tr("Nothing copied yet"), tr("Copy text, links, pictures or files and they show up here"))
         } else {
             (tr("No matches"), tr("Try another word, or another tab"))
@@ -474,7 +474,7 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
-        let shown: Vec<ClipItem> = self.store.search(&self.search.text, self.tab).into_iter().cloned().collect();
+        let shown: Vec<ClipItem> = self.store.search(self.search.text(), self.tab).into_iter().cloned().collect();
         if shown.is_empty() {
             self.draw_empty(p, strip);
             return;
@@ -584,15 +584,19 @@ impl Panel for ClipPanel {
         self.confirm.asking().then_some(ASKING_MS)
     }
 
-    fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.search)
+    }
+
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.search.active() {
             return false;
         }
-        if c == '\u{1b}' && self.search.text.is_empty() {
+        if c == '\u{1b}' && self.search.text().is_empty() {
             self.search.release();
             return true;
         }
-        self.search.type_char(c);
+        self.search.on_char(c, ctx.hwnd);
         self.scroll = 0.0;
         true
     }

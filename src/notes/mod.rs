@@ -4,24 +4,36 @@ pub mod panel;
 
 use serde::{Deserialize, Serialize};
 
+use crate::ui::dress::Kept;
+
 /// The most notes there are.
 pub const MOST: usize = 100;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Note {
+    /// The name it was given; empty: called by its first words.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
     pub text: String,
+    /// Its formats, beside the text.
+    #[serde(default, skip_serializing_if = "Kept::is_empty")]
+    pub looks: Kept,
     /// When it was last written in (ms since 1970).
     pub at_ms: i64,
 }
 
 impl Note {
     pub fn is_blank(&self) -> bool {
-        self.text.trim().is_empty()
+        self.name.is_empty() && self.text.trim().is_empty()
     }
 
-    /// Its first line with something in it.
-    pub fn title(&self) -> &str {
-        self.text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or(crate::i18n::tr("New note"))
+    /// The name it was given, or its first line with something in it.
+    pub fn title(&self) -> String {
+        if self.name.is_empty() { self.first_words().unwrap_or_else(|| crate::i18n::tr("New note").into()) } else { self.name.clone() }
+    }
+
+    pub fn first_words(&self) -> Option<String> {
+        self.text.lines().map(str::trim).find(|l| !l.is_empty()).map(str::to_string)
     }
 }
 
@@ -37,13 +49,24 @@ mod tests {
     use super::*;
 
     fn note(text: &str, at_ms: i64) -> Note {
-        Note { text: text.into(), at_ms }
+        Note { text: text.into(), at_ms, ..Note::default() }
     }
 
     #[test]
     fn a_note_is_called_by_its_first_words() {
         assert_eq!(note("\n  Shopping \nmilk", 0).title(), "Shopping");
         assert_eq!(note(" \n", 0).title(), "New note");
+        let named = Note { name: "Groceries".into(), ..note("milk", 0) };
+        assert_eq!(named.title(), "Groceries");
+        assert!(!Note { text: String::new(), ..named }.is_blank());
+    }
+
+    #[test]
+    fn notes_from_before_names_are_still_read() {
+        let old = r#"[{"text":"milk","at_ms":5}]"#;
+        let n: Vec<Note> = serde_json::from_str(old).unwrap();
+        assert_eq!(n, [note("milk", 5)]);
+        assert_eq!(serde_json::to_string(&n).unwrap(), old);
     }
 
     #[test]

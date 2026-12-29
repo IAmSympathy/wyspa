@@ -31,6 +31,8 @@ use crate::config::{Rgba, Theme};
 use crate::i18n::Lang;
 use crate::layout::RectF;
 
+/// The font whose characters are all as wide.
+pub const MONO_FONT: &str = "Consolas";
 /// The corners of buttons, fields and what is chosen; a card's are 8.
 pub const CONTROL_RADIUS: f32 = 6.0;
 
@@ -259,7 +261,7 @@ impl Painter<'_> {
         let family = match fam {
             Family::Text => font().0,
             Family::Icon => HSTRING::from(icons(self.dwrite).family),
-            Family::Mono => HSTRING::from("Consolas"),
+            Family::Mono => HSTRING::from(MONO_FONT),
         };
         unsafe {
             let f = self

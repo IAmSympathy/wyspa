@@ -1,6 +1,7 @@
 //! Which website a browser's music comes from. Windows' media controls only say "the browser" and a title, so while a browser plays, its
-//! tabs are read (their names, and the address of the one in front) through Windows' accessibility interface. Nothing of it is kept on
-//! disk or sent anywhere, and web pages themselves are never read.
+//! tabs are read (their names, and the address of the one in front) through Windows' accessibility interface. Firefox and its kin tell
+//! the title and the address of every open page there, also of one whose tab is hidden (Zen's compact mode and its other spaces).
+//! Nothing of it is kept on disk or sent anywhere, and what is in the web pages themselves is never read.
 
 use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -16,6 +17,7 @@ use windows::Win32::UI::Accessibility::{
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
 use windows::core::{BSTR, HSTRING, PCWSTR, Result};
 
+use super::mozilla;
 use crate::config::MusicCfg;
 use crate::events::{AppEvent, EventSender};
 use crate::log;
@@ -236,11 +238,7 @@ pub fn is_site_app(app_id: &str, cfg: &MusicCfg) -> bool {
 pub fn is_browser(app_id: &str) -> bool {
     const MORE: [&str; 9] = ["chromium", "thorium", "librewolf", "waterfox", "floorp", "zen", "arc", "comet", "helium"];
     let id = app_id.to_lowercase();
-    super::panel::is_browser(app_id) || is_hash(app_id) || id.split(|c: char| !c.is_ascii_alphanumeric()).any(|t| MORE.contains(&t))
-}
-
-fn is_hash(app_id: &str) -> bool {
-    app_id.len() == 16 && app_id.chars().all(|c| c.is_ascii_hexdigit())
+    super::panel::is_browser(app_id) || mozilla::is_hash(app_id) || id.split(|c: char| !c.is_ascii_alphanumeric()).any(|t| MORE.contains(&t))
 }
 
 // --- Reading the tabs ---------------------------------------------------
@@ -262,6 +260,8 @@ struct Reader {
 #[derive(Default)]
 struct Window {
     tabs: Vec<(Tab, bool)>,
+    /// Firefox's open pages: their titles and websites.
+    pages: Vec<Tab>,
     address: Option<String>,
     parts: usize,
 }
@@ -287,6 +287,7 @@ impl Reader {
             if let Ok(root) = unsafe { self.uia.ElementFromHandleBuildCache(hwnd, &self.cache) } {
                 self.walk(&root, 0, &mut w);
             }
+            out.append(&mut w.pages);
             if w.tabs.is_empty() {
                 out.push(Tab { id: Vec::new(), name: title, host: w.address });
                 continue;
@@ -310,7 +311,12 @@ impl Reader {
         }
         unsafe {
             let kind = el.CachedControlType().unwrap_or_default();
-            // The web page itself is never read.
+            // The web page itself is never read, only what it is called and where it is from.
+            if kind == UIA_DocumentControlTypeId && depth > 0 {
+                let value = el.GetCachedPropertyValue(UIA_ValueValuePropertyId).ok().and_then(|v| BSTR::try_from(&v).ok());
+                w.pages.extend(page(&words(&el.CachedName().unwrap_or_default()), &value.map(|v| words(&v)).unwrap_or_default()));
+                return;
+            }
             if kind == UIA_DocumentControlTypeId || el.CachedClassName().is_ok_and(|c| words(&c).starts_with("Chrome_RenderWidget")) {
                 return;
             }
@@ -359,6 +365,12 @@ impl Reader {
     }
 }
 
+/// A page Firefox tells the title and the address of. (Other browsers' aren't reached: their address bar and tabs are enough.)
+fn page(name: &str, address: &str) -> Option<Tab> {
+    let host = address.contains("://").then(|| host_of(address)).flatten()?;
+    (!name.trim().is_empty()).then(|| Tab { id: Vec::new(), name: name.into(), host: Some(host) })
+}
+
 fn words(b: &BSTR) -> String {
     String::from_utf16_lossy(b)
 }
@@ -378,6 +390,9 @@ fn edition(name: &str) -> &'static str {
 /// The browser's windows and their titles.
 fn windows_of(app_id: &str) -> Vec<(HWND, String)> {
     let mut out = Vec::new();
+    let hash = mozilla::is_hash(app_id);
+    // Whether a window is of the very browser the hash is of, beside others of Firefox's kin.
+    let mut exact = Vec::new();
     for class in ["Chrome_WidgetWin_1", "MozillaWindowClass"] {
         let class_w = HSTRING::from(class);
         let mut last = None;
@@ -395,10 +410,16 @@ fn windows_of(app_id: &str) -> Vec<(HWND, String)> {
             unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
             let path = crate::taskmgr::sys::exe_path(pid).unwrap_or_default();
             let exe = path.rsplit(['\\', '/']).next().unwrap_or_default();
-            if super::ears::plays_as(exe, app_id) && edition(&path) == edition(app_id) || class == "MozillaWindowClass" && is_hash(app_id) {
+            let plays = if hash { class == "MozillaWindowClass" } else { super::ears::plays_as(exe, app_id) && edition(&path) == edition(app_id) };
+            if plays {
                 out.push((h, String::from_utf16_lossy(&buf[..n])));
+                exact.push(hash && mozilla::is_at(&path, app_id));
             }
         }
+    }
+    if exact.contains(&true) {
+        let mut exact = exact.into_iter();
+        out.retain(|_| exact.next() == Some(true));
     }
     out
 }
@@ -562,6 +583,20 @@ mod tests {
         }
         for name in ["Evening | TikTok", "Netflix", "Evening | Netflix", "Evening"] {
             assert_ne!(says("Evening", "The Lanterns", &[tab(name, None)], &c), Some(true), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_page_whose_tab_is_hidden_is_told_by_its_address() {
+        let c = cfg(&[], &[]);
+        let front = tab("Encyclopedia — Zen Browser", Some("wiki.example"));
+        let song = page("Evening - YouTube", "https://www.youtube.com/watch?v=x").unwrap();
+        assert_eq!(says("Evening", "", &[front.clone()], &c), None);
+        assert_eq!(says("Evening", "", &[song, front.clone()], &c), Some(true));
+        let film = page("Evening | Netflix", "https://www.netflix.com/watch/1").unwrap();
+        assert_eq!(says("Evening", "", &[film, front], &c), Some(false));
+        for (name, address) in [("", "https://youtube.com/"), ("New tab", "about:blank"), ("Browser", "chrome://browser/content/browser.xhtml"), ("Words", "youtube.com")] {
+            assert_eq!(page(name, address), None, "{address}");
         }
     }
 

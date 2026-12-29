@@ -109,9 +109,9 @@ impl CalendarPanel {
     /// Enter: the reminder is set, and its day shown. Otherwise the words
     /// stay, with what is missing below them.
     fn set_reminder(&mut self, now: i64) {
-        let Ok((what, at)) = words::read(&self.field.text, self.picked, now) else { return };
+        let Ok((what, at)) = words::read(self.field.text(), self.picked, now) else { return };
         if self.reminders.add(&what, at) {
-            self.field.text.clear();
+            self.field.clear();
             let day = Day::from_number(at.div_euclid(DAY_MIN));
             self.go_to(day);
             let mine = self.reminders.on(day).iter().position(|r| r.at == at && r.what == what).unwrap_or(0);
@@ -201,7 +201,7 @@ impl CalendarPanel {
     }
 
     /// The box for a new one, and above it what is understood so far.
-    fn draw_write(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw_write(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         p.field(r, self.field.active());
         p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
@@ -210,10 +210,10 @@ impl CalendarPanel {
     }
 
     fn understood(&self, now: i64) -> Option<(String, bool)> {
-        if !self.field.active() || self.field.text.trim().is_empty() {
+        if !self.field.active() || self.field.text().trim().is_empty() {
             return None;
         }
-        Some(match words::read(&self.field.text, self.picked, now) {
+        Some(match words::read(self.field.text(), self.picked, now) {
             Ok((_, at)) => (format!("{}  ·  Enter", when_text(at, now)), true),
             Err(Why::NoTime) => (tr("Add a time, like 6pm or tomorrow").into(), false),
             Err(Why::Past) => (tr("That time is over").into(), false),
@@ -453,14 +453,18 @@ impl Panel for CalendarPanel {
         }
     }
 
-    fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.field)
+    }
+
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.field.active() {
             return false;
         }
         match c {
             '\r' => self.set_reminder(remind::now()),
-            '\u{1b}' if self.field.text.is_empty() => self.field.release(),
-            c => self.field.type_char(c),
+            '\u{1b}' if self.field.text().is_empty() => self.field.release(),
+            c => self.field.on_char(c, ctx.hwnd),
         }
         true
     }
@@ -537,12 +541,12 @@ mod tests {
         let now = 20_794 * DAY_MIN + 14 * 60;
         let mut c = CalendarPanel::bare();
         c.picked = Day::from_number(20_794);
-        c.field.text = "call mum".into();
+        c.field.set("call mum");
         c.set_reminder(now);
-        assert_eq!(c.field.text, "call mum");
-        c.field.text = "call mum tomorrow 6pm".into();
+        assert_eq!(c.field.text(), "call mum");
+        c.field.set("call mum tomorrow 6pm");
         c.set_reminder(now);
-        assert_eq!((c.field.text.as_str(), c.picked.number()), ("", 20_795));
+        assert_eq!((c.field.text(), c.picked.number()), ("", 20_795));
         assert_eq!(c.reminders.on(c.picked).len(), 1);
     }
 

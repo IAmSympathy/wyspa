@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
 use super::{MOST, Note, tidied};
@@ -14,8 +15,10 @@ use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::ui::confirm::{ASKING_MS, Confirm, question};
+use crate::ui::dress::{Format, Kept};
+use crate::ui::field::{Field, MAX_TEXT};
 use crate::ui::hit::{Action, HitRegion};
-use crate::ui::painter::{Painter, TextStyle};
+use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle};
 use crate::ui::textbox::TextBox;
 
 const LIST_W: f32 = 158.0;
@@ -30,22 +33,48 @@ const WHEEL_STEP: f32 = 33.0;
 /// What was written is kept this long after at the latest.
 const SAVE_MS: u64 = 1000;
 
+/// What Ctrl+A arrives as.
+const CTRL_A: char = '\u{1}';
+
 const GLYPH_NEW: char = '\u{E710}';
 const GLYPH_DELETE: char = '\u{E74D}';
+
+/// The bar over what is selected.
+const BAR_H: f32 = 30.0;
+const BAR_PAD: f32 = 3.0;
+const BAR_GAP: f32 = 4.0;
+const FORMAT_W: f32 = 26.0;
+const FORMATS: [(Format, char); 8] = [
+    (Format::Bold, '\u{E8DD}'),
+    (Format::Italic, '\u{E8DB}'),
+    (Format::Underline, '\u{E8DC}'),
+    (Format::Strike, '\u{EDE0}'),
+    (Format::Code, '\u{E943}'),
+    // No icon: a letter.
+    (Format::Heading, 'H'),
+    (Format::Quote, '\u{E9B2}'),
+    (Format::List, '\u{E8FD}'),
+];
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum NoteAction {
     New,
     Open(usize),
+    /// A click on the name of the open one.
+    Rename,
+    /// What is selected gets this format, or loses it.
+    Format(Format),
     /// The open one; only the second click does it.
     Delete,
 }
 
-#[derive(Default)]
 pub struct NotesPanel {
     notes: Vec<Note>,
     open: usize,
     text: TextBox,
+    /// The open one's name while it is being changed, and what it was.
+    naming: Option<String>,
+    name: Field,
     /// Where they are kept, once read.
     file: Option<PathBuf>,
     /// Written in since it was saved.
@@ -56,6 +85,28 @@ pub struct NotesPanel {
     /// The list as drawn last, to know what the wheel is over.
     list: RectF,
     over_list: bool,
+    /// The same of the bar, while there is one.
+    bar: Option<RectF>,
+}
+
+impl Default for NotesPanel {
+    fn default() -> Self {
+        NotesPanel {
+            notes: Vec::new(),
+            open: 0,
+            text: TextBox::rich(),
+            naming: None,
+            name: Field::default(),
+            file: None,
+            dirty: false,
+            saved_at: 0,
+            confirm: Confirm::default(),
+            scroll: 0.0,
+            list: RectF::default(),
+            over_list: false,
+            bar: None,
+        }
+    }
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -76,18 +127,48 @@ impl NotesPanel {
     /// There always is an open one: a blank one when there are none.
     fn open_note(&mut self, i: usize) {
         if self.notes.is_empty() {
-            self.notes.push(Note { text: String::new(), at_ms: now_unix_ms() });
+            self.notes.push(Note { at_ms: now_unix_ms(), ..Note::default() });
         }
         self.open = i.min(self.notes.len() - 1);
-        self.text.set(&self.notes[self.open].text);
+        let n = &self.notes[self.open];
+        self.text.set_dressed(&n.text, n.looks.dress(&n.text));
         self.confirm.forget();
     }
 
     /// Takes what is in the text box over into the open note.
     fn written(&mut self) {
         let Some(n) = self.notes.get_mut(self.open) else { return };
-        if n.text != self.text.text() {
-            *n = Note { text: self.text.text().to_string(), at_ms: now_unix_ms() };
+        let looks = Kept::of(self.text.dress());
+        if n.text != self.text.text() || n.looks != looks {
+            n.text = self.text.text().to_string();
+            n.looks = looks;
+            n.at_ms = now_unix_ms();
+            self.dirty = true;
+        }
+    }
+
+    /// The open one's name goes into a field, all selected.
+    fn rename(&mut self, hwnd: HWND) {
+        if self.naming.is_none() {
+            let Some(n) = self.notes.get(self.open) else { return };
+            let now = if n.name.is_empty() { n.first_words().unwrap_or_default() } else { n.name.clone() };
+            let now: String = now.chars().take(MAX_TEXT).collect();
+            self.name.set(&now);
+            self.name.on_char(CTRL_A, hwnd);
+            self.naming = Some(now);
+            self.name.swap_keys(&mut self.text.keys);
+        }
+        self.name.focus(hwnd);
+    }
+
+    /// Keeps what is in the name's field, and writing goes on in the text.
+    /// Emptied: it is called by its first words again.
+    fn named(&mut self) {
+        let Some(was) = self.naming.take() else { return };
+        self.name.swap_keys(&mut self.text.keys);
+        let new = self.name.text().trim();
+        if let Some(n) = self.notes.get_mut(self.open).filter(|_| new != was) {
+            n.name = new.to_string();
             self.dirty = true;
         }
     }
@@ -109,7 +190,7 @@ impl NotesPanel {
             return;
         }
         self.notes.retain(|n| !n.is_blank());
-        self.notes.insert(0, Note { text: String::new(), at_ms: now_unix_ms() });
+        self.notes.insert(0, Note { at_ms: now_unix_ms(), ..Note::default() });
         self.scroll = 0.0;
         self.open_note(0);
     }
@@ -148,15 +229,22 @@ impl NotesPanel {
                 p.chosen(row);
             }
             let color = if on { theme.text } else { theme.subtext };
-            p.text(n.title(), RectF { x: row.x + 12.0, w: row.w - 20.0, ..row }, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
+            let words = RectF { x: row.x + 12.0, w: row.w - 20.0, ..row };
+            if on && self.naming.is_some() {
+                p.field(row, true);
+                self.name.draw(p, words, "", 12.5);
+            } else {
+                p.text(&n.title(), words, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
+            }
             let top = row.y.max(list.y);
             let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
-            hits.push(HitRegion { rect: seen, action: Action::Note(NoteAction::Open(i)), drag: false });
+            hits.push(HitRegion { rect: seen, action: Action::Note(if on { NoteAction::Rename } else { NoteAction::Open(i) }), drag: false });
         }
         p.pop_clip();
     }
 
     fn draw_note(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+        self.bar = None;
         let theme = p.theme.clone();
         p.card(r, RADIUS);
         if self.text.keys.active() {
@@ -178,7 +266,46 @@ impl NotesPanel {
             b
         };
         hits.push(HitRegion { rect: bin, action: Action::Note(NoteAction::Delete), drag: false });
+        self.draw_bar(p, r, hits);
     }
+
+    /// The formats, over what is selected; below it where there is no room.
+    fn draw_bar(&mut self, p: &mut Painter, card: RectF, hits: &mut Vec<HitRegion>) {
+        if !self.text.keys.active() || !self.text.has_selection() {
+            return;
+        }
+        let Some(s) = self.text.selection_on_show() else { return };
+        let theme = p.theme.clone();
+        let bar = bar_at(card, s);
+        self.bar = Some(bar);
+        p.round_rect(bar, CONTROL_RADIUS + BAR_PAD, Rgba(theme.tint.0, theme.tint.1, theme.tint.2, 0xFF));
+        p.round_rect(bar, CONTROL_RADIUS + BAR_PAD, faint(theme.text, 0x14));
+        p.round_rect_stroke(bar, CONTROL_RADIUS + BAR_PAD, 1.0, faint(theme.text, 0x28));
+        for (i, (format, glyph)) in FORMATS.into_iter().enumerate() {
+            let b = RectF { x: bar.x + BAR_PAD + i as f32 * FORMAT_W, y: bar.y + BAR_PAD, w: FORMAT_W, h: bar.h - 2.0 * BAR_PAD };
+            let on = self.text.has(format);
+            if on {
+                p.chosen(b.inset(1.0));
+            }
+            let color = if on { theme.accent } else { theme.text };
+            if format == Format::Heading {
+                p.text("H", b, &TextStyle { size: 13.0, weight: 700, color, align: Align::Center, ..TextStyle::default() });
+            } else {
+                p.icon(glyph, b, 12.0, color);
+            }
+            hits.push(HitRegion { rect: b, action: Action::Note(NoteAction::Format(format)), drag: false });
+        }
+    }
+}
+
+/// Where the bar goes for a selection `s`, always inside of the card.
+fn bar_at(card: RectF, s: RectF) -> RectF {
+    let w = FORMATS.len() as f32 * FORMAT_W + 2.0 * BAR_PAD;
+    let x = s.x.min(card.x + card.w - w - BAR_GAP).max(card.x + BAR_GAP);
+    let (above, below) = (s.y - BAR_GAP - BAR_H, s.y + s.h + BAR_GAP);
+    let lowest = card.y + card.h - BAR_H - BAR_GAP;
+    let y = if above >= card.y { above } else { below.min(lowest) };
+    RectF { x, y, w, h: BAR_H }
 }
 
 impl Panel for NotesPanel {
@@ -193,6 +320,7 @@ impl Panel for NotesPanel {
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
+        self.named();
         self.text.keys.release();
         self.written();
         self.save(true);
@@ -214,12 +342,20 @@ impl Panel for NotesPanel {
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Note(a) = a else { return false };
         self.written();
+        if *a != NoteAction::Rename {
+            self.named();
+        }
         match a {
             NoteAction::New => {
                 self.new_note();
                 self.text.keys.focus(ctx.hwnd);
             }
             NoteAction::Open(i) => self.open_note(*i),
+            NoteAction::Rename => self.rename(ctx.hwnd),
+            NoteAction::Format(f) => {
+                self.text.format(*f);
+                self.written();
+            }
             NoteAction::Delete => self.delete(),
         }
         true
@@ -234,7 +370,22 @@ impl Panel for NotesPanel {
         (self.dirty || self.confirm.asking()).then_some(ASKING_MS)
     }
 
+    fn field(&mut self) -> Option<&mut Field> {
+        self.naming.is_some().then_some(&mut self.name)
+    }
+
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
+        if self.name.active() {
+            match c {
+                '\r' => self.named(),
+                '\u{1b}' => {
+                    self.naming = None;
+                    self.name.release();
+                }
+                c => self.name.on_char(c, ctx.hwnd),
+            }
+            return true;
+        }
         if !self.text.keys.active() {
             return false;
         }
@@ -248,25 +399,36 @@ impl Panel for NotesPanel {
     }
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        if self.name.active() {
+            return self.name.on_key(key);
+        }
         let meant = self.text.keys.active() && self.text.on_key(key);
         self.written();
         meant
     }
 
     fn on_press(&mut self, x: f32, y: f32, ctx: &mut Ctx) -> bool {
-        if !self.text.press(x, y) {
+        if self.field().is_some_and(|f| f.press(x, y)) {
+            return true;
+        }
+        // Its buttons are clicked, and the text below them isn't.
+        if self.bar.is_some_and(|b| b.contains(x, y)) || !self.text.press(x, y) {
             return false;
         }
+        self.named();
         self.text.keys.focus(ctx.hwnd);
         true
     }
 
     fn on_press_move(&mut self, x: f32, y: f32) {
-        self.text.drag(x, y);
+        match self.field() {
+            Some(f) => f.drag(x, y),
+            None => self.text.drag(x, y),
+        }
     }
 
     fn over_text(&self, x: f32, y: f32) -> bool {
-        self.text.contains(x, y)
+        self.text.contains(x, y) && !self.bar.is_some_and(|b| b.contains(x, y))
     }
 
     fn on_hover(&mut self, x: f32, y: f32) {
@@ -274,7 +436,7 @@ impl Panel for NotesPanel {
     }
 
     fn holds_open(&self) -> bool {
-        self.text.keys.has_keyboard()
+        self.text.keys.has_keyboard() || self.name.has_keyboard()
     }
 
     fn on_wheel(&mut self, delta: i32) -> bool {
@@ -289,6 +451,7 @@ impl Panel for NotesPanel {
 
 impl Drop for NotesPanel {
     fn drop(&mut self) {
+        self.named();
         self.written();
         self.save(true);
     }
@@ -297,7 +460,6 @@ impl Drop for NotesPanel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::Foundation::HWND;
 
     fn panel(name: &str) -> NotesPanel {
         let mut n = NotesPanel::new();
@@ -310,7 +472,7 @@ mod tests {
         n.written();
     }
 
-    fn titles(n: &NotesPanel) -> Vec<&str> {
+    fn titles(n: &NotesPanel) -> Vec<String> {
         n.notes.iter().map(Note::title).collect()
     }
 
@@ -323,7 +485,7 @@ mod tests {
         drop(n);
         let n = panel("notes-again");
         assert_eq!(titles(&n).len(), 2);
-        assert!(titles(&n).contains(&"Call") && titles(&n).contains(&"Milk"));
+        assert!(["Call", "Milk"].iter().all(|t| titles(&n).iter().any(|n| n == t)));
         std::fs::remove_file(kept::test_file("notes-again")).unwrap();
     }
 
@@ -348,17 +510,104 @@ mod tests {
         n.delete();
         assert_eq!(n.notes.len(), 2);
         n.delete();
-        assert_eq!((titles(&n), n.text.text()), (vec!["a"], "a"));
+        assert_eq!((titles(&n), n.text.text()), (vec!["a".to_string()], "a"));
         n.delete();
         n.delete();
         assert_eq!((n.notes.len(), n.text.text()), (1, ""));
         std::fs::remove_file(kept::test_file("notes-delete")).unwrap();
     }
 
+    fn call(n: &mut NotesPanel, name: &str) {
+        n.rename(HWND::default());
+        name.chars().for_each(|c| n.name.on_char(c, HWND::default()));
+        n.named();
+    }
+
+    #[test]
+    fn a_name_stays_whatever_is_written_until_it_is_emptied() {
+        let mut n = panel("notes-name");
+        write(&mut n, "milk");
+        call(&mut n, "");
+        assert_eq!(n.notes[0].name, "", "left as it was: still by its first words");
+        call(&mut n, " Shopping ");
+        assert_eq!((titles(&n), n.text.text()), (vec!["Shopping".to_string()], "milk"), "typed over what it was called");
+        write(&mut n, " and tea");
+        assert_eq!(titles(&n), ["Shopping"]);
+        drop(n);
+        let mut n = panel("notes-name");
+        assert_eq!(titles(&n), ["Shopping"]);
+        call(&mut n, "\u{8}");
+        assert_eq!(titles(&n), ["milk and tea"]);
+        drop(n);
+        std::fs::remove_file(kept::test_file("notes-name")).unwrap();
+    }
+
+    #[test]
+    fn a_note_with_only_a_name_is_kept() {
+        let mut n = panel("notes-only-name");
+        call(&mut n, "Ideas");
+        n.new_note();
+        assert_eq!(titles(&n), ["New note", "Ideas"]);
+        n.dirty = false;
+    }
+
+    #[test]
+    fn the_bar_is_over_the_selection_and_stays_in_the_card() {
+        let card = RectF { x: 100.0, y: 50.0, w: 400.0, h: 200.0 };
+        let at = |x: f32, y: f32, h: f32| bar_at(card, RectF { x, y, w: 30.0, h });
+        assert_eq!((at(150.0, 120.0, 18.0).x, at(150.0, 120.0, 18.0).y), (150.0, 86.0));
+        assert_eq!(at(150.0, 60.0, 18.0).y, 82.0, "no room above: below");
+        let all = at(490.0, 60.0, 180.0);
+        assert!(all.x + all.w <= 500.0 && all.y + all.h <= 250.0);
+    }
+
+    #[test]
+    fn a_button_of_the_bar_formats_and_is_kept() {
+        let mut n = panel("notes-format");
+        write(&mut n, "milk");
+        n.text.on_char(CTRL_A, HWND::default());
+        n.text.format(Format::Bold);
+        n.written();
+        write(&mut n, "\u{1}");
+        drop(n);
+        let mut n = panel("notes-format");
+        assert_eq!(n.notes[0].text, "milk");
+        n.text.select(0..4);
+        assert!(n.text.has(Format::Bold) && !n.text.has(Format::Italic));
+        drop(n);
+        std::fs::remove_file(kept::test_file("notes-format")).unwrap();
+    }
+
+    #[test]
+    #[ignore = "a picture"]
+    fn picture_notes_format() {
+        let text = "# Trip to the hills\n**Tickets:** coach B, seats *14* and *15*\n- torch, ~~umbrella~~ rain jacket\n  - __charger__\n> Ask Mira about the `Wi-Fi`\n```\nssh cabin\n```";
+        let (text, dress) = crate::ui::markdown::read(text);
+        let mut n = NotesPanel::new();
+        n.notes = vec![Note { looks: Kept::of(&dress), text: text.clone(), at_ms: now_unix_ms(), ..Note::default() }];
+        n.open_note(0);
+        crate::ui::painter::shot::tab_as("notes-markdown", PanelId::Notes, |p, area, hits| n.draw(p, area, hits));
+        n.text.keys = crate::ui::field::Keyboard::used();
+        n.text.select(text.find("coach").unwrap()..text.find(", seats").unwrap());
+        n.text.format(Format::Bold);
+        crate::ui::painter::shot::tab_as("notes-bar", PanelId::Notes, |p, area, hits| n.draw(p, area, hits));
+    }
+
+    #[test]
+    #[ignore = "a picture"]
+    fn picture_notes_name() {
+        let mut n = NotesPanel::new();
+        n.notes = vec![Note { name: "Groceries".into(), text: "milk\ntea".into(), at_ms: now_unix_ms(), ..Note::default() }];
+        n.open_note(0);
+        n.text.keys = crate::ui::field::Keyboard::used();
+        n.rename(HWND::default());
+        crate::ui::painter::shot::tab_as("notes-name", PanelId::Notes, |p, area, hits| n.draw(p, area, hits));
+    }
+
     #[test]
     #[ignore = "a picture for the README"]
     fn picture_notes() {
-        let ago = |text: &str, m: i64| Note { text: text.into(), at_ms: now_unix_ms() - m * 60_000 };
+        let ago = |text: &str, m: i64| Note { text: text.into(), at_ms: now_unix_ms() - m * 60_000, ..Note::default() };
         let mut n = NotesPanel::new();
         n.notes = vec![
             ago("Trip to the hills\n\nTickets: coach B, seats 14 and 15\nTake: torch, rain jacket, charger\n\nAsk Mira about the guest house", 2),

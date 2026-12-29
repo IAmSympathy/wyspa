@@ -293,23 +293,23 @@ impl ClockPanel {
     fn stop_typing(&mut self) {
         self.keep_name();
         self.typing = Typing::Nothing;
-        self.field.text.clear();
+        self.field.clear();
         self.field.release();
     }
 
     fn keep_name(&mut self) {
         if let (Typing::Name, Some(d)) = (self.typing, &mut self.draft) {
-            d.name = self.field.text.clone();
+            d.name = self.field.text().to_string();
         }
     }
 
     fn type_into(&mut self, what: Typing, ctx: &Ctx) {
         if self.typing != what {
             self.keep_name();
-            self.field.text = match (what, &self.draft) {
-                (Typing::Name, Some(d)) => d.name.clone(),
-                _ => String::new(),
-            };
+            self.field.set(match (what, &self.draft) {
+                (Typing::Name, Some(d)) => &d.name,
+                _ => "",
+            });
             self.typing = what;
         }
         self.field.focus(ctx.hwnd);
@@ -963,13 +963,17 @@ impl Panel for ClockPanel {
         Some(if self.page == Page::Stopwatch && self.stopwatch.runs() { STOPWATCH_MS } else { TICK_MS })
     }
 
+    fn field(&mut self) -> Option<&mut Field> {
+        matches!(self.typing, Typing::Name | Typing::City).then_some(&mut self.field)
+    }
+
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.field.active() {
             return false;
         }
         match (self.typing, c) {
             (Typing::City, '\r') => {
-                let asked = self.field.text.trim().to_string();
+                let asked = self.field.text().trim().to_string();
                 self.stop_typing();
                 self.forget_search();
                 if !asked.is_empty() {
@@ -988,13 +992,16 @@ impl Panel for ClockPanel {
                     None => return false,
                 }
             }
-            (_, c) => self.field.type_char(c),
+            (_, c) => self.field.on_char(c, ctx.hwnd),
         }
         true
     }
 
     fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
-        if self.typing != Typing::Numbers || !self.field.active() {
+        if self.typing != Typing::Numbers {
+            return self.field().is_some_and(|f| f.on_key(key));
+        }
+        if !self.field.active() {
             return false;
         }
         let Some(n) = self.numbers() else { return false };

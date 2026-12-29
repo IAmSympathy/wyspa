@@ -2,15 +2,17 @@
 //! which it takes when clicked and hands back when done.
 
 use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
 
+use crate::clipboard::watch;
 use crate::layout::RectF;
-use crate::ui::painter::{Painter, TextStyle};
+use crate::ui::painter::Painter;
+use crate::ui::textbox::TextBox;
 
 pub const MAX_TEXT: usize = 64;
-/// What Windows types for Ctrl+A.
-const CTRL_A: char = '\u{1}';
-const CARET_H: f32 = 14.0;
+/// What Windows types for Ctrl+V.
+const CTRL_V: char = '\u{16}';
 
 /// The keyboard while something in the island is typed into.
 #[derive(Default)]
@@ -22,6 +24,12 @@ pub struct Keyboard {
 }
 
 impl Keyboard {
+    /// In use, for tests and pictures: without a window.
+    #[cfg(test)]
+    pub fn used() -> Keyboard {
+        Keyboard { active: true, ..Keyboard::default() }
+    }
+
     pub fn active(&self) -> bool {
         self.active
     }
@@ -68,147 +76,155 @@ impl Keyboard {
 
 }
 
-#[derive(Default)]
 pub struct Field {
-    pub text: String,
-    keys: Keyboard,
-    /// Ctrl+A chose all of it: the next key replaces it (#39).
-    selected: bool,
+    line: TextBox,
+}
+
+impl Default for Field {
+    fn default() -> Field {
+        Field { line: TextBox::one_line() }
+    }
 }
 
 impl Field {
     /// Being typed into, for a picture: without a window.
     #[cfg(test)]
     pub fn typed(text: &str) -> Field {
-        Field { text: text.into(), keys: Keyboard { active: true, ..Keyboard::default() }, selected: false }
+        let mut f = Field::default();
+        f.line.keys = Keyboard::used();
+        f.set(text);
+        f
+    }
+
+    pub fn text(&self) -> &str {
+        self.line.text()
+    }
+
+    /// Another text, with the caret at its end.
+    pub fn set(&mut self, text: &str) {
+        self.line.set(text);
+    }
+
+    pub fn clear(&mut self) {
+        self.set("");
     }
 
     pub fn active(&self) -> bool {
-        self.keys.active()
+        self.line.keys.active()
     }
 
     pub fn focus(&mut self, hwnd: HWND) {
-        self.keys.focus(hwnd);
+        self.line.keys.focus(hwnd);
     }
 
     pub fn has_keyboard(&self) -> bool {
-        self.keys.has_keyboard()
+        self.line.keys.has_keyboard()
     }
 
     pub fn let_go(&mut self) {
-        self.keys.let_go();
+        self.line.keys.let_go();
     }
 
     pub fn release(&mut self) {
-        self.keys.release();
+        self.line.keys.release();
     }
 
-    pub fn type_char(&mut self, c: char) {
-        if c == CTRL_A {
-            self.selected = !self.text.is_empty();
-            return;
+    /// The keyboard goes from here to `other`, or from there to here,
+    /// without another window having it in between.
+    pub fn swap_keys(&mut self, other: &mut Keyboard) {
+        std::mem::swap(&mut self.line.keys, other);
+    }
+
+    /// A typed character, or Ctrl and a letter.
+    pub fn on_char(&mut self, c: char, hwnd: HWND) {
+        match c {
+            '\u{1b}' => self.clear(),
+            '\r' | '\n' | '\t' => {}
+            CTRL_V => {
+                if let Some(t) = watch::read_text(hwnd) {
+                    self.line.insert(&in_one_line(&t, self.room()));
+                }
+            }
+            c if !c.is_control() && self.room() == 0 => {}
+            c => self.line.on_char(c, hwnd),
         }
-        let was = std::mem::take(&mut self.selected);
-        self.text = match c {
-            // Backspace or a typed key takes the chosen text away.
-            '\u{8}' if was => String::new(),
-            c if was && !c.is_control() => edited("", c),
-            c => edited(&self.text, c),
-        };
     }
 
-    /// Whether Ctrl+A chose all of the text.
-    pub fn all_selected(&self) -> bool {
-        self.selected && !self.text.is_empty()
+    /// How many characters still fit, in place of what is selected.
+    fn room(&self) -> usize {
+        MAX_TEXT.saturating_sub(self.text().chars().count() - self.line.selected().chars().count())
+    }
+
+    /// Whether the key meant something here.
+    pub fn on_key(&mut self, key: VIRTUAL_KEY) -> bool {
+        self.active() && self.line.on_key(key)
+    }
+
+    /// The button went down at a point of the island. True: in here, and it
+    /// may select. Before it has the keyboard, only the caret goes there.
+    pub fn press(&mut self, x: f32, y: f32) -> bool {
+        self.line.press(x, y) && self.has_keyboard()
+    }
+
+    /// It is still down and has moved: select up to there.
+    pub fn drag(&mut self, x: f32, y: f32) {
+        self.line.drag(x, y);
     }
 
     /// The text (or `hint` while empty and unused) in `r`, with a caret.
-    pub fn draw(&self, p: &mut Painter, r: RectF, hint: &str, size: f32) {
-        let hinting = self.text.is_empty() && !self.active();
-        let (text, color) = if hinting { (hint, p.theme.subtext) } else { (self.text.as_str(), p.theme.text) };
-        let st = TextStyle { size, color, ..TextStyle::default() };
-        let tw = p.text_width(text, &st).ceil();
-        // Too long while typing: its end shows, where the typing is.
-        let over = if self.active() { (tw + 3.0 - r.w).max(0.0) } else { 0.0 };
-        if self.active() && self.all_selected() {
-            // Chosen with Ctrl+A: marked behind, as Windows' fields do.
-            let a = p.theme.accent;
-            let mark = RectF { x: r.x - 2.0, y: r.y + (r.h - CARET_H - 4.0) / 2.0, w: (tw + 4.0).min(r.w + 2.0), h: CARET_H + 4.0 };
-            p.round_rect(mark, 3.0, crate::config::Rgba(a.0, a.1, a.2, 0x70));
-        }
-        if over > 0.0 {
-            p.push_clip(r);
-            p.text(text, RectF { x: r.x - over, w: tw + 2.0, ..r }, &st);
-            p.pop_clip();
-        } else {
-            p.text(text, r, &st);
-        }
-        if self.active() {
-            // A drawn caret, centred in the box (a typed "|" sits low).
-            let x = caret_x(r.x, r.w, tw);
-            let caret = RectF { x, y: r.y + (r.h - CARET_H) / 2.0, w: 1.5, h: CARET_H };
-            let c = p.theme.text;
-            p.round_rect(caret, 0.75, c);
-        }
+    pub fn draw(&mut self, p: &mut Painter, r: RectF, hint: &str, size: f32) {
+        self.line.draw_line(p, r, hint, size);
     }
 }
 
-/// `text` after typing `c` (Backspace deletes, Esc clears; other control
-/// characters are ignored). At most `MAX_TEXT` characters.
-fn edited(text: &str, c: char) -> String {
-    match c {
-        '\u{8}' => {
-            let mut s = text.to_string();
-            s.pop();
-            s
-        }
-        '\u{1b}' => String::new(),
-        c if c.is_control() || text.chars().count() >= MAX_TEXT => text.to_string(),
-        c => format!("{text}{c}"),
-    }
-}
-
-/// Where the caret goes: just after the typed text, never past the field's end.
-fn caret_x(field_x: f32, field_w: f32, text_w: f32) -> f32 {
-    field_x + text_w.min(field_w - 2.0) + 1.0
+/// Pasted text as a field takes it: at most `room` characters.
+fn in_one_line(s: &str, room: usize) -> String {
+    s.trim().replace("\r\n", " ").replace(['\r', '\n', '\t'], " ").chars().filter(|c| !c.is_control()).take(room).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn caret_sits_after_the_text_and_never_past_the_field() {
-        assert_eq!(caret_x(100.0, 80.0, 0.0), 101.0);
-        assert_eq!(caret_x(100.0, 80.0, 30.0), 131.0);
-        assert_eq!(caret_x(100.0, 80.0, 500.0), 179.0);
+    fn type_in(f: &mut Field, s: &str) {
+        s.chars().for_each(|c| f.on_char(c, HWND::default()));
     }
 
     #[test]
     fn typing_edits_the_text() {
-        assert_eq!(edited("ab", 'c'), "abc");
-        assert_eq!(edited("abc", '\u{8}'), "ab");
-        assert_eq!(edited("", '\u{8}'), "");
-        assert_eq!(edited("abc", '\u{1b}'), "");
-        assert_eq!(edited("ab", '\r'), "ab");
-        assert_eq!(edited("ab", 'é'), "abé");
+        let mut f = Field::typed("ab");
+        type_in(&mut f, "c");
+        assert_eq!(f.text(), "abc");
+        type_in(&mut f, "\u{8}\r\n\té");
+        assert_eq!(f.text(), "abé");
+        type_in(&mut f, "\u{1b}\u{8}");
+        assert_eq!(f.text(), "");
+    }
+
+    #[test]
+    fn a_full_field_takes_a_character_only_for_another() {
         let long = "x".repeat(MAX_TEXT);
-        assert_eq!(edited(&long, 'y'), long);
+        let mut f = Field::typed(&long);
+        type_in(&mut f, "y");
+        assert_eq!(f.text(), long);
+        type_in(&mut f, "\u{1}y");
+        assert_eq!(f.text(), "y");
     }
 
     #[test]
     fn ctrl_a_selects_everything_and_the_next_key_replaces_it() {
         let mut f = Field::typed("chrome");
-        f.type_char(CTRL_A);
-        assert!(f.all_selected() && f.text == "chrome");
-        f.type_char('x');
-        assert!(!f.all_selected());
-        assert_eq!(f.text, "x");
-        f.type_char(CTRL_A);
-        f.type_char('\u{8}');
-        assert_eq!(f.text, "", "Backspace clears what is selected");
-        // Nothing to select in an empty field.
-        f.type_char(CTRL_A);
-        assert!(!f.all_selected());
+        type_in(&mut f, "\u{1}");
+        assert_eq!((f.line.selected(), f.text()), ("chrome", "chrome"));
+        type_in(&mut f, "x");
+        assert_eq!((f.line.selected(), f.text()), ("", "x"));
+        type_in(&mut f, "\u{1}\u{8}");
+        assert_eq!(f.text(), "", "Backspace clears what is selected");
+    }
+
+    #[test]
+    fn pasted_lines_become_one_that_fits() {
+        assert_eq!(in_one_line("  milk\r\nand\ttea\n", 64), "milk and tea");
+        assert_eq!(in_one_line("été 2026", 3), "été");
     }
 }

@@ -118,12 +118,12 @@ impl TodoPanel {
         self.items.iter().filter(|t| !t.done).count()
     }
 
-    fn draw_write(&self, p: &mut Painter, r: RectF, now: i64, hits: &mut Vec<HitRegion>) {
+    fn draw_write(&mut self, p: &mut Painter, r: RectF, now: i64, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         p.field(r, self.field.active());
         p.icon(GLYPH_ADD, RectF { x: r.x + 10.0, w: 14.0, ..r }, 10.0, theme.accent);
         // While typing, the day that is understood shows at the end.
-        let when = parse(&self.field.text, now).and_then(|(_, due)| due).filter(|_| self.field.active()).map(|at| format!("{}  ·  Enter", when_text(at, now)));
+        let when = parse(self.field.text(), now).and_then(|(_, due)| due).filter(|_| self.field.active()).map(|at| format!("{}  ·  Enter", when_text(at, now)));
         let st = TextStyle { size: 11.5, color: theme.subtext, align: Align::Right, ..TextStyle::default() };
         let when_w = when.as_ref().map_or(0.0, |w| p.text_width(w, &st).ceil() + 12.0);
         self.field.draw(p, RectF { x: r.x + 31.0, w: r.w - 43.0 - when_w, ..r }, tr("Add a task, e.g. Pay rent friday"), 12.5);
@@ -266,19 +266,23 @@ impl Panel for TodoPanel {
         self.confirm.asking().then_some(ASKING_MS)
     }
 
-    fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.field)
+    }
+
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.field.active() {
             return false;
         }
         match c {
             '\r' => {
-                let text = self.field.text.clone();
+                let text = self.field.text().to_string();
                 if self.add(&text, remind::now()) {
-                    self.field.text.clear();
+                    self.field.clear();
                 }
             }
-            '\u{1b}' if self.field.text.is_empty() => self.field.release(),
-            c => self.field.type_char(c),
+            '\u{1b}' if self.field.text().is_empty() => self.field.release(),
+            c => self.field.on_char(c, ctx.hwnd),
         }
         true
     }

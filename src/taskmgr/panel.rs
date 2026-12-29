@@ -9,6 +9,8 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use super::calc::{AppRow, ProcId};
 use super::endtask::{self, EndEvent, EndState, FORCE_AFTER_MS, end_step};
 use super::sampler::{Sampler, SystemSample};
+use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
+
 use crate::config::{Rgba, SortBy};
 use crate::events::AppEvent;
 use crate::layout::RectF;
@@ -230,7 +232,7 @@ impl TaskPanel {
     fn search(&mut self) {
         self.first = 0;
         if let Some(s) = &self.sampler {
-            s.find(&self.find.text);
+            s.find(self.find.text());
         }
     }
 }
@@ -283,7 +285,7 @@ impl TaskPanel {
         ]
     }
 
-    fn draw_list_head(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+    fn draw_list_head(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         let find = RectF { w: FIND_W, ..r };
         p.field(find, self.find.active());
@@ -393,7 +395,7 @@ impl Panel for TaskPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.find.release();
-        self.find.text.clear();
+        self.find.clear();
         if let Some(s) = self.sampler.take() {
             s.stop();
         }
@@ -418,7 +420,7 @@ impl Panel for TaskPanel {
         let head = RectF { x: area.x, y: area.y + TILE_H + GAP, w: area.w, h: LIST_HEAD_H };
         self.draw_list_head(p, head, hits);
         let top = head.y + LIST_HEAD_H + 2.0;
-        if s.apps.is_empty() && !self.find.text.trim().is_empty() {
+        if s.apps.is_empty() && !self.find.text().trim().is_empty() {
             let st = TextStyle { size: 12.0, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
             p.text(tr("No app matches"), RectF { y: top, h: ROW_H * 2.0, ..area }, &st);
         }
@@ -445,16 +447,30 @@ impl Panel for TaskPanel {
         }
     }
 
-    fn on_char(&mut self, c: char, _ctx: &mut Ctx) -> bool {
+    fn field(&mut self) -> Option<&mut Field> {
+        Some(&mut self.find)
+    }
+
+    fn on_key(&mut self, key: VIRTUAL_KEY, _ctx: &mut Ctx) -> bool {
+        let before = self.find.text().to_string();
+        let meant = self.find.on_key(key);
+        // Del takes characters away.
+        if self.find.text() != before {
+            self.search();
+        }
+        meant
+    }
+
+    fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
         if !self.find.active() {
             return false;
         }
         match c {
             // Esc empties the box, then lets go of it.
-            '\u{1b}' if self.find.text.is_empty() => self.find.release(),
-            '\u{1b}' => self.find.text.clear(),
+            '\u{1b}' if self.find.text().is_empty() => self.find.release(),
+            '\u{1b}' => self.find.clear(),
             '\r' => {}
-            c => self.find.type_char(c),
+            c => self.find.on_char(c, ctx.hwnd),
         }
         self.search();
         true
