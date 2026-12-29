@@ -555,7 +555,7 @@ pub struct HealthCfg {
 
 impl Default for HealthCfg {
     fn default() -> Self {
-        Self { water: false, water_min: 60, eyes: false, eyes_min: 20, breaks: false, breaks_min: 50, bedtime: false, bedtime_at: 23 * 60, show_s: 12, sound: false }
+        Self { water: false, water_min: 60, eyes: false, eyes_min: 20, breaks: false, breaks_min: 50, bedtime: false, bedtime_at: 23 * 60, show_s: 5, sound: false }
     }
 }
 
