@@ -11,7 +11,7 @@ use std::time::Instant;
 use windows::Foundation::Numerics::Vector2;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::SystemInformation::GetTickCount64;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_LWIN};
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_ESCAPE, VK_LWIN};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
@@ -42,12 +42,12 @@ use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, rest_size, seen};
+use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, presence_beside_start, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::frames::FrameClock;
 use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
-use crate::taskbar::{self, clock};
+use crate::taskbar::{self, clock, winwatch::shell_panel_in_front};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::field::Keyboard;
 use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
@@ -60,6 +60,7 @@ use crate::window::tray::{Tray, TrayCommand};
 use crate::window::handle::Handle;
 use crate::window::twin::Twin;
 use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
+use crate::window::keyhook::press_nothing;
 use crate::window::openkey::OpenKey;
 use crate::window::{foreground, overlay};
 
@@ -251,8 +252,10 @@ pub struct App {
     hotkeys: Hotkeys,
     refused: Refused,
     open_key: Option<OpenKey>,
-    /// Opened with its key: it stays until it is used, and over a fullscreen app until it has closed again.
+    /// Opened with its key, or beside Start over a fullscreen app: it isn't hidden for that app until it has closed again.
     called: bool,
+    /// Start was asked to go, and the island takes the keyboard until then.
+    after_start: Option<u64>,
     /// The keyboard while it is open that way.
     keyboard: Keyboard,
     preview: Option<Preview>,
@@ -662,6 +665,7 @@ impl App {
             refused: Refused::default(),
             open_key: None,
             called: false,
+            after_start: None,
             keyboard: Keyboard::default(),
             preview: None,
             picker: None,
@@ -822,6 +826,37 @@ impl App {
         if !monitors::game_holds_screen() {
             let hwnd = self.hwnd();
             self.keyboard.focus(hwnd);
+        }
+    }
+
+    /// Opened by the pointer beside Start, over a fullscreen app: Start lies over every other window and lets none have the keyboard, so
+    /// it goes first (Esc).
+    fn close_start(&mut self) {
+        if self.size == SizeClass::Expanded && self.called && shell_panel_in_front().is_some() {
+            self.after_start = Some(Self::now_ms() + AFTER_START_MS);
+            crate::controls::system::send_keys(&[VK_ESCAPE.0]);
+        }
+    }
+
+    /// Start goes, and the app under it comes to the front, once or twice: the island takes the keyboard each time, before a game keeps
+    /// the pointer to itself again.
+    fn follow_start(&mut self) {
+        let Some(until) = self.after_start else { return };
+        if Self::now_ms() >= until {
+            self.after_start = None;
+            return;
+        }
+        // The game may move the pointer off it.
+        self.held_until = Some(u64::MAX);
+        if shell_panel_in_front().is_some() || self.keyboard.has_keyboard() {
+            return;
+        }
+        // Windows lets the last program with input come to the front.
+        press_nothing();
+        let hwnd = self.hwnd();
+        self.keyboard.focus(hwnd);
+        if let Some(app) = foreground::fullscreen_window(self.monitor.rect) {
+            self.keyboard.give_back_to(app);
         }
     }
 
@@ -1662,6 +1697,8 @@ impl App {
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
             return;
         }
+        // Typing in it closes Start: it stays all the same.
+        self.called |= self.over_fullscreen();
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
@@ -1687,6 +1724,7 @@ impl App {
 
     fn collapse(&mut self) {
         self.collapse_pending = false;
+        self.after_start = None;
         self.held_until = None;
         if self.size != SizeClass::Expanded {
             return;
@@ -2278,7 +2316,16 @@ impl App {
     fn presence_on(&self, screen: RectI) -> Presence {
         let cfg = &self.cfg.current.island;
         let (fullscreen, maximized) = foreground::screen_state(&foreground::app_windows(screen), screen);
-        presence(fullscreen, maximized, cfg)
+        match presence(fullscreen, maximized, cfg) {
+            Presence::Hidden if shell_panel_in_front().is_some() => presence_beside_start(fullscreen, maximized, cfg),
+            p => p,
+        }
+    }
+
+    /// Whether a fullscreen app would hide it if Start weren't open.
+    fn over_fullscreen(&self) -> bool {
+        let screen = self.monitor.rect;
+        self.cfg.current.island.hide_in_fullscreen && foreground::screen_state(&foreground::app_windows(screen), screen).0
     }
 
     fn on_foreground(&mut self) {
@@ -2324,6 +2371,10 @@ impl App {
         let delay = self.cfg.current.island.hover_delay_ms;
         if self.size == SizeClass::Expanded {
             self.dwell.update(inside, now, delay);
+            if self.after_start.is_some() {
+                self.follow_start();
+                return;
+            }
             // Clicked elsewhere: done with it.
             let left = self.keyboard.active() && !self.keyboard.has_keyboard();
             if inside || left {
@@ -2342,6 +2393,7 @@ impl App {
         if !hidden && !self.away() && self.dwell.update(inside && !using, now, delay) {
             self.pick_first_tab(now);
             self.expand();
+            self.close_start();
             return;
         }
         if !hidden && !self.called && !self.waiting.is_empty() {
@@ -2586,6 +2638,7 @@ impl App {
                     SetTimer(Some(self.hwnd()), TIMER_SETTLE, SETTLE_MS, None);
                     SetTimer(Some(self.hwnd()), TIMER_RECHECK, RECHECK_MS, None);
                 }
+                self.follow_start();
                 self.on_foreground();
                 taskbar::on_foreground();
                 Some(LRESULT(0))
@@ -3085,6 +3138,8 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
+/// How long Start and the app under it may take to settle.
+const AFTER_START_MS: u64 = 800;
 
 /// How long it waits for a pointer that pulled its grip further than it goes.
 const PULL_HOLD_MS: u64 = 1_500;
