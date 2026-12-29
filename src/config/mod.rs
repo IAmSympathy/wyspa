@@ -99,9 +99,12 @@ pub enum Backdrop {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum SortBy {
+    /// Every app from A to Z, so the rows keep their places.
     #[default]
+    Name,
     Cpu,
     Memory,
+    Gpu,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -788,7 +791,7 @@ pub struct TaskMgrCfg {
 
 impl Default for TaskMgrCfg {
     fn default() -> Self {
-        Self { rows: 8, sort: SortBy::Cpu }
+        Self { rows: 8, sort: SortBy::Name }
     }
 }
 
@@ -1056,6 +1059,15 @@ mod tests {
         let t = Config::default().taskbar;
         assert!(!t.enabled && !t.preview);
         assert_eq!((t.monitors, t.edge, t.height, t.pinned.clone()), (BarMonitors::All, BarEdge::Auto, 48.0, None));
+    }
+
+    #[test]
+    fn the_task_manager_goes_by_name_unless_told_otherwise() {
+        assert_eq!(parse("").unwrap().taskmgr.sort, SortBy::Name);
+        assert_eq!(parse("[taskmgr]\nrows = 10\n").unwrap().taskmgr.sort, SortBy::Name);
+        for (text, by) in [("name", SortBy::Name), ("cpu", SortBy::Cpu), ("gpu", SortBy::Gpu), ("memory", SortBy::Memory)] {
+            assert_eq!(parse(&format!("[taskmgr]\nsort = \"{text}\"\n")).unwrap().taskmgr.sort, by);
+        }
     }
 
     #[test]

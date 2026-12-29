@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	Otro sitio: copia su vín
 Answer what is running…	Responde al programa en curso…
 App	Aplicación
 Appearance	Apariencia
-Apps listed in the Task Manager tab	Aplicaciones de la pestaña Administrador de tareas
 Apps on each screen	Aplicaciones en cada pantalla
 Apps, Windows settings and your files, by name	Aplicaciones, configuración de Windows y tus archivos, por nombre
 Area	Área
@@ -277,6 +276,7 @@ Music websites	Sitios de música
 Muted	Silenciado
 Muted apps	Aplicaciones silenciadas
 NET	RED
+Name	Nombre
 Narrator	Narrador
 Nature	Naturaleza
 Nearby sharing	Uso compartido en proximidad
@@ -674,6 +674,7 @@ Keyboard language	Idioma del teclado
 Shown when you have more than one; a click switches	Aparece si hay varios idiomas de teclado. Haz clic para cambiar de idioma
 Start button	Botón Inicio
 The Windows logo in your accent colour, or in Windows' blue	El logotipo de Windows en tu color de énfasis o en el azul de Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Las aplicaciones más activas en la pestaña Administrador de tareas; por nombre se muestran todas
 Windows blue	Azul de Windows
 Keep room for the island	Reservar espacio para la isla
 Maximised and snapped windows stop below it	Las ventanas maximizadas y acopladas quedan debajo

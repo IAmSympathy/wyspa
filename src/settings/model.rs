@@ -592,15 +592,20 @@ pub fn pages() -> Vec<Page> {
                             get: |c| c.widgets.units.name(),
                         },
                     ),
-                    row(k!("Task Manager rows"), k!("Apps listed in the Task Manager tab"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
+                    row(k!("Task Manager rows"), k!("The busiest apps in the Task Manager tab; by name it lists them all"), slider("taskmgr", "rows", 4.0, 12.0, 1.0, "", |c| c.taskmgr.rows as f32)).apart(),
                     row(
                         k!("Task Manager order"),
                         "",
                         Control::Choice {
                             table: "taskmgr",
                             key: "sort",
-                            options: &[("cpu", k!("CPU")), ("memory", k!("Memory"))],
-                            get: |c| if c.taskmgr.sort == SortBy::Memory { "memory" } else { "cpu" },
+                            options: &[("name", k!("Name")), ("cpu", k!("CPU")), ("gpu", k!("GPU")), ("memory", k!("Memory"))],
+                            get: |c| match c.taskmgr.sort {
+                                SortBy::Name => "name",
+                                SortBy::Cpu => "cpu",
+                                SortBy::Gpu => "gpu",
+                                SortBy::Memory => "memory",
+                            },
                         },
                     ),
                     row(

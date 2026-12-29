@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	दूसरी वेब
 Answer what is running…	चल रहे प्रोग्राम को जवाब दें…
 App	ऐप
 Appearance	रूप
-Apps listed in the Task Manager tab	कार्य प्रबंधक टैब में दिखने वाले ऐप्स
 Apps on each screen	हर स्क्रीन पर ऐप्स
 Apps, Windows settings and your files, by name	ऐप्स, Windows सेटिंग्स और आपकी फ़ाइलें, नाम से
 Area	क्षेत्र
@@ -277,6 +276,7 @@ Music websites	संगीत वेबसाइटें
 Muted	म्यूट
 Muted apps	म्यूट किए गए ऐप्स
 NET	नेटवर्क
+Name	नाम
 Narrator	कथावाचक
 Nature	प्रकृति
 Nearby sharing	आस-पास साझाकरण
@@ -674,6 +674,7 @@ Keyboard language	कीबोर्ड भाषा
 Shown when you have more than one; a click switches	एक से ज़्यादा कीबोर्ड भाषाएँ होने पर दिखता है। भाषा बदलने के लिए क्लिक करें
 Start button	स्टार्ट बटन
 The Windows logo in your accent colour, or in Windows' blue	Windows लोगो आपके एक्सेंट रंग में या Windows के नीले रंग में
+The busiest apps in the Task Manager tab; by name it lists them all	कार्य प्रबंधक टैब में सबसे व्यस्त ऐप्स; नाम के क्रम में यह सभी ऐप्स दिखाता है
 Windows blue	Windows नीला
 Keep room for the island	आइलैंड के लिए जगह छोड़ें
 Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं

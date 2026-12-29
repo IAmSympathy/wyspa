@@ -31,7 +31,6 @@ Another website: copy its link, then press Paste link.	ほかのサイト: リ�
 Answer what is running…	実行中のプログラムに入力…
 App	アプリ
 Appearance	外観
-Apps listed in the Task Manager tab	タスク マネージャー タブに表示するアプリの数
 Apps on each screen	各画面のアプリ
 Apps, Windows settings and your files, by name	アプリ、Windows の設定、ファイルを名前で検索
 Area	範囲
@@ -277,6 +276,7 @@ Music websites	音楽サイト
 Muted	ミュート
 Muted apps	ミュートしたアプリ
 NET	ネット
+Name	名前
 Narrator	ナレーター
 Nature	自然
 Nearby sharing	近距離共有
@@ -674,6 +674,7 @@ Keyboard language	キーボードの言語
 Shown when you have more than one; a click switches	キーボードの言語が複数あるときに表示し、クリックで言語を切り替えます
 Start button	スタート ボタン
 The Windows logo in your accent colour, or in Windows' blue	Windows ロゴをアクセントカラーまたは Windows の青で表示
+The busiest apps in the Task Manager tab; by name it lists them all	タスク マネージャー タブに表示する負荷の高いアプリの数。名前順ではすべて表示します
 Windows blue	Windows の青
 Keep room for the island	アイランド用のスペースを確保
 Maximised and snapped windows stop below it	最大化やスナップしたウィンドウはその下に収まります

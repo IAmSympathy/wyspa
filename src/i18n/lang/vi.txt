@@ -30,7 +30,6 @@ Another website: copy its link, then press Paste link.	Trang khác: sao chép li
 Answer what is running…	Trả lời chương trình đang chạy…
 App	Ứng dụng
 Appearance	Giao diện
-Apps listed in the Task Manager tab	Ứng dụng hiển thị trong tab Trình quản lý tác vụ
 Apps on each screen	Ứng dụng trên mỗi màn hình
 Apps, Windows settings and your files, by name	Ứng dụng, cài đặt Windows và tệp của bạn, theo tên
 Area	Vùng
@@ -279,6 +278,7 @@ Music websites	Trang web nhạc
 Muted	Đã tắt tiếng
 Muted apps	Ứng dụng bị tắt tiếng
 NET	MẠNG
+Name	Tên
 Narrator	Trình tường thuật
 Nature	Thiên nhiên
 Nearby sharing	Chia sẻ lân cận
@@ -684,6 +684,7 @@ Quick settings	Cài đặt nhanh
 Shown when you have more than one; a click switches	Hiện khi có nhiều ngôn ngữ bàn phím. Nhấp để chuyển ngôn ngữ
 Start button	Nút Start
 The Windows logo in your accent colour, or in Windows' blue	Logo Windows theo màu nhấn của bạn, hoặc màu xanh của Windows
+The busiest apps in the Task Manager tab; by name it lists them all	Các ứng dụng bận nhất trong tab Trình quản lý tác vụ; theo tên thì hiện tất cả
 Volume per app	Âm lượng theo ứng dụng
 Wi-Fi or cable; a click shows how fast it is	Wi-Fi hoặc cáp; nhấp để xem tốc độ
 Network speed always shown	Luôn hiện tốc độ mạng
