@@ -1194,7 +1194,7 @@ impl App {
             log::debug(&format!("coming down failed: {e}"));
         } else if g.grip.is_some() && !self.cursor_inside() {
             // Pulled as far as it goes, and the pointer further: time to come back to it.
-            self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
+            self.held_until = Some(Self::now_ms() + PULL_HOLD_MS);
         }
     }
 
@@ -2346,7 +2346,10 @@ impl App {
             hover_zone(self.target_rect, self.area.top)
         } else {
             let px = |d: f32| (d * self.monitor.scale).round() as i32;
-            catch_zone(self.target_rect, self.area.top, self.monitor.rect.top, px(BAR_CLEAR_DIP), px(BAR_CATCH_DIP))
+            let island = &self.cfg.current.island;
+            let unseen = island.always_hide && !self.size.is_popup();
+            let at = if unseen { crate::layout::unseen_rect(self.area, self.monitor.scale, island) } else { self.target_rect };
+            catch_zone(at, self.area.top, self.monitor.rect.top, px(BAR_CLEAR_DIP), px(BAR_CATCH_DIP))
         }
     }
 
@@ -2924,6 +2927,9 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
+
+/// How long it waits for a pointer that pulled its grip further than it goes.
+const PULL_HOLD_MS: u64 = 1_500;
 
 /// Whether an island opened from the dock is still waiting for the pointer.
 fn held_open(until: Option<u64>, now: u64) -> bool {

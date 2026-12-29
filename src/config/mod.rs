@@ -151,7 +151,8 @@ pub struct IslandCfg {
     pub always_hide: bool,
     pub dodge: Dodge,
     pub idle: Idle,
-    pub slim_w: f32,
+    /// The thin line's width; without it, that of the closed island.
+    pub slim_w: Option<f32>,
     pub slim_h: f32,
     /// The closed island in its theme's colour, solid: what is behind it
     /// doesn't show through (the music's colour still does).
@@ -193,7 +194,7 @@ impl Default for IslandCfg {
             always_hide: false,
             dodge: Dodge::Slim,
             idle: Idle::Clock,
-            slim_w: 120.0,
+            slim_w: None,
             slim_h: 6.0,
             solid: false,
             music_line: false,
@@ -1289,7 +1290,7 @@ speed = \"quick\"
         let i = parse("").unwrap().island;
         assert_eq!(i.hover_delay_ms, 250);
         assert_eq!(i.dodge, Dodge::Slim);
-        assert_eq!((i.slim_w, i.slim_h), (120.0, 6.0));
+        assert_eq!((i.slim_w, i.slim_h), (None, 6.0));
         assert_eq!(parse("[island]
 dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
     }

@@ -85,9 +85,6 @@ impl SizeClass {
 /// Popup sizes, never wider than the open island.
 const LEVEL_SIZE: (f32, f32) = (230.0, 38.0);
 const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
-/// The idle island's body, without shoulders.
-const IDLE_WIDTH: f32 = 148.0;
-const IDLE_HEIGHT: f32 = 30.0;
 /// What the song's title, its artist and its lyrics add to the closed island.
 pub const MUSIC_TITLE_W: f32 = 210.0;
 /// Open and narrower than this, the tabs' contents would overlap.
@@ -109,9 +106,8 @@ pub fn closed_width(cfg: &IslandCfg) -> f32 {
 /// Island size in DIPs for a state.
 pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
     match size {
-        SizeClass::Slim => (cfg.slim_w, cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
-        SizeClass::Idle => ((IDLE_WIDTH + 2.0 * shoulder_dip(cfg, size)).min(closed_width(cfg)), IDLE_HEIGHT.min(cfg.collapsed_h)),
-        SizeClass::Collapsed => (closed_width(cfg), cfg.collapsed_h),
+        SizeClass::Slim => (cfg.slim_w.unwrap_or(closed_width(cfg)), cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
+        SizeClass::Idle | SizeClass::Collapsed => (closed_width(cfg), cfg.collapsed_h),
         SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(open_width(cfg)), cfg.collapsed_h),
         SizeClass::Level | SizeClass::Popup => {
             let (w, h) = if size == SizeClass::Level { LEVEL_SIZE } else { POPUP_SIZE };
@@ -119,6 +115,12 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
         }
         SizeClass::Expanded => (open_width(cfg), cfg.expanded_h),
     }
+}
+
+/// Where the pointer opens an island that isn't shown while closed (`always_hide`): as large as the closed one, from the top of its area.
+pub fn unseen_rect(area: RectI, scale: f32, cfg: &IslandCfg) -> RectI {
+    let r = island_rect(area, scale, cfg, SizeClass::Collapsed);
+    RectI { top: area.top, bottom: area.top + r.height(), ..r }
 }
 
 /// The island's screen rectangle: horizontally centred on the monitor, at the top.
@@ -171,15 +173,17 @@ pub fn frame_rect(monitor: RectI, scale: f32, cfg: &IslandCfg) -> RectI {
     SizeClass::ALL.iter().map(|s| island_rect(monitor, scale, cfg, *s)).reduce(|a, b| a.union(&b)).unwrap_or_default()
 }
 
-/// Pulled by its grip, the open island gets no lower than this, unless it is set lower, and stays this far from the screen's bottom (DIP).
-const PULL_MIN: f32 = 200.0;
+/// How low and how high the open island can be set, and pulled by its grip (DIP).
+pub const OPEN_HEIGHT_MIN: f32 = 200.0;
+pub const OPEN_HEIGHT_MAX: f32 = 400.0;
+/// Pulled, it stays this far from the screen's bottom (DIP).
 const PULL_GAP: f32 = 12.0;
 
 /// How low and how high (DIP) the open island can be pulled. `area`: where it sits; `bottom`: of the screen, less a bar there.
 pub fn pull_range(area: RectI, bottom: i32, scale: f32, cfg: &IslandCfg) -> (f32, f32) {
     let top = island_rect(area, scale, cfg, SizeClass::Expanded).top;
     let room = (bottom - top) as f32 / scale - PULL_GAP;
-    (PULL_MIN.min(cfg.expanded_h), room.max(cfg.expanded_h))
+    (OPEN_HEIGHT_MIN.min(cfg.expanded_h), room.min(OPEN_HEIGHT_MAX).max(cfg.expanded_h))
 }
 
 /// The open island's height once its grip, taken hold of at height `from`, has gone `by` DIP down, and how far the grip went up past
@@ -273,12 +277,14 @@ mod tests {
     }
 
     #[test]
-    fn the_idle_island_is_never_larger_than_the_closed_one() {
-        let floating = IslandCfg { shape: Shape::Floating, ..IslandCfg::default() };
-        assert_eq!(island_size_dip(&floating, SizeClass::Idle), (148.0, 30.0));
-        assert_eq!(island_size_dip(&IslandCfg::default(), SizeClass::Idle), (172.0, 30.0));
-        let small = IslandCfg { collapsed_w: 140.0, collapsed_h: 26.0, ..floating };
-        assert_eq!(island_size_dip(&small, SizeClass::Idle), (140.0, 26.0));
+    fn the_closed_size_counts_for_the_clock_the_line_and_the_unseen_island() {
+        let cfg = IslandCfg { shape: Shape::Floating, collapsed_w: 300.0, collapsed_h: 40.0, ..IslandCfg::default() };
+        assert_eq!(island_size_dip(&cfg, SizeClass::Idle), (300.0, 40.0));
+        assert_eq!(island_size_dip(&cfg, SizeClass::Slim), (300.0, 6.0), "how thick it is has a setting of its own");
+        assert_eq!(island_size_dip(&IslandCfg { slim_w: Some(90.0), ..cfg.clone() }, SizeClass::Slim).0, 90.0, "set by hand");
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        // From the edge on, where the pointer stops, though a floating island would be lower.
+        assert_eq!(unseen_rect(screen, 1.5, &cfg), RectI { left: 735, top: 0, right: 1185, bottom: 60 });
     }
 
     #[test]
@@ -286,7 +292,7 @@ mod tests {
         let m = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
         let cfg = IslandCfg::default();
         let r = island_rect(m, 1.25, &cfg, SizeClass::Slim);
-        assert_eq!((r.width(), r.height(), r.top), (150, 8, 0));
+        assert_eq!((r.width(), r.height(), r.top), (250, 8, 0));
         assert_eq!(corner_radius(&cfg, SizeClass::Slim, 1.25), 3.75);
     }
 
@@ -320,14 +326,16 @@ mod tests {
     }
 
     #[test]
-    fn the_grip_pulls_the_open_island_down_to_the_bottom_of_the_screen() {
+    fn the_grip_pulls_the_open_island_as_high_as_settings_allow() {
         let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
         let cfg = IslandCfg::default();
-        // A taskbar holds the last 48 px.
-        assert_eq!(pull_range(screen, 1032, 1.0, &cfg), (200.0, 1020.0));
-        assert_eq!(pull_range(screen, 1032, 1.5, &cfg), (200.0, 676.0));
+        assert_eq!(pull_range(screen, 1032, 1.0, &cfg), (200.0, 400.0));
+        // A low screen, whose taskbar begins at 552 px.
+        assert_eq!(pull_range(screen, 552, 1.5, &cfg), (200.0, 356.0));
+        let by_hand = IslandCfg { expanded_h: 500.0, ..IslandCfg::default() };
+        assert_eq!(pull_range(screen, 1032, 1.0, &by_hand).1, 500.0, "set higher in the file");
         let floating = IslandCfg { shape: Shape::Floating, expanded_h: 180.0, ..IslandCfg::default() };
-        assert_eq!(pull_range(screen, 1032, 1.0, &floating), (180.0, 1012.0), "below its gap; one set lower than that stays as it is");
+        assert_eq!(pull_range(screen, 1032, 1.0, &floating), (180.0, 400.0), "one set lower than that stays as it is");
         assert_eq!(pull_range(screen, 100, 1.0, &cfg).1, 260.0, "no room: as high as it is set");
     }
 

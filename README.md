@@ -33,7 +33,7 @@ add-on list and its folders keep that name.
   The island can take the cover's colour, which then flows into the next song's (Settings, Music).
 - **On every screen**: follows the pointer, stays on one screen, or shows an island on each (Settings, Screen).
 - **Out of the way**: take the open island by a free spot and push it up; a thin line stays, which you click or pull to get it back.
-- **More room**: pull the grip at the bottom of the open island down to see more, or up for less; closed and opened again, it has the height
+- **More room**: pull the grip at the bottom of the open island down to see more (up to 400), or up for less; closed and opened again, it has the height
   set in Settings.
 - **Files**: the drives, your pinned folders (they open in rustyfiles), the files opened last, and how far a running copy or a
   HyperDownload download is, also on the closed island. A short message says when one is done.
@@ -86,7 +86,13 @@ text cursors.
 0.3.1 draws its icons on Windows 10 too, where they were empty boxes. It also opens where it sometimes stayed away: on another screen
 while one shows a fullscreen app, and when the pointer comes back right after it closed.
 
-0.3.2 shows music from websites in a browser on the closed island too, and its glass asks less of the processor while nothing moves behind it.
+0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
+quotes come from a bar over a selection or from typed Markdown.
+
+0.3.4 is IAmSympathy's: Zen and other Firefox-based browsers are recognised in Music, nothing overlaps in a low island, the
+wheel turns the volume, and a double or triple click selects a word or a line.
+
+0.3.3 has a new logo. 0.3.2 shows music from websites in a browser on the closed island too, and its glass asks less of the processor while nothing moves behind it.
 Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
 
 ## Building

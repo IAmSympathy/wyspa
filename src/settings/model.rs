@@ -339,7 +339,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Closed width"), "", Control::Slider { table: "island", key: "collapsed_w", min: 140.0, max: Most::Of(|c| open_width(&c.island)), step: 2.0, unit: "", get: |c| closed_width(&c.island) }).apart(),
                 row(k!("Closed height"), "", slider("island", "collapsed_h", 26.0, 44.0, 1.0, "", |c| c.island.collapsed_h)),
                 row(k!("Open width"), "", slider("island", "expanded_w", OPEN_WIDTH_MIN, 800.0, 10.0, "", |c| c.island.expanded_w)),
-                row(k!("Open height"), "", slider("island", "expanded_h", 200.0, 400.0, 10.0, "", |c| c.island.expanded_h)),
+                row(k!("Open height"), "", slider("island", "expanded_h", crate::layout::OPEN_HEIGHT_MIN, crate::layout::OPEN_HEIGHT_MAX, 10.0, "", |c| c.island.expanded_h)),
                 row(k!("Closed corners"), "", slider("island", "radius_collapsed", 4.0, 22.0, 1.0, "", |c| c.island.radius_collapsed)).apart(),
                 row(k!("Open corners"), "", slider("island", "radius_expanded", 12.0, 40.0, 1.0, "", |c| c.island.radius_expanded)),
                 row(k!("Gap from top"), k!("Floating shape only"), slider("island", "top_offset", 0.0, 24.0, 1.0, "", |c| c.island.top_offset)),
