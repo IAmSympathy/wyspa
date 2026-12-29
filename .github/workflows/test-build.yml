@@ -40,7 +40,8 @@ jobs:
           key: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: ${{ github.job }}-${{ hashFiles('Cargo.lock') }}-
       - run: cargo test --locked --no-fail-fast
-      - shell: pwsh
+      - if: always()
+        shell: pwsh
         run: |
           mkdir shots | Out-Null; $env:NP_SHOTS = "$PWD\shots"
           cargo test --locked health -- --ignored --test-threads=1
