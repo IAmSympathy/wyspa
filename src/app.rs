@@ -1194,7 +1194,7 @@ impl App {
             log::debug(&format!("coming down failed: {e}"));
         } else if g.grip.is_some() && !self.cursor_inside() {
             // Pulled as far as it goes, and the pointer further: time to come back to it.
-            self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
+            self.held_until = Some(Self::now_ms() + PULL_HOLD_MS);
         }
     }
 
@@ -2927,6 +2927,9 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
+
+/// How long it waits for a pointer that pulled its grip further than it goes.
+const PULL_HOLD_MS: u64 = 1_500;
 
 /// Whether an island opened from the dock is still waiting for the pointer.
 fn held_open(until: Option<u64>, now: u64) -> bool {
