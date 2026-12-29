@@ -100,6 +100,8 @@ restarts Explorer instead of closing it.
 
 0.3.9 is IAmSympathy's: notifications show an unread count, their pictures, buttons and lists, and a click goes where the app said. Only pictures kept on this PC are shown: nothing is fetched from the internet or another computer.
 
+0.3.10 is IAmSympathy's too: reminders to drink water, rest your eyes, take a break and go to bed, a time for each kind of popup, and a switch that lets notifications and reminders show over fullscreen apps. The reminders and that switch are off at first.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 
