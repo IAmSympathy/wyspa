@@ -3,6 +3,12 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::controls::{self, Ctl};
+use super::toast::Toast;
+#[cfg(test)]
+use super::toast::Does;
+use super::activate;
+
 use super::windows_settings::{self, Allowed};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -46,6 +52,10 @@ pub enum NotifAction {
     Mute(u32),
     /// Get the identity Windows asks for.
     SetUp,
+    /// One of a notification's own buttons or lists.
+    Press(u32, Ctl),
+    /// Its popup was clicked, which opens the app.
+    Seen(u32),
 }
 
 /// Where the panel stands with Windows.
@@ -70,13 +80,20 @@ pub fn new_popups<'a>(known: &HashSet<u32>, items: &'a [NotifItem], muted: &[Str
     items.iter().filter(|i| !known.contains(&i.id) && !is_muted(&i.app, muted) && banner(i)).collect()
 }
 
+/// What the buttons of a row add to its height.
+fn item_h(i: &NotifItem) -> f32 {
+    ITEM_H + if i.toast.has_controls() { controls::ROW_H + 8.0 } else { 0.0 }
+}
+
 /// Total height of the list, with its headings.
 pub fn list_height(groups: &[(Option<String>, Vec<&NotifItem>)]) -> f32 {
-    groups.iter().map(|(app, v)| if app.is_some() { GROUP_H } else { 0.0 } + v.len() as f32 * (ITEM_H + GAP)).sum()
+    groups.iter().map(|(app, v)| if app.is_some() { GROUP_H } else { 0.0 } + v.iter().map(|i| item_h(i) + GAP).sum::<f32>()).sum()
 }
 
 /// The sending app's picture in a notification's row (DIP).
 const APP_ICON: f32 = 28.0;
+/// The sender's, larger, when the notification has one.
+const SENDER: f32 = 36.0;
 /// Shown until the app's picture is ready, or when it has none.
 const GLYPH_NOTE: char = '\u{EA8F}';
 
@@ -85,7 +102,8 @@ pub struct NotifPanel {
     access: Access,
     listener: Option<Listener>,
     primed: bool,
-    unread: bool,
+    /// New since the tab was last looked at.
+    unread: HashSet<u32>,
     is_open: bool,
     sort: NotifSort,
     scroll: f32,
@@ -104,7 +122,7 @@ impl NotifPanel {
             access: if identity { Access::Waiting } else { Access::NoIdentity },
             listener: identity.then(|| Listener::start(ctx_tx.clone())),
             primed: false,
-            unread: false,
+            unread: HashSet::new(),
             is_open: false,
             sort: NotifSort::default(),
             scroll: 0.0,
@@ -122,9 +140,22 @@ impl NotifPanel {
         let banners: HashSet<u32> = kept.iter().filter(|i| windows_settings::pops(allowed(i), without)).map(|i| i.id).collect();
         let items = &kept[..];
         let known: HashSet<u32> = self.store.items.iter().map(|i| i.id).collect();
-        let fresh = new_popups(&known, items, &ctx.cfg.notifications.muted_apps, self.primed, &|i| banners.contains(&i.id));
+        let mut fresh = new_popups(&known, items, &ctx.cfg.notifications.muted_apps, self.primed, &|i| banners.contains(&i.id));
+        // Oldest first, so that they pop up in the order they came.
+        fresh.sort_by_key(|i| (i.at_ms, i.id));
+        // Unread also without a banner: the count is of what wasn't seen.
+        if !self.is_open {
+            let new = new_popups(&known, items, &ctx.cfg.notifications.muted_apps, self.primed, &|_| true);
+            self.unread.extend(new.iter().map(|i| i.id));
+        }
+        // Asked for now: some apps delete the file soon after.
+        for i in items {
+            if let Some(pic) = &i.toast.picture {
+                crate::ui::app_icons::get(&format!("{}{}", crate::ui::app_icons::PICTURE, pic.src));
+            }
+        }
         if ctx.cfg.popups.notifications {
-            self.popups.extend(fresh.iter().map(|i| PopupKind::Notification { app: i.app.clone(), title: i.title.clone(), body: i.body.clone(), aumid: i.aumid.clone() }));
+            self.popups.extend(fresh.iter().map(|i| PopupKind::Notification { app: i.app.clone(), title: i.title.clone(), body: i.body.clone(), aumid: i.aumid.clone(), id: i.id, toast: i.toast.clone() }));
         }
         // Once, however many came together.
         if ctx.cfg.notifications.sound {
@@ -133,15 +164,27 @@ impl NotifPanel {
                 super::sound::play_for(ids);
             }
         }
-        if !fresh.is_empty() && !self.is_open {
-            self.unread = true;
-        }
         let ids: HashSet<u32> = items.iter().map(|i| i.id).collect();
         self.store.sync(&ids);
+        self.unread.retain(|id| ids.contains(id));
+        controls::keep(|id| ids.contains(&id));
         for i in items {
             self.store.upsert(i.clone());
         }
         self.primed = true;
+    }
+
+    /// A button of the notification `id` was pressed: as in Windows, the
+    /// notification goes with it.
+    fn run_button(&mut self, id: u32, n: usize) {
+        let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
+        let Some(button) = item.toast.buttons.get(n) else { return };
+        activate::perform(&item.aumid, &button.does, controls::chosen(id, &item.toast));
+        self.unread.remove(&id);
+        self.store.remove(id);
+        if let Some(l) = &self.listener {
+            l.dismiss(id);
+        }
     }
 
     fn draw_message(&self, p: &mut Painter, r: RectF, title: &str, sub: &str) {
@@ -188,18 +231,25 @@ impl NotifPanel {
         p.card(r, 8.0);
         hits.push(HitRegion { rect: r, action: Action::Notif(NotifAction::Open(it.id)), drag: false });
         // The app's own picture says who sent it (#24).
-        let pic = RectF { x: r.x + 12.0, y: r.y + (r.h - APP_ICON) / 2.0, w: APP_ICON, h: APP_ICON };
-        match crate::ui::app_icons::get(&it.aumid) {
-            Some(bmp) => p.scaled_image(&bmp, pic),
-            None => p.icon(GLYPH_NOTE, pic, 16.0, theme.subtext),
+        let pic = RectF { x: r.x + 12.0, y: r.y + (ITEM_H - APP_ICON) / 2.0, w: APP_ICON, h: APP_ICON };
+        let tile = RectF { x: r.x + 8.0, y: r.y + (ITEM_H - SENDER) / 2.0, w: SENDER, h: SENDER };
+        if !it.toast.picture.as_ref().is_some_and(|from| controls::draw_sender(p, tile, &it.aumid, from)) {
+            match crate::ui::app_icons::get(&it.aumid) {
+                Some(bmp) => p.scaled_image(&bmp, pic),
+                None => p.icon(GLYPH_NOTE, pic, 16.0, theme.subtext),
+            }
         }
-        let x = pic.x + pic.w + 10.0;
+        let x = tile.x + tile.w + 8.0;
         let w = r.x + r.w - 94.0 - x;
         let title = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
         p.text(&it.title, RectF { x, y: r.y + 8.0, w, h: 18.0 }, &title);
         let body = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
         let line = it.body.lines().next().unwrap_or("");
         p.text(line, RectF { x, y: r.y + 28.0, w, h: 18.0 }, &body);
+        if it.toast.has_controls() {
+            let row = RectF { x, y: r.y + ITEM_H - 2.0, w: r.x + r.w - 8.0 - x, h: controls::ROW_H };
+            controls::draw(p, row, it.id, &it.toast, hits);
+        }
         let dismiss = NotifAction::Dismiss(it.id);
         if self.confirm.asks(&dismiss) {
             let b = question(p, RectF { x: r.x + r.w - 88.0, y: r.y + 6.0, w: 82.0, h: 24.0 }, tr("Clear?"));
@@ -225,7 +275,7 @@ impl Panel for NotifPanel {
     fn on_open(&mut self, ctx: &mut Ctx) {
         self.is_open = true;
         self.sort = ctx.cfg.notifications.sort;
-        self.unread = false;
+        self.unread.clear();
     }
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
@@ -267,6 +317,7 @@ impl Panel for NotifPanel {
         let theme = p.theme.clone();
         p.push_clip(list);
         let mut y = list.y - self.scroll;
+        let rows_from = hits.len();
         for (app, items) in &groups {
             if let Some(app) = app {
                 let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
@@ -274,21 +325,32 @@ impl Panel for NotifPanel {
                 y += GROUP_H;
             }
             for it in items {
-                let r = RectF { x: list.x, y, w: list.w, h: ITEM_H };
+                let r = RectF { x: list.x, y, w: list.w, h: item_h(it) };
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
                     self.draw_item(p, r, it, now, hits);
                 }
-                y += ITEM_H + GAP;
+                y += r.h + GAP;
             }
         }
         p.pop_clip();
-        // Rows scrolled out of view must not take clicks.
-        hits.retain(|h| !matches!(h.action, Action::Notif(NotifAction::Open(_) | NotifAction::Dismiss(_) | NotifAction::Mute(_)))
-            || (h.rect.y + h.rect.h > list.y && h.rect.y < list.y + list.h));
+        // What is scrolled out of view takes no click: the buttons above get it.
+        clip_hits(hits, rows_from, list);
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
         let Action::Notif(a) = a else { return false };
+        if let NotifAction::Press(id, ctl) = *a {
+            self.confirm.forget();
+            match ctl {
+                Ctl::Button(n) => self.run_button(id, n.into()),
+                _ => controls::press(id, ctl),
+            }
+            return true;
+        }
+        if let NotifAction::Seen(id) = *a {
+            self.unread.remove(&id);
+            return true;
+        }
         match a {
             NotifAction::Dismiss(_) | NotifAction::DismissAll if !self.confirm.click(*a) => return true,
             _ => self.confirm.forget(),
@@ -296,14 +358,13 @@ impl Panel for NotifPanel {
         match *a {
             NotifAction::Open(id) => {
                 if let Some(i) = self.store.items.iter().find(|i| i.id == id) {
-                    // Checked and opened as a shell item, never as an
-                    // explorer.exe command line.
                     if !i.aumid.is_empty() {
-                        crate::taskbar::pins::launch_app(&i.aumid);
+                        activate::perform(&i.aumid, &i.toast.click, controls::chosen(id, &i.toast));
                     }
                 }
             }
             NotifAction::Dismiss(id) => {
+                self.unread.remove(&id);
                 self.store.remove(id);
                 if let Some(l) = &self.listener {
                     l.dismiss(id);
@@ -331,7 +392,9 @@ impl Panel for NotifPanel {
                     tx.send(AppEvent::Identity(identity::register(exe.parent().unwrap_or(&exe), true)));
                 });
             }
+            NotifAction::Press(..) | NotifAction::Seen(_) => {}
             NotifAction::DismissAll => {
+                self.unread.clear();
                 self.store.clear();
                 if let Some(l) = &self.listener {
                     l.dismiss_all();
@@ -381,8 +444,30 @@ impl Panel for NotifPanel {
     }
 
     fn strip_indicator(&self) -> Option<StripIndicator> {
-        self.unread.then_some(StripIndicator { glyph: GLYPH_DOT, color: DANGER })
+        (!self.unread.is_empty()).then_some(StripIndicator { glyph: GLYPH_DOT, color: DANGER })
     }
+
+    fn badge(&self) -> usize {
+        self.unread.len()
+    }
+
+    fn popup_wanted(&self, k: &PopupKind) -> bool {
+        match k {
+            PopupKind::Notification { id, .. } => self.unread.contains(id),
+            _ => true,
+        }
+    }
+}
+
+/// Cuts the hit regions from `from` on to what of them is inside `view`.
+fn clip_hits(hits: &mut Vec<HitRegion>, from: usize, view: RectF) {
+    let rest = hits.split_off(from);
+    hits.extend(rest.into_iter().filter_map(|mut h| {
+        let top = h.rect.y.max(view.y);
+        let bottom = (h.rect.y + h.rect.h).min(view.y + view.h);
+        h.rect = RectF { y: top, h: bottom - top, ..h.rect };
+        (bottom > top).then_some(h)
+    }));
 }
 
 fn now_unix_ms() -> i64 {
@@ -394,7 +479,7 @@ mod tests {
     use super::*;
 
     fn n(id: u32, app: &str) -> NotifItem {
-        NotifItem { id, aumid: String::new(), app: app.into(), title: "t".into(), body: String::new(), at_ms: id as i64 }
+        NotifItem { id, aumid: String::new(), app: app.into(), title: "t".into(), body: String::new(), at_ms: id as i64, toast: Toast::default() }
     }
 
     #[test]
@@ -418,11 +503,58 @@ mod tests {
     }
 
     #[test]
+    fn a_row_scrolled_under_the_buttons_above_leaves_them_their_click() {
+        let hit = |y| HitRegion { rect: RectF { x: 0.0, y, w: 100.0, h: 50.0 }, action: Action::Notif(NotifAction::Open(1)), drag: false };
+        let mut hits = vec![hit(0.0), hit(-40.0), hit(10.0), hit(120.0)];
+        clip_hits(&mut hits, 1, RectF { x: 0.0, y: 32.0, w: 100.0, h: 80.0 });
+        assert_eq!(hits.iter().map(|h| (h.rect.y, h.rect.h)).collect::<Vec<_>>(), [(0.0, 50.0), (32.0, 28.0)]);
+    }
+
+    #[test]
     fn list_height_counts_headers_and_rows() {
         let (a, b) = (n(1, "A"), n(2, "A"));
         let g = vec![(Some("A".to_string()), vec![&a, &b])];
         assert_eq!(list_height(&g), GROUP_H + 2.0 * (ITEM_H + GAP));
         assert_eq!(list_height(&[(None, vec![&a, &b])]), 2.0 * (ITEM_H + GAP));
+    }
+
+    #[test]
+    #[ignore = "a picture for the README"]
+    fn picture_notification_buttons() {
+        use crate::notifications::toast::{Button, Choice, Picture};
+        use crate::ui::painter::shot;
+        let (tx, _rx) = crate::events::EventSender::new(Default::default());
+        let mut panel = NotifPanel::new(&tx);
+        panel.access = Access::Allowed;
+        let button = |label: &str| Button { label: label.into(), does: Does::Dismiss };
+        let options = vec![("1".to_string(), "5 minutes".to_string()), ("2".into(), "1 hour".into())];
+        let toast = Toast {
+            click: Does::Open,
+            picture: Some(Picture { src: "face".into(), round: true }),
+            choices: vec![Choice { id: "when".into(), title: "Remind me".into(), options, default: 0 }],
+            buttons: vec![button("Mark as read"), button("Delete")],
+        };
+        let now = now_unix_ms();
+        let mail = NotifItem { aumid: "mail".into(), title: "Anna Martin".into(), body: "Shall we take the one about the lighthouse next?".into(), at_ms: now - 60_000, toast: toast.clone(), ..n(1, "Mail") };
+        let other = NotifItem { aumid: "cal".into(), title: "Dentist".into(), body: "Tomorrow at 10:15".into(), at_ms: now - 600_000, ..n(2, "Calendar") };
+        panel.store.items = vec![mail.clone(), other];
+        let pictures = |p: &mut Painter| {
+            crate::ui::app_icons::put(&format!("{}face", crate::ui::app_icons::PICTURE), shot::landscape(p, 96, 96, 2));
+            crate::ui::app_icons::put("mail", shot::app_icon(p, 64, '\u{E715}', crate::config::Rgba(0x2B, 0x7C, 0xD3, 0xFF)));
+            crate::ui::app_icons::put("cal", shot::app_icon(p, 64, '\u{E787}', crate::config::Rgba(0xC2, 0x40, 0x40, 0xFF)));
+        };
+        shot::take("tab-buttons", 560, 300, |p| {
+            pictures(p);
+            let full = RectF { x: 0.0, y: 0.0, w: 560.0, h: 300.0 };
+            let tabs = [PanelId::Music, PanelId::Notifications, PanelId::Clock];
+            let area = crate::ui::tabs::draw_tabs(p, full, &tabs, PanelId::Music, None, false, &[(PanelId::Notifications, 3)], &mut Vec::new());
+            panel.draw(p, area, &mut Vec::new());
+        });
+        let popup = PopupKind::Notification { app: "Mail".into(), title: mail.title, body: mail.body, aumid: "mail".into(), id: 1, toast };
+        shot::take("popup-buttons", 380, 96, |p| {
+            pictures(p);
+            crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, &mut Vec::new());
+        });
     }
 
     #[test]

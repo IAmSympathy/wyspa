@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use super::toast::Toast;
 use crate::config::NotifSort;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -12,6 +13,8 @@ pub struct NotifItem {
     pub title: String,
     pub body: String,
     pub at_ms: i64,
+    /// Its picture, buttons and lists.
+    pub toast: Toast,
 }
 
 #[derive(Default)]
@@ -96,7 +99,7 @@ mod tests {
     use super::*;
 
     fn n(id: u32, app: &str, at: i64) -> NotifItem {
-        NotifItem { id, aumid: format!("{app}.id"), app: app.into(), title: format!("t{id}"), body: String::new(), at_ms: at }
+        NotifItem { id, aumid: format!("{app}.id"), app: app.into(), title: format!("t{id}"), body: String::new(), at_ms: at, toast: Toast::default() }
     }
 
     #[test]

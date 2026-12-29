@@ -13,6 +13,9 @@ use std::mem::discriminant;
 use crate::health::Kind as Health;
 use crate::i18n::{tr, trf};
 use crate::config::Rgba;
+use crate::notifications::controls;
+use crate::notifications::toast::Toast;
+use crate::ui::hit::HitRegion;
 use crate::layout::{RectF, SizeClass};
 use crate::ui::painter::{Align, Painter, TextStyle};
 
@@ -37,7 +40,7 @@ pub enum PopupKind {
     /// A reminder for one's health.
     Health(Health),
     /// `aumid`: the app it came from, opened by a click (empty: unknown).
-    Notification { app: String, title: String, body: String, aumid: String },
+    Notification { app: String, title: String, body: String, aumid: String, id: u32, toast: Toast },
     /// Something the Tools tab has done (or couldn't do).
     Note { glyph: char, title: String, detail: String },
     /// A copy or a download is over; a click shows `path`.
@@ -48,6 +51,8 @@ const ERROR_MS: u64 = 5000;
 const TIMER_MS: u64 = 8000;
 const REMINDER_MS: u64 = 12_000;
 const LONG_MS: u64 = 3000;
+/// A notification with buttons: time to choose one.
+const CONTROLS_MS: u64 = 8000;
 /// Time to reach it with the pointer.
 const DONE_MS: u64 = 5000;
 
@@ -59,6 +64,7 @@ impl PopupKind {
             PopupKind::Timer { .. } => TIMER_MS,
             PopupKind::Alarm { rings: true, .. } => crate::clock::ring::LONGEST_MS,
             PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_) => REMINDER_MS,
+            PopupKind::Notification { toast, .. } if toast.has_controls() => CONTROLS_MS,
             PopupKind::Bluetooth { .. } | PopupKind::Notification { .. } | PopupKind::Note { .. } => LONG_MS,
             PopupKind::Done { .. } => DONE_MS,
             _ => configured,
@@ -68,6 +74,7 @@ impl PopupKind {
     /// The island's size for it.
     pub fn size(&self) -> SizeClass {
         match self {
+            PopupKind::Notification { toast, .. } if toast.has_controls() => SizeClass::Choices,
             PopupKind::Volume { .. } | PopupKind::Brightness(_) | PopupKind::Mic(_) => SizeClass::Level,
             PopupKind::Caps(_) | PopupKind::Num(_) | PopupKind::Scroll(_) | PopupKind::Insert(_) => SizeClass::Level,
             PopupKind::Bluetooth { .. } | PopupKind::Error(_) | PopupKind::Timer { .. } | PopupKind::Alarm { .. } | PopupKind::Reminder { .. } | PopupKind::Health(_) | PopupKind::Notification { .. } | PopupKind::Note { .. } | PopupKind::Done { .. } => {
@@ -86,9 +93,17 @@ impl PopupKind {
         matches!(self, PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_))
     }
 
-    /// `other` takes its place; two reminders both show.
+    /// Not lost to the island being opened: shown once it has closed.
+    pub fn outlasts_opening(&self) -> bool {
+        self.can_wait() || matches!(self, PopupKind::Notification { .. })
+    }
+
+    /// `other` takes its place; two reminders, or two notifications, both show.
     fn same_variant(&self, other: &PopupKind) -> bool {
-        discriminant(self) == discriminant(other) && (!self.can_wait() || self == other)
+        match (self, other) {
+            (PopupKind::Notification { id: a, .. }, PopupKind::Notification { id: b, .. }) => a == b,
+            _ => discriminant(self) == discriminant(other) && (!self.can_wait() || self == other),
+        }
     }
 }
 
@@ -145,10 +160,22 @@ impl PopupQueue {
         self.showing.as_ref().map(|(_, d)| *d)
     }
 
+    /// Keeps the showing one for at least `ms` more: it is being used.
+    pub fn hold(&mut self, now_ms: u64, ms: u64) {
+        if let Some((_, deadline)) = &mut self.showing {
+            *deadline = (*deadline).max(now_ms + ms);
+        }
+    }
+
+    /// Done with the showing one: the next one comes now.
+    pub fn done(&mut self, now_ms: u64) {
+        self.showing = self.waiting.pop_front().map(|(k, d)| (k, now_ms + d));
+    }
+
     /// Empties it; those that hadn't shown yet and must be seen come back.
     pub fn clear(&mut self) -> Vec<PopupKind> {
         self.showing = None;
-        self.waiting.drain(..).map(|(k, _)| k).filter(PopupKind::can_wait).collect()
+        self.waiting.drain(..).map(|(k, _)| k).filter(PopupKind::outlasts_opening).collect()
     }
 }
 
@@ -253,24 +280,36 @@ fn draw_small(p: &mut Painter, r: RectF, c: &PopupContent) {
 }
 
 /// Draws a popup filling `r` (the island at the popup's size).
-pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind) {
+pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>) {
     let c = popup_content(k);
     if k.size() == SizeClass::Level {
         return draw_small(p, r, &c);
     }
     let theme = p.theme.clone();
     let accent = if matches!(k, PopupKind::Error(_)) { crate::ui::confirm::DANGER } else { theme.accent };
-    let tile = RectF { x: r.x + 12.0, y: r.y + (r.h - 40.0) / 2.0, w: 40.0, h: 40.0 };
+    // Buttons go under the two lines, which keep the popup's own height.
+    let head = r.h.min(60.0);
+    let tile = RectF { x: r.x + 12.0, y: r.y + (head - 40.0) / 2.0, w: 40.0, h: 40.0 };
     // A notification shows its app's own picture once it is ready (#24).
     let app = match k {
         PopupKind::Notification { aumid, .. } => crate::ui::app_icons::get(aumid),
         _ => None,
     };
+    let sender = match k {
+        PopupKind::Notification { aumid, toast, .. } => toast.picture.as_ref().is_some_and(|pic| controls::draw_sender(p, tile, aumid, pic)),
+        _ => false,
+    };
     match app {
+        _ if sender => {}
         Some(bmp) => p.scaled_image(&bmp, RectF { x: tile.x + 4.0, y: tile.y + 4.0, w: 32.0, h: 32.0 }),
         None => {
             p.round_rect(tile, 12.0, Rgba(accent.0, accent.1, accent.2, 0x2E));
             p.icon(c.glyph, tile, 18.0, accent);
+        }
+    }
+    if let PopupKind::Notification { id, toast, .. } = k {
+        if toast.has_controls() {
+            controls::draw(p, RectF { x: r.x + 12.0, y: r.y + head, w: r.w - 24.0, h: controls::ROW_H }, *id, toast, hits);
         }
     }
 
@@ -312,7 +351,7 @@ mod tests {
     #[test]
     fn a_notification_shows_its_title_and_what_it_says() {
         let shown = |title: &str, body: &str| {
-            let c = popup_content(&PopupKind::Notification { app: "Chat".into(), title: title.into(), body: body.into(), aumid: String::new() });
+            let c = popup_content(&PopupKind::Notification { app: "Chat".into(), title: title.into(), body: body.into(), aumid: String::new(), id: 1, toast: Toast::default() });
             (c.title, c.detail)
         };
         assert_eq!(shown("Anna", "Lunch?"), ("Anna".into(), "Lunch?".into()));
@@ -344,7 +383,7 @@ mod tests {
             set(lang);
             for kind in [Health::Water, Health::Eyes, Health::Break, Health::Bedtime] {
                 let full = RectF { x: 0.0, y: 0.0, w, h };
-                crate::ui::painter::shot::take(&format!("health-{name}-{kind:?}"), w as u32, h as u32, |p| draw(p, full, &PopupKind::Health(kind)));
+                crate::ui::painter::shot::take(&format!("health-{name}-{kind:?}"), w as u32, h as u32, |p| draw(p, full, &PopupKind::Health(kind), &mut Vec::new()));
             }
         }
         set(Lang::En);
@@ -400,6 +439,31 @@ mod tests {
         q.push(r("next"), 0, 1000);
         assert_eq!(q.clear(), [r("next")]);
         assert_eq!(q.current(0), None);
+    }
+
+    #[test]
+    fn notifications_that_come_together_all_show() {
+        let n = |id, title: &str| PopupKind::Notification { app: "Chat".into(), title: title.into(), body: String::new(), aumid: String::new(), id, toast: Toast::default() };
+        let mut q = PopupQueue::default();
+        q.push(n(1, "a"), 0, 1000);
+        q.push(n(2, "b"), 0, 1000);
+        q.push(n(2, "b, changed"), 0, 1000);
+        q.push(n(3, "c"), 0, 1000);
+        assert_eq!(q.current(1), Some(&n(1, "a")));
+        assert_eq!(q.current(LONG_MS + 1), Some(&n(2, "b, changed")));
+        assert_eq!(q.clear(), [n(3, "c")]);
+    }
+
+    #[test]
+    fn a_popup_in_use_stays_and_a_done_one_makes_way() {
+        let mut q = PopupQueue::default();
+        q.push(PopupKind::Caps(true), 0, 1000);
+        q.push(PopupKind::Mic(true), 0, 1000);
+        q.hold(900, 2000);
+        assert_eq!(q.current(2000), Some(&PopupKind::Caps(true)));
+        q.done(2000);
+        assert_eq!(q.current(2500), Some(&PopupKind::Mic(true)));
+        assert_eq!(q.current(3100), None);
     }
 
     #[test]

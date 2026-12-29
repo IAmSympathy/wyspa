@@ -33,6 +33,9 @@ use crate::monitors::{self, MonitorInfo};
 use crate::music::ears::Ears;
 use crate::music::panel::MusicPanel;
 use crate::panels::{Ctx, Panel, PanelId, panel_order};
+use crate::notifications::activate;
+use crate::notifications::controls::{self, Ctl};
+use crate::notifications::panel::NotifAction;
 use crate::popups::lock_keys::LockKeys;
 use crate::popups::sources::{self, AudioWatch, BluetoothWatch};
 use crate::popups::volume_keys::{self, VolumeKeys};
@@ -69,6 +72,10 @@ const TIMER_TICK: usize = 4;
 /// can finish writing (reading at once makes its write fail).
 const TIMER_CLIP: usize = 5;
 const CLIP_SETTLE_MS: u32 = 150;
+/// A popup being used stays this long after.
+const IN_USE_MS: u64 = 2500;
+/// Where a popup's buttons begin, under its two lines (DIP).
+const CHOICES_TOP: f32 = 56.0;
 /// Windows' volume popup can come a little after ours.
 const OSD_AWAY_MS: u64 = 2500;
 /// The idle island's clock moves on.
@@ -279,9 +286,14 @@ pub struct App {
     mutex: HANDLE,
 }
 
+/// The counts on the tabs' icons.
+fn badges(panels: &[Box<dyn Panel>]) -> Vec<(PanelId, usize)> {
+    panels.iter().filter(|p| p.badge() > 0).map(|p| (p.id(), p.badge())).collect()
+}
+
 /// The row of tabs, with the update button when there is one; returns the panel's area.
-fn draw_row(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, hits: &mut Vec<HitRegion>) -> RectF {
-    draw_tabs(p, full, order, active, open, matches!(update::status(), Status::Ready(_)), hits)
+fn draw_row(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, badges: &[(PanelId, usize)], hits: &mut Vec<HitRegion>) -> RectF {
+    draw_tabs(p, full, order, active, open, matches!(update::status(), Status::Ready(_)), badges, hits)
 }
 
 /// Corner radius (px), whether the top is flush with the screen edge, and
@@ -423,7 +435,7 @@ fn draw_closed(
             }
         }
         // A popup on its way out has nothing left to show.
-        SizeClass::Level | SizeClass::Popup => {}
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices => {}
         SizeClass::Collapsed | SizeClass::Music => {
             let indicators: Vec<_> = panels.iter().filter_map(|p| p.strip_indicator()).collect();
             let mut x = full.x + full.w - 14.0 - 16.0 * indicators.len() as f32;
@@ -532,6 +544,11 @@ fn path_of_popup(popup: Option<&PopupKind>) -> Option<&std::path::Path> {
         Some(PopupKind::Done { path, .. }) => Some(path),
         _ => None,
     }
+}
+
+/// Whether `popup` has buttons of its own.
+fn has_controls(popup: Option<&PopupKind>) -> bool {
+    matches!(popup, Some(PopupKind::Notification { toast, .. }) if toast.has_controls())
 }
 
 /// The app a click on `popup` opens: a notification's, when known.
@@ -946,7 +963,9 @@ impl App {
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
-            if k.can_wait() {
+            // A notification that came while it is open shows once it has
+            // closed; while it is hidden, Windows' own rules hold.
+            if k.can_wait() || (self.size == SizeClass::Expanded && k.outlasts_opening()) {
                 self.waiting.push(k);
             }
             return;
@@ -963,12 +982,50 @@ impl App {
         self.show_current_popup();
     }
 
+    /// Something for the Notifications tab, also while another one shows.
+    fn tell_notifications(&mut self, a: NotifAction) {
+        let hwnd = self.tx.hwnd();
+        let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+        if let Some(p) = self.panels.iter_mut().find(|p| p.id() == PanelId::Notifications) {
+            p.on_action(&Action::Notif(a), &mut ctx);
+        }
+    }
+
+    /// One of the buttons or lists of a notification's popup.
+    fn press_popup(&mut self, a: NotifAction) {
+        self.tell_notifications(a);
+        let now = Self::now_ms();
+        if !matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
+            self.popups.hold(now, IN_USE_MS);
+            return self.show_current_popup();
+        }
+        self.popups.done(now);
+        // The island doesn't open under the pointer that pressed it.
+        self.dwell.block_until_leave();
+        if self.popups.current(now).is_some() {
+            return self.show_current_popup();
+        }
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
+        }
+        overlay::set_click_through(self.hwnd(), true);
+        self.close_popup();
+    }
+
+    /// Whether the point is on the row of buttons of the showing popup, or
+    /// where one comes to it from: the island mustn't open then.
+    fn over_popup_buttons(&self, pt: POINT) -> bool {
+        let below = (CHOICES_TOP * self.monitor.scale).round() as i32;
+        self.size == SizeClass::Choices && self.target_rect.contains(pt.x, pt.y) && pt.y >= self.target_rect.top + below
+    }
+
     /// The island can be seen again, closed: what has waited for that.
     fn show_waiting(&mut self) {
         // An alarm stopped in the open island has nothing more to say.
         let ringing = self.panels.iter().any(|p| p.ringing());
         for k in popup::one_health(std::mem::take(&mut self.waiting)) {
-            if ringing || !matches!(k, PopupKind::Alarm { rings: true, .. }) {
+            // Not what was seen on its tab meanwhile.
+            if (ringing || !matches!(k, PopupKind::Alarm { rings: true, .. })) && self.panels.iter().all(|p| p.popup_wanted(&k)) {
                 self.push_popup(k);
             }
         }
@@ -981,7 +1038,7 @@ impl App {
         let current = self.popups.current(now);
         // A notification can be clicked to open its app; the rest let
         // clicks through to what is under them.
-        let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some();
+        let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some() || has_controls(current);
         let showing = current.map(PopupKind::size);
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
@@ -1351,21 +1408,22 @@ impl App {
             self.update_twins();
             return;
         }
+        let badges = badges(&self.panels);
         let panels = &mut self.panels;
         let mut hits = Vec::new();
         let mut lyrics = None;
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
             match size {
                 SizeClass::Expanded => {
-                    let area = draw_row(p, full, &order, order[active], open, &mut hits);
+                    let area = draw_row(p, full, &order, order[active], open, &badges, &mut hits);
                     panels[active].draw(p, area, &mut hits);
                     lyrics = panels[active].lyrics();
                     let grip = RectF { x: full.x + (full.w - GRIP.0) / 2.0, y: full.y + full.h - GRIP.1 - 5.0, w: GRIP.0, h: GRIP.1 };
                     p.round_rect(grip, GRIP.1 / 2.0, crate::config::Rgba(theme.text.0, theme.text.1, theme.text.2, 0x48));
                 }
-                SizeClass::Level | SizeClass::Popup if popup_kind.is_some() => {
+                SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        popup::draw(p, full, k);
+                        popup::draw(p, full, k, &mut hits);
                     }
                 }
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
@@ -1488,9 +1546,10 @@ impl App {
         let order: Vec<PanelId> = self.panels.iter().map(|p| p.id()).collect();
         let active = order[self.active];
         let theme = self.cfg.current.active_theme();
+        let badges = badges(&self.panels);
         // The places to click are those of the last `redraw`: where the tabs are going.
         let res = draw_top(self.visual.content_surface(), top, &self.dev.dwrite, &self.text, theme, s, |p| {
-            draw_row(p, full, &order, active, open, &mut Vec::new());
+            draw_row(p, full, &order, active, open, &badges, &mut Vec::new());
         });
         if let Err(e) = res {
             log::debug(&format!("tab frame failed: {e}"));
@@ -1825,6 +1884,10 @@ impl App {
     /// The mouse cursor for a client point (physical px).
     fn cursor_at(&mut self, x: i32, y: i32) -> Cursor {
         if self.size.is_popup() {
+            let ((ox, oy), s) = (self.island_origin(), self.monitor.scale);
+            if hit_test(&self.hits, (x - ox) as f32 / s, (y - oy) as f32 / s).is_some() {
+                return Cursor::Hand;
+            }
             let now = self.popups.current(Self::now_ms());
             return Cursor::over(app_of_popup(now).is_some() || path_of_popup(now).is_some());
         }
@@ -2281,7 +2344,11 @@ impl App {
             return;
         }
         let hidden = self.presence == Presence::Hidden;
-        if !hidden && !self.away() && self.dwell.update(inside, now, delay) {
+        let using = !hidden && self.over_popup_buttons(pt);
+        if using {
+            self.popups.hold(now, IN_USE_MS);
+        }
+        if !hidden && !self.away() && self.dwell.update(inside && !using, now, delay) {
             self.pick_first_tab(now);
             self.expand();
             return;
@@ -2829,12 +2896,30 @@ impl App {
                 Some(LRESULT(1))
             }
             WM_LBUTTONUP if self.size.is_popup() => {
+                let (x, y) = self.dip_from_lparam(lparam);
+                if let Some(Action::Notif(a)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
+                    self.press_popup(a);
+                    return Some(LRESULT(0));
+                }
+                // A notification goes where its app said, not only to the app.
+                let notice = match self.popups.current(Self::now_ms()) {
+                    Some(PopupKind::Notification { id, toast, .. }) => Some((*id, toast.clone())),
+                    _ => None,
+                };
+                if let Some((id, _)) = &notice {
+                    self.tell_notifications(NotifAction::Seen(*id));
+                }
                 let now = self.popups.current(Self::now_ms());
                 let (app, path) = (app_of_popup(now).map(str::to_owned), path_of_popup(now).map(std::path::Path::to_path_buf));
                 if app.is_some() || path.is_some() {
                     // Checked and opened as a shell item, never as a command line.
-                    if let Some(id) = app {
-                        crate::taskbar::pins::launch_app(&id);
+                    if let Some(aumid) = app {
+                        match &notice {
+                            Some((id, toast)) => activate::perform(&aumid, &toast.click, controls::chosen(*id, toast)),
+                            None => {
+                                crate::taskbar::pins::launch_app(&aumid);
+                            }
+                        }
                     }
                     if let Some(path) = path {
                         crate::files::show(&path);
@@ -3163,7 +3248,7 @@ mod tests {
         });
         shot::clear("popup-done", 380, 60, |p| {
             let done = PopupKind::Done { title: "Copied to Backup".into(), detail: "D:\\Backup".into(), path: "D:/".into() };
-            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done);
+            popup::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 60.0 }, &done, &mut Vec::new());
         });
     }
 
@@ -3199,7 +3284,7 @@ mod tests {
     }
 
     fn notice(aumid: &str) -> PopupKind {
-        PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: "There".into(), aumid: aumid.into() }
+        PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: "There".into(), aumid: aumid.into(), id: 1, toast: Default::default() }
     }
 
     #[test]

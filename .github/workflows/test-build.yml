@@ -1,0 +1,44 @@
+# Builds and checks the test version. Not part of any feature branch.
+name: Test build
+on:
+  push:
+    branches: ["claude/project-thread-1jfzva"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory out | Out-Null
+          Copy-Item target/release/wyspa.exe, LICENSE, README.md, UPSTREAM.md out
+          Copy-Item vendor/rf-glass/LICENSE out/LICENSE-rf-glass
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wyspa-test-x64
+          path: out
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-fail-fast
+      - shell: pwsh
+        run: |
+          mkdir shots | Out-Null; $env:NP_SHOTS = "$PWD\shots"
+          cargo test --locked health -- --ignored --test-threads=1
+          python .github/pictures.py
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [desktop, game]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked
+      - shell: pwsh
+        run: .github/live.ps1 ${{ matrix.mode }}

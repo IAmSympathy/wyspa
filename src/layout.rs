@@ -71,20 +71,25 @@ pub enum SizeClass {
     Level,
     /// A brief popup with two lines of text (a notification).
     Popup,
+    /// A notification popup with a row of buttons under its two lines.
+    Choices,
     Expanded,
 }
 
 impl SizeClass {
-    pub const ALL: [SizeClass; 7] = [SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Expanded];
+    pub const ALL: [SizeClass; 8] = [
+        SizeClass::Slim, SizeClass::Idle, SizeClass::Collapsed, SizeClass::Music, SizeClass::Level, SizeClass::Popup, SizeClass::Choices, SizeClass::Expanded,
+    ];
 
     pub fn is_popup(self) -> bool {
-        matches!(self, SizeClass::Level | SizeClass::Popup)
+        matches!(self, SizeClass::Level | SizeClass::Popup | SizeClass::Choices)
     }
 }
 
 /// Popup sizes, never wider than the open island.
 const LEVEL_SIZE: (f32, f32) = (230.0, 38.0);
 const POPUP_SIZE: (f32, f32) = (380.0, 60.0);
+const CHOICES_SIZE: (f32, f32) = (380.0, 96.0);
 /// What the song's title, its artist and its lyrics add to the closed island.
 pub const MUSIC_TITLE_W: f32 = 210.0;
 /// Open and narrower than this, the tabs' contents would overlap.
@@ -109,8 +114,12 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
         SizeClass::Slim => (cfg.slim_w.unwrap_or(closed_width(cfg)), cfg.slim_h.clamp(SLIM_H_MIN, SLIM_H_MAX)),
         SizeClass::Idle | SizeClass::Collapsed => (closed_width(cfg), cfg.collapsed_h),
         SizeClass::Music => ((cfg.collapsed_w + MUSIC_TITLE_W).min(open_width(cfg)), cfg.collapsed_h),
-        SizeClass::Level | SizeClass::Popup => {
-            let (w, h) = if size == SizeClass::Level { LEVEL_SIZE } else { POPUP_SIZE };
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices => {
+            let (w, h) = match size {
+                SizeClass::Level => LEVEL_SIZE,
+                SizeClass::Popup => POPUP_SIZE,
+                _ => CHOICES_SIZE,
+            };
             ((w + 2.0 * shoulder_dip(cfg, size)).min(cfg.expanded_w), h)
         }
         SizeClass::Expanded => (open_width(cfg), cfg.expanded_h),
@@ -210,7 +219,7 @@ pub fn corner_radius(cfg: &IslandCfg, size: SizeClass, scale: f32) -> f32 {
     let (_, h) = island_size_dip(cfg, size);
     let r = match size {
         SizeClass::Slim | SizeClass::Idle | SizeClass::Collapsed | SizeClass::Music => cfg.radius_collapsed,
-        SizeClass::Level | SizeClass::Popup | SizeClass::Expanded => cfg.radius_expanded,
+        SizeClass::Level | SizeClass::Popup | SizeClass::Choices | SizeClass::Expanded => cfg.radius_expanded,
     };
     r.min(h / 2.0) * scale
 }

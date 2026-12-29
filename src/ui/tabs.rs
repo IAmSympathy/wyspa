@@ -165,12 +165,27 @@ fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
     Rgba(one(a.0, b.0), one(a.1, b.1), one(a.2, b.2), one(a.3, b.3))
 }
 
+/// What a badge says.
+fn badge_text(n: usize) -> String {
+    if n > 9 { "9+".into() } else { n.to_string() }
+}
+
+/// A count at the top right of a tab's icon.
+fn draw_badge(p: &mut Painter, icon: RectF, n: usize) {
+    let words = badge_text(n);
+    let w = if words.len() > 1 { 18.0 } else { 13.0 };
+    let r = RectF { x: icon.x + icon.w / 2.0 + 2.0, y: icon.y - 1.0, w, h: 13.0 };
+    p.round_rect(r, r.h / 2.0, crate::ui::confirm::DANGER);
+    let st = TextStyle { size: 9.5, weight: 700, color: INK, align: Align::Center, ..TextStyle::default() };
+    p.text(&words, r, &st);
+}
+
 /// Draws the tabs from the left, the chosen one with its name on a raised
 /// pill, the update button (with `update`) and the settings button at the
 /// right, a hairline under them, and returns the remaining area. `open`: how
 /// far each tab is open while the row moves (`TabSlide::frame`). A click
 /// counts for the place where the tab will be.
-pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, update: bool, hits: &mut Vec<HitRegion>) -> RectF {
+pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelId, open: Option<Vec<f32>>, update: bool, badges: &[(PanelId, usize)], hits: &mut Vec<HitRegion>) -> RectF {
     let theme = p.theme.clone();
     let quiet = |a: u8| Rgba(theme.text.0, theme.text.1, theme.text.2, a);
     let st = TextStyle { size: 12.5, weight: 600, color: theme.text, ..TextStyle::default() };
@@ -200,6 +215,9 @@ pub fn draw_tabs(p: &mut Painter, full: RectF, order: &[PanelId], active: PanelI
             p.push_clip(RectF { x, w: shown[i], ..*r });
             p.text(tr(id.title()), RectF { x, w: labels[i], ..*r }, &TextStyle { color, ..st });
             p.pop_clip();
+        }
+        if let Some((_, n)) = badges.iter().find(|(tab, n)| *tab == id && *n > 0) {
+            draw_badge(p, icon, *n);
         }
     }
     if update {
