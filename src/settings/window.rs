@@ -1721,6 +1721,16 @@ mod tests {
             v.clamp_scroll();
             drawn(&format!("settings-notifications-{name}"), &v);
         }
+        for (lang, name) in [(Lang::En, "en"), (Lang::Fr, "fr")] {
+            set(lang);
+            for page in pages() {
+                let mut v = view(page.title, Pointer::default());
+                v.size = (W, 1250.0);
+                let mut hits = Vec::new();
+                let file = format!("page-{name}-{}", page.title.replace(|c: char| !c.is_ascii_alphanumeric(), ""));
+                crate::ui::painter::shot::take(&file, W as u32, 1250, |p| v.draw(p, true, &mut hits));
+            }
+        }
         set(Lang::En);
     }
 
