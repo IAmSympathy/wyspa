@@ -1043,10 +1043,13 @@ impl View {
         let theme = self.cfg.active_theme();
         let isl = &self.cfg.island;
         let fill = Rgba(theme.tint.0, theme.tint.1, theme.tint.2, theme.tint.3.max(0xC0));
-        let cw = isl.collapsed_w.min(r.w / 2.0 - 40.0);
-        let closed = RectF { x: r.x + r.w * 0.25 - cw / 2.0, y: r.y + r.h / 2.0 - isl.collapsed_h / 2.0, w: cw, h: isl.collapsed_h };
-        p.round_rect(closed, isl.radius_collapsed.min(closed.h / 2.0), fill);
-        p.circle(closed.x + closed.w - 18.0, closed.y + closed.h / 2.0, 3.5, theme.accent);
+        // Too wide for its half, it is drawn smaller.
+        let cw = crate::layout::closed_width(isl);
+        let ck = ((r.w / 2.0 - 40.0) / cw).min(1.0);
+        let (cw, ch) = (cw * ck, isl.collapsed_h * ck);
+        let closed = RectF { x: r.x + r.w * 0.25 - cw / 2.0, y: r.y + (r.h - ch) / 2.0, w: cw, h: ch };
+        p.round_rect(closed, (isl.radius_collapsed * ck).min(closed.h / 2.0), fill);
+        p.circle(closed.x + closed.w - 18.0 * ck, closed.y + closed.h / 2.0, 3.5 * ck, theme.accent);
         let k = (r.h - 24.0) / isl.expanded_h;
         let open = RectF { w: isl.expanded_w * k, h: isl.expanded_h * k, x: r.x + r.w * 0.72 - isl.expanded_w * k / 2.0, y: r.y + 12.0 };
         p.round_rect(open, isl.radius_expanded * k, fill);
@@ -1187,7 +1190,7 @@ impl View {
         let track = RectF { x: right - SLIDER_W, y: cy - 10.0, w: SLIDER_W, h: 20.0 };
         let hit = RectF { x: track.x - 10.0, y: cy - 14.0, w: track.w + 20.0, h: 28.0 };
         let look = if dragged { Look::Pressed } else { self.ptr.look(hit) };
-        widgets::slider(p, track, (v - min) / (max - min), look);
+        widgets::slider(p, track, (v - min) / (max.now(&self.cfg) - min), look);
         let st = TextStyle { size: 12.0, color: faint(0xC8), align: Align::Right, mono: true, ..TextStyle::default() };
         p.text(&format!("{}{unit}", slider_toml(v, *step)), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
         hits.push((hit, Hit::Slider(i, track)));
@@ -1269,7 +1272,7 @@ impl View {
 
     fn slider_of(&self, i: usize) -> Option<(&'static str, &'static str, f32, f32, f32)> {
         match self.pages[self.page].rows.get(i)?.control {
-            Control::Slider { table, key, min, max, step, .. } => Some((table, key, min, max, step)),
+            Control::Slider { table, key, min, max, step, .. } => Some((table, key, min, max.now(&self.cfg), step)),
             _ => None,
         }
     }
