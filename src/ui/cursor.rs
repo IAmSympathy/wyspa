@@ -1,15 +1,18 @@
 //! The mouse cursor: a hand over what can be clicked, a text cursor where
-//! something can be typed or selected, the arrow over the rest.
+//! something can be typed or selected, two arrows over what can be pulled,
+//! the arrow over the rest.
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
-use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, HTCLIENT, IDC_ARROW, IDC_HAND, IDC_IBEAM, LoadCursorW, SetCursor};
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, HTCLIENT, IDC_ARROW, IDC_HAND, IDC_IBEAM, IDC_SIZENS, LoadCursorW, SetCursor};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cursor {
     Arrow,
     Hand,
     Text,
+    /// Over what can be pulled up and down.
+    UpDown,
 }
 
 impl Cursor {
@@ -35,6 +38,7 @@ pub fn answer(hwnd: HWND, lparam: LPARAM, pick: impl FnOnce(i32, i32) -> Cursor)
             Cursor::Arrow => IDC_ARROW,
             Cursor::Hand => IDC_HAND,
             Cursor::Text => IDC_IBEAM,
+            Cursor::UpDown => IDC_SIZENS,
         };
         // Windows' own cursors are shared: loading one again gives the same.
         SetCursor(Some(LoadCursorW(None, shape).ok()?));

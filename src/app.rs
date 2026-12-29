@@ -26,7 +26,7 @@ use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
     AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GLASS, WM_APP_LEVELS, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_PULL, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY, WM_APP_TWINS,
 };
-use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
+use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip, pull_range, pulled};
 use crate::log;
 use crate::monitors::{self, MonitorInfo};
 
@@ -152,6 +152,21 @@ const FADE_IN_DELAY_MS: i64 = 80;
 /// How far to the side a tab's panel comes in from (DIP).
 const PAGE_SLIDE: f32 = 28.0;
 
+/// Where on the screen the open island was taken hold of (y), and its height then (DIP) when that was by its grip.
+#[derive(Clone, Copy)]
+struct Grab {
+    from: i32,
+    grip: Option<f32>,
+}
+
+/// The open island's height for now (DIP), and the height its window has room for: all it could get while it is pulled, so that the
+/// window stands still meanwhile.
+#[derive(Clone, Copy)]
+struct Stretch {
+    h: f32,
+    room: f32,
+}
+
 pub struct App {
     pub cfg: ConfigHolder,
     config_text: String,
@@ -243,8 +258,10 @@ pub struct App {
     /// Pushed up behind the screen's edge: only a thin line, which the pointer passes over, until it is pulled back.
     pushed: bool,
     handle: Option<Handle>,
-    /// Where on the screen the open island was taken hold of (y).
-    grab: Option<i32>,
+    /// The open island is held by the pointer.
+    grab: Option<Grab>,
+    /// Pulled by its grip to another height than the one set, until it closes.
+    stretch: Option<Stretch>,
     /// What the island shows of the lyrics, as it was last drawn.
     lyrics: Option<Lyrics>,
     tray: Tray,
@@ -631,6 +648,7 @@ impl App {
             pushed: crate::kept::load(&config::data_dir().join(PUSHED_FILE)),
             handle: None,
             grab: None,
+            stretch: None,
             lyrics: None,
             tray,
             taskbar_created,
@@ -994,26 +1012,39 @@ impl App {
 
     /// The content surface is always expanded-size; the island clip reveals part of it.
     fn resize_content(&mut self) -> Result<()> {
-        let (w, h) = island_size_dip(&self.cfg.current.island, SizeClass::Expanded);
+        let (w, h) = island_size_dip(&self.island_with_room(), SizeClass::Expanded);
         let s = self.monitor.scale;
         self.visual.resize_content(&self.dev, (w * s).ceil(), (h * s).ceil())
+    }
+
+    /// The island's settings, at the height it was pulled to.
+    fn island(&self) -> crate::config::IslandCfg {
+        let set = &self.cfg.current.island;
+        crate::config::IslandCfg { expanded_h: self.stretch.map_or(set.expanded_h, |s| s.h), ..set.clone() }
+    }
+
+    /// The same at the height its window has room for.
+    fn island_with_room(&self) -> crate::config::IslandCfg {
+        let set = &self.cfg.current.island;
+        crate::config::IslandCfg { expanded_h: self.stretch.map_or(set.expanded_h, |s| s.room), ..set.clone() }
     }
 
     /// Moves/resizes the island to `size` on the current monitor.
     ///
     /// The window stays where it is (`frame_rect`, room for every size) and
     /// the island springs to its new size and place inside it. The window
-    /// moves only for another monitor or island settings.
+    /// moves only for another monitor or island settings, and gets higher or
+    /// lower for an island pulled by its grip: that moves nothing inside it.
     pub fn place(&mut self, size: SizeClass, animate: bool) -> Result<()> {
-        let island = &self.cfg.current.island;
+        let island = &self.island();
         let scale = self.monitor.scale;
         let area = self.island_area();
         let target = island_rect(area, scale, island, size);
         let (radius, hang, shoulder) = shape_of(island, size, scale);
         let tsize = Vector2 { x: target.width() as f32, y: target.height() as f32 };
-        let frame = frame_rect(area, scale, island);
-        let moved = self.window_rect != frame;
-        if moved {
+        let frame = frame_rect(area, scale, &self.island_with_room());
+        let moved = RectI { bottom: frame.bottom, ..self.window_rect } != frame;
+        if self.window_rect != frame {
             self.move_window(frame)?;
         }
         // Before it grows: the shape springs on the screen, not unseen.
@@ -1078,21 +1109,68 @@ impl App {
         }
     }
 
-    fn take_hold(&mut self) {
+    fn take_hold(&mut self, by_grip: bool) {
         let mut at = POINT::default();
         if unsafe { GetCursorPos(&mut at) }.is_ok() {
             self.press = None;
-            self.grab = Some(at.y);
+            self.grab = Some(Grab { from: at.y, grip: by_grip.then(|| self.island().expanded_h) });
             unsafe {
                 SetCapture(self.hwnd());
             }
         }
     }
 
+    /// How low and how high (DIP) its grip can pull the open island.
+    fn pull_range(&self) -> (f32, f32) {
+        let screen = self.monitor.rect;
+        let bottom = monitors::work_area(screen).unwrap_or(screen).bottom;
+        pull_range(self.island_area(), bottom, self.monitor.scale, &self.cfg.current.island)
+    }
+
+    /// The pointer that holds the island is at `y` on the screen: the island follows. How far up it was pushed (px) comes back.
+    fn follow_hold(&mut self, g: Grab, y: i32) -> i32 {
+        let Some(from) = g.grip else {
+            let up = (g.from - y).max(0);
+            self.lift(up);
+            return up;
+        };
+        let (range, scale) = (self.pull_range(), self.monitor.scale);
+        let (h, past) = pulled(from, (y - g.from) as f32 / scale, range);
+        let up = (past * scale).round() as i32;
+        if self.stretch.map_or(from, |s| s.h) != h {
+            let first = self.stretch.is_none_or(|s| s.room != range.1);
+            self.stretch = Some(Stretch { h, room: range.1 });
+            let sized = if first { self.resize_content() } else { Ok(()) };
+            if let Err(e) = sized.and_then(|_| self.place(self.size, false)) {
+                log::debug(&format!("pulling failed: {e}"));
+            }
+            self.redraw();
+        }
+        self.lift(up);
+        up
+    }
+
+    /// The window has room for the island as it is, and no more: beside it clicks go to what is there.
+    fn trim_window(&mut self) {
+        if let Some(s) = &mut self.stretch {
+            s.room = s.h;
+        }
+    }
+
+    /// The height set in Settings counts again. What is drawn is gone: `redraw` has to follow.
+    fn end_stretch(&mut self) {
+        if self.stretch.take().is_none() {
+            return;
+        }
+        let frame = frame_rect(self.island_area(), self.monitor.scale, &self.cfg.current.island);
+        if let Err(e) = self.resize_content().and_then(|_| self.move_window(frame)) {
+            log::debug(&format!("going back to the usual height failed: {e}"));
+        }
+    }
+
     /// Follows the pointer that pushes the open island up by `up` px.
     fn lift(&mut self, up: i32) {
-        let island = &self.cfg.current.island;
-        let (radius, hang, shoulder) = shape_of(island, self.size, self.monitor.scale);
+        let (radius, hang, shoulder) = shape_of(&self.island(), self.size, self.monitor.scale);
         let (t, w) = (self.target_rect, self.window_rect);
         let size = Vector2 { x: t.width() as f32, y: t.height() as f32 };
         let offset = Vector2 { x: (t.left - w.left) as f32, y: (t.top - w.top - up) as f32 };
@@ -1102,16 +1180,21 @@ impl App {
     }
 
     /// Let go of: far enough up it stays away, else it comes down again.
-    fn let_go(&mut self, from: i32) {
+    fn let_go(&mut self, g: Grab) {
         let mut at = POINT::default();
         let _ = unsafe { GetCursorPos(&mut at) };
-        if pushed_away(from, at.y, self.monitor.rect.top, self.monitor.scale) {
+        let up = self.follow_hold(g, at.y);
+        self.trim_window();
+        if pushed_away(at.y + up, at.y, self.monitor.rect.top, self.monitor.scale) {
             if !self.cfg.current.island.always_hide {
                 self.set_pushed(true);
             }
             self.collapse();
         } else if let Err(e) = self.place(self.size, true) {
             log::debug(&format!("coming down failed: {e}"));
+        } else if g.grip.is_some() && !self.cursor_inside() {
+            // Pulled as far as it goes, and the pointer further: time to come back to it.
+            self.held_until = Some(Self::now_ms() + PULL_HOLD_MS);
         }
     }
 
@@ -1147,7 +1230,7 @@ impl App {
 
     /// A bar came, went or moved: the island goes below it, or back up.
     fn follow_work_area(&mut self) {
-        let frame = frame_rect(self.island_area(), self.monitor.scale, &self.cfg.current.island);
+        let frame = frame_rect(self.island_area(), self.monitor.scale, &self.island_with_room());
         if frame != self.window_rect
             && let Err(e) = self.place(self.size, false)
         {
@@ -1188,7 +1271,7 @@ impl App {
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
         let theme = self.cfg.current.active_theme().clone();
-        let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
+        let (cw, ch) = island_size_dip(&self.island(), self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
         let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
         let full = RectF { x: sh, y: 0.0, w: cw - 2.0 * sh, h: ch };
@@ -1338,7 +1421,7 @@ impl App {
         if open.is_none() {
             self.frames = None;
         }
-        let island = &self.cfg.current.island;
+        let island = &self.island();
         let (w, h) = island_size_dip(island, self.size);
         let sh = crate::layout::shoulder_dip(island, self.size);
         let full = RectF { x: sh, y: 0.0, w: w - 2.0 * sh, h };
@@ -1479,6 +1562,7 @@ impl App {
         overlay::set_click_through(self.hwnd(), false);
         let _ = self.visual.set_content_opacity(0.0);
         self.hide_bars();
+        self.end_stretch();
         self.visual.hold_glass();
         if let Err(e) = self.place(SizeClass::Expanded, true) {
             self.visual.release_glass();
@@ -1500,6 +1584,8 @@ impl App {
         }
         overlay::set_click_through(self.hwnd(), true);
         self.end_tab_drag();
+        self.grab = None;
+        self.trim_window();
         self.dragging = None;
         self.press = None;
         self.pressed_in = false;
@@ -1667,7 +1753,7 @@ impl App {
 
     /// Whether a point on the open island (DIP) is on its grip.
     fn on_grip(&self, x: f32, y: f32) -> bool {
-        let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
+        let (w, h) = island_size_dip(&self.island(), self.size);
         y > h - GRIP_H && (x - w / 2.0).abs() < GRIP.0
     }
 
@@ -1683,7 +1769,7 @@ impl App {
         let ((ox, oy), s) = (self.island_origin(), self.monitor.scale);
         let (x, y) = ((x - ox) as f32 / s, (y - oy) as f32 / s);
         if self.on_grip(x, y) {
-            return Cursor::Hand;
+            return Cursor::UpDown;
         }
         match hit_test(&self.hits, x, y) {
             Some(h) => cursor_of(&h.action),
@@ -2033,6 +2119,12 @@ impl App {
         if let Some(m) = choose_monitor(&self.cfg.current) {
             self.monitor = m;
         }
+        // There may be less room now.
+        let (min, max) = self.pull_range();
+        if let Some(s) = &mut self.stretch {
+            s.h = s.h.clamp(min, max);
+            s.room = s.room.clamp(s.h, max);
+        }
         if let Err(e) = self.resize_content().and_then(|_| self.place(self.size, false)) {
             log::debug(&format!("place failed: {e}"));
         }
@@ -2345,6 +2437,9 @@ impl App {
             WM_APP_ANIM_DONE => {
                 // Cut short by the closing, the opening is done too: the island
                 // isn't hidden before it has closed.
+                if self.visual.is_last_shape(wparam.0) && self.size != SizeClass::Expanded {
+                    self.end_stretch();
+                }
                 if self.visual.is_last_shape(wparam.0) || !self.closing_to_nothing() {
                     self.finish_shrink();
                 }
@@ -2376,7 +2471,7 @@ impl App {
                     }
                 }
                 if self.size == SizeClass::Expanded && !touch::from_finger() && self.on_grip(x, y) {
-                    self.take_hold();
+                    self.take_hold(true);
                     return Some(LRESULT(0));
                 }
                 if let Some(h) = hit_test(&self.hits, x, y).filter(|h| h.drag).cloned() {
@@ -2397,7 +2492,7 @@ impl App {
                 // Any free spot of the open island takes hold of it.
                 let free = self.dragging.is_none() && !self.pressed_in && hit_test(&self.hits, x, y).is_none();
                 if self.size == SizeClass::Expanded && !touch::from_finger() && free {
-                    self.take_hold();
+                    self.take_hold(false);
                     return Some(LRESULT(0));
                 }
                 self.touch = None;
@@ -2542,8 +2637,8 @@ impl App {
             WM_SETCURSOR => cursor::answer(self.hwnd(), lparam, |x, y| self.cursor_at(x, y)),
             WM_MOUSEMOVE if self.grab.is_some() => {
                 let mut at = POINT::default();
-                if let (Some(from), Ok(())) = (self.grab, unsafe { GetCursorPos(&mut at) }) {
-                    self.lift((from - at.y).max(0));
+                if let (Some(g), Ok(())) = (self.grab, unsafe { GetCursorPos(&mut at) }) {
+                    self.follow_hold(g, at.y);
                 }
                 Some(LRESULT(0))
             }
@@ -2573,6 +2668,7 @@ impl App {
             // Taken away (another window came up): no button-up follows.
             WM_CAPTURECHANGED => {
                 if self.grab.take().is_some() {
+                    self.trim_window();
                     let _ = self.place(self.size, true);
                 }
                 self.end_tab_drag();
@@ -2620,7 +2716,7 @@ impl App {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_COLLAPSE);
                 }
                 self.collapse_pending = false;
-                if self.tab_drag.is_none() && !self.cursor_inside() && !self.panels[self.active].holds_open() {
+                if self.tab_drag.is_none() && self.grab.is_none() && !held_open(self.held_until, Self::now_ms()) && !self.cursor_inside() && !self.panels[self.active].holds_open() {
                     self.collapse();
                 }
                 Some(LRESULT(0))
@@ -2673,12 +2769,12 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_LBUTTONUP if self.grab.is_some() => {
-                let from = self.grab.take();
+                let held = self.grab.take();
                 unsafe {
                     let _ = ReleaseCapture();
                 }
-                if let Some(y) = from {
-                    self.let_go(y);
+                if let Some(g) = held {
+                    self.let_go(g);
                 }
                 Some(LRESULT(0))
             }
@@ -2831,6 +2927,9 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
+
+/// How long it waits for a pointer that pulled its grip further than it goes.
+const PULL_HOLD_MS: u64 = 1_500;
 
 /// Whether an island opened from the dock is still waiting for the pointer.
 fn held_open(until: Option<u64>, now: u64) -> bool {

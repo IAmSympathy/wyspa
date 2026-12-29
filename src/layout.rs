@@ -173,6 +173,26 @@ pub fn frame_rect(monitor: RectI, scale: f32, cfg: &IslandCfg) -> RectI {
     SizeClass::ALL.iter().map(|s| island_rect(monitor, scale, cfg, *s)).reduce(|a, b| a.union(&b)).unwrap_or_default()
 }
 
+/// How low and how high the open island can be set, and pulled by its grip (DIP).
+pub const OPEN_HEIGHT_MIN: f32 = 200.0;
+pub const OPEN_HEIGHT_MAX: f32 = 400.0;
+/// Pulled, it stays this far from the screen's bottom (DIP).
+const PULL_GAP: f32 = 12.0;
+
+/// How low and how high (DIP) the open island can be pulled. `area`: where it sits; `bottom`: of the screen, less a bar there.
+pub fn pull_range(area: RectI, bottom: i32, scale: f32, cfg: &IslandCfg) -> (f32, f32) {
+    let top = island_rect(area, scale, cfg, SizeClass::Expanded).top;
+    let room = (bottom - top) as f32 / scale - PULL_GAP;
+    (OPEN_HEIGHT_MIN.min(cfg.expanded_h), room.min(OPEN_HEIGHT_MAX).max(cfg.expanded_h))
+}
+
+/// The open island's height once its grip, taken hold of at height `from`, has gone `by` DIP down, and how far the grip went up past
+/// the lowest it can be.
+pub fn pulled(from: f32, by: f32, (min, max): (f32, f32)) -> (f32, f32) {
+    let h = from + by;
+    (h.clamp(min, max), (min - h).max(0.0))
+}
+
 /// Width of the curved "shoulders" where a hanging notch meets the top edge.
 pub const SHOULDER_DIP: f32 = 12.0;
 
@@ -303,6 +323,29 @@ mod tests {
         let narrow = IslandCfg { expanded_w: OPEN_WIDTH_MIN, collapsed_w: 500.0, ..cfg.clone() };
         assert_eq!(island_size_dip(&narrow, SizeClass::Music).0, OPEN_WIDTH_MIN);
         assert_eq!(corner_radius(&cfg, SizeClass::Music, 1.0), corner_radius(&cfg, SizeClass::Collapsed, 1.0));
+    }
+
+    #[test]
+    fn the_grip_pulls_the_open_island_as_high_as_settings_allow() {
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let cfg = IslandCfg::default();
+        assert_eq!(pull_range(screen, 1032, 1.0, &cfg), (200.0, 400.0));
+        // A low screen, whose taskbar begins at 552 px.
+        assert_eq!(pull_range(screen, 552, 1.5, &cfg), (200.0, 356.0));
+        let by_hand = IslandCfg { expanded_h: 500.0, ..IslandCfg::default() };
+        assert_eq!(pull_range(screen, 1032, 1.0, &by_hand).1, 500.0, "set higher in the file");
+        let floating = IslandCfg { shape: Shape::Floating, expanded_h: 180.0, ..IslandCfg::default() };
+        assert_eq!(pull_range(screen, 1032, 1.0, &floating), (180.0, 400.0), "one set lower than that stays as it is");
+        assert_eq!(pull_range(screen, 100, 1.0, &cfg).1, 260.0, "no room: as high as it is set");
+    }
+
+    #[test]
+    fn past_its_lowest_the_grip_pushes_the_island_up() {
+        let range = (200.0, 900.0);
+        assert_eq!(pulled(260.0, 100.0, range), (360.0, 0.0));
+        assert_eq!(pulled(260.0, 2000.0, range), (900.0, 0.0));
+        assert_eq!(pulled(260.0, -40.0, range), (220.0, 0.0));
+        assert_eq!(pulled(260.0, -90.0, range), (200.0, 30.0));
     }
 
     #[test]
