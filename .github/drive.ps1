@@ -46,7 +46,7 @@ Start-It "grip" $base
 Shot "default"
 Open; "open: $(Size)"
 Point $cx 253; Down; Glide 253 700; Up; "pulled as far as it goes (400 wanted): $(Size)"; Shot "highest"
-Leave; "closed after it: $(Size)"
+Start-Sleep -Milliseconds 200; "just let go: $(Size)"; Leave; "closed after it (260 wanted): $(Size)"
 Open; "opened again (260 wanted): $(Size)"
 Stop-It
 } else {

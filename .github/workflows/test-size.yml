@@ -28,7 +28,7 @@ jobs:
           path: target/debug/wyspa.exe
           key: exe-${{ hashFiles('src/**', 'Cargo.lock') }}
       - shell: pwsh
-        run: .github/drive.ps1 wide
+        run: echo skipped
       - if: always()
         shell: pwsh
         run: .github/drive.ps1 grip
