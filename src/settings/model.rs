@@ -665,18 +665,18 @@ pub fn pages() -> Vec<Page> {
                         },
                     },
                 ).apart(),
-                row(k!("Music websites"), k!("With only music, these show from a browser; click to turn one off or on"), Control::Sites),
-                row(k!("Player to follow"), k!("When several apps have music, the island shows this one"), Control::Player),
                 row(
                     k!("Song title on the closed island"),
                     k!("Wider while music plays, with the title and artist beside the cover"),
                     toggle("island", "music_title", |c| c.island.music_title),
-                ).apart(),
+                ),
                 row(
                     k!("Thin line while music plays"),
                     k!("The closed island stays a thin line; hover it to see the music"),
                     toggle("island", "music_line", |c| c.island.music_line),
                 ),
+                row(k!("Music websites"), k!("With only music, these show from a browser; click to turn one off or on"), Control::Sites),
+                row(k!("Player to follow"), k!("When several apps have music, the island shows this one"), Control::Player),
             ],
         },
         Page {
@@ -881,8 +881,8 @@ mod tests {
         assert_eq!(cards_of("Appearance"), [0..1, 1..4, 4..8, 8..11]);
         assert_eq!(cards_of("Behaviour"), [0..4, 4..9]);
         assert_eq!(cards_of("Popups"), [0..9, 9..15]);
-        assert_eq!(cards_of("Music"), [0..3, 3..6, 6..8]);
-        assert_eq!(cards_of("Notifications"), [0..6, 6..8]);
+        assert_eq!(cards_of("Music"), [0..3, 3..6, 6..7, 7..8]);
+        assert_eq!(cards_of("Notifications"), [0..5, 5..6, 6..8]);
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
     }
 
