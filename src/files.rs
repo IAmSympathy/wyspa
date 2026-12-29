@@ -156,6 +156,25 @@ fn look_path() -> Option<PathBuf> {
     [said, beside, usual].into_iter().flatten().find(|p| p.is_file())
 }
 
+/// The program of another add-on of rustyfiles, when it is installed.
+pub fn addon(id: &str) -> Option<PathBuf> {
+    let usual = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("rustyfiles-addons"));
+    let beside = look_path().and_then(|p| Some(p.parent()?.to_path_buf()));
+    [beside, usual].into_iter().flatten().find_map(|d| crate::installed::program(&d.join(id)))
+}
+
+/// The program chosen in rustyfiles (Settings, Dock) to open as Task Manager.
+pub fn chosen_task_manager() -> Option<PathBuf> {
+    let settings = PathBuf::from(std::env::var_os("APPDATA")?).join(r"rustyfiles\settings.toml");
+    task_manager_in(&std::fs::read_to_string(settings).ok()?).filter(|p| p.is_file())
+}
+
+fn task_manager_in(settings: &str) -> Option<PathBuf> {
+    let t = settings.parse::<toml::Table>().ok()?;
+    let path = PathBuf::from(t.get("dock_task_manager_program")?.as_str()?.trim());
+    path.is_absolute().then_some(path)
+}
+
 /// Takes the look from its file; whether it is another one than before. A file that is not there or not understood changes nothing.
 pub fn read_look() -> bool {
     let Some(text) = look_path().and_then(|p| std::fs::read_to_string(p).ok()) else { return false };
@@ -622,6 +641,16 @@ mod tests {
             assert!(pinned_in(t).is_empty(), "{t}");
         }
         assert!(!usual_folders().is_empty());
+    }
+
+    #[test]
+    fn the_task_manager_chosen_in_rustyfiles_is_a_full_path_or_none() {
+        let of = |v: &str| task_manager_in(&format!("dock_task_manager_program = {v}\n"));
+        assert_eq!(of(r"'C:\Tools\procexp64.exe'"), Some(PathBuf::from(r"C:\Tools\procexp64.exe")));
+        for v in ["''", "'procexp64.exe'", "3"] {
+            assert_eq!(of(v), None, "{v}");
+        }
+        assert_eq!(task_manager_in("theme = 'dark'"), None);
     }
 
     #[test]

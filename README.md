@@ -70,8 +70,8 @@ Picsum). Search and AI only open pages in your browser.
 To tell where a browser's music comes from, the island reads its tabs' names and the address bar while it plays (in Firefox and its kin, like Zen, the open pages'
 titles and addresses): only on your PC, never what is in the pages, and nothing of it is saved or sent.
 
-It reads, and never writes, rustyfiles' `look.json`, its pinned folders and the journals of running copies, and Windows' list of the files
-opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
+It reads, and never writes, rustyfiles' `look.json`, its pinned folders, its choice of a task manager and the journals of running copies, and Windows' list
+of the files opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
 
 With the notification sound on, it also looks up in Windows' own notification database, without changing it, whether a message is a silent one.
 The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd with the rights of your account.
