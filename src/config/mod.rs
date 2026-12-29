@@ -346,6 +346,9 @@ pub struct PopupsCfg {
     pub notifications: bool,
     /// A copy or a download that took a while is done.
     pub done: bool,
+    /// Notifications and reminders also show over a fullscreen app the
+    /// island is hidden for.
+    pub over_fullscreen: bool,
     /// How long volume, lock keys and the other short ones stay.
     pub duration_ms: u32,
     /// The rest, in seconds: notifications, and those with buttons,
@@ -375,6 +378,7 @@ impl Default for PopupsCfg {
             bluetooth: true,
             notifications: true,
             done: true,
+            over_fullscreen: false,
             duration_ms: 1500,
             notification_s: 3,
             buttons_s: 8,

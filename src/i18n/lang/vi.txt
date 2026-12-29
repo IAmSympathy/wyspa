@@ -381,6 +381,8 @@ Ripple Island Settings	Cài đặt Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Các điều khiển của Ripple trên island, hoặc cài đặt nhanh của Windows
 Ripple's own dock	Dock riêng của Ripple
 How long they stay	Thời gian hiển thị
+Over games and fullscreen apps	Trên trò chơi và ứng dụng toàn màn hình
+Only notifications and reminders	Chỉ thông báo và lời nhắc
 Volume, lock keys and the like	Âm lượng, phím khóa và tương tự
 Notifications with buttons	Thông báo có nút
 Bluetooth devices and tools	Thiết bị Bluetooth và công cụ

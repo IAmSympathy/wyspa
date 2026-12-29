@@ -379,6 +379,8 @@ Ripple Island Settings	Ripple Island सेटिंग्स
 Ripple's controls on the island, or Windows' quick settings	आइलैंड पर Ripple के नियंत्रण या Windows की त्वरित सेटिंग्स
 Ripple's own dock	Ripple का अपना डॉक
 How long they stay	कितनी देर दिखें
+Over games and fullscreen apps	गेम और फ़ुलस्क्रीन ऐप के ऊपर
+Only notifications and reminders	केवल सूचनाएँ और रिमाइंडर
 Volume, lock keys and the like	वॉल्यूम, लॉक कुंजियाँ आदि
 Notifications with buttons	बटन वाली सूचनाएँ
 Bluetooth devices and tools	Bluetooth डिवाइस और टूल

@@ -379,6 +379,8 @@ Ripple Island Settings	Ripple Island の設定
 Ripple's controls on the island, or Windows' quick settings	アイランドの Ripple コントロール、または Windows のクイック設定
 Ripple's own dock	Ripple 独自のドック
 How long they stay	表示時間
+Over games and fullscreen apps	ゲームや全画面アプリの上にも表示
+Only notifications and reminders	通知とリマインダーのみ
 Volume, lock keys and the like	音量、ロックキーなど
 Notifications with buttons	ボタン付きの通知
 Bluetooth devices and tools	Bluetooth デバイスとツール

@@ -418,6 +418,8 @@ Ripple's own dock	Własny dok Ripple
 Player to follow	Śledzony odtwarzacz
 Pop up when Windows' banners are off	Wysuwaj, gdy banery Windows są wyłączone
 How long they stay	Jak długo są widoczne
+Over games and fullscreen apps	Nad grami i pełnym ekranem
+Only notifications and reminders	Tylko powiadomienia i przypomnienia
 Volume, lock keys and the like	Głośność, klawisze blokad i podobne
 Notifications with buttons	Powiadomienia z przyciskami
 Bluetooth devices and tools	Urządzenia Bluetooth i narzędzia

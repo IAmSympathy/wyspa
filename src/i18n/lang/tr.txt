@@ -398,6 +398,8 @@ Ripple Island Settings	Ripple Island Ayarları
 Ripple's controls on the island, or Windows' quick settings	Adadaki Ripple denetimleri veya Windows hızlı ayarları
 Ripple's own dock	Ripple'ın kendi dock'u
 How long they stay	Ne kadar kalacakları
+Over games and fullscreen apps	Oyunların ve tam ekranın üzerinde
+Only notifications and reminders	Yalnızca bildirimler ve anımsatıcılar
 Volume, lock keys and the like	Ses, kilit tuşları ve benzerleri
 Notifications with buttons	Düğmeli bildirimler
 Bluetooth devices and tools	Bluetooth aygıtları ve araçlar

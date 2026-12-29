@@ -962,7 +962,8 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
-        if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
+        let hidden = self.presence == Presence::Hidden && !(k.outlasts_opening() && self.popups_over_fullscreen());
+        if self.paused || hidden || self.size == SizeClass::Expanded {
             // A notification that came while it is open shows once it has
             // closed; while it is hidden, Windows' own rules hold.
             if k.can_wait() || (self.size == SizeClass::Expanded && k.outlasts_opening()) {
@@ -1052,7 +1053,7 @@ impl App {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
             }
             if self.size.is_popup() {
-                if self.cursor_inside() && !self.away() {
+                if self.cursor_inside() && !self.away() && self.presence != Presence::Hidden {
                     self.expand();
                 } else {
                     self.close_popup();
@@ -2196,9 +2197,16 @@ impl App {
         }
     }
 
+    /// Whether notifications and reminders show though the island is hidden
+    /// for a fullscreen app. A game that holds the screen would minimise.
+    fn popups_over_fullscreen(&self) -> bool {
+        self.cfg.current.popups.over_fullscreen && !monitors::game_holds_screen()
+    }
+
     /// Whether the island is on the screen at `size`.
     fn seen_at(&self, size: SizeClass) -> bool {
-        seen(!self.paused && self.presence != Presence::Hidden, self.cfg.current.island.always_hide, size)
+        let there = self.presence != Presence::Hidden || (size.is_popup() && self.popups_over_fullscreen());
+        seen(!self.paused && there, self.cfg.current.island.always_hide, size)
     }
 
     /// Puts the window on the screen or takes it off. Off, it costs no GPU

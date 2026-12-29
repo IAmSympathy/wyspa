@@ -393,6 +393,7 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Bluetooth devices"), "", toggle("popups", "bluetooth", |c| c.popups.bluetooth)),
                 row(k!("Notifications"), k!("New notifications drop down from the island"), toggle("popups", "notifications", |c| c.popups.notifications)),
                 row(k!("Copies and downloads"), k!("Says when one is done; a click opens the folder"), toggle("popups", "done", |c| c.popups.done)),
+                row(k!("Over games and fullscreen apps"), k!("Only notifications and reminders"), toggle("popups", "over_fullscreen", |c| c.popups.over_fullscreen)),
                 Row {
                     heading: Some((k!("How long they stay"), "")),
                     ..row(k!("Volume, lock keys and the like"), "", slider("popups", "duration_ms", 800.0, 5000.0, 100.0, " ms", |c| c.popups.duration_ms as f32)).apart()
@@ -877,7 +878,7 @@ mod tests {
         assert_eq!(cards_of("Appearance"), [0..1, 1..3, 3..7, 7..10]);
         let behaviour = cards_of("Behaviour");
         assert_eq!((behaviour.len(), behaviour[0].clone()), (1, 0..4));
-        assert_eq!(cards_of("Popups"), [0..10, 10..18]);
+        assert_eq!(cards_of("Popups"), [0..11, 11..19]);
         assert_eq!(cards_of("Data & about"), [0..1, 1..2, 2..3]);
     }
 

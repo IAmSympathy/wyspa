@@ -379,6 +379,8 @@ Ripple Island Settings	Ripple Island 设置
 Ripple's controls on the island, or Windows' quick settings	灵动岛上的 Ripple 控件，或 Windows 快速设置
 Ripple's own dock	Ripple 自己的程序坞
 How long they stay	显示时长
+Over games and fullscreen apps	显示在游戏和全屏应用之上
+Only notifications and reminders	仅通知和提醒
 Volume, lock keys and the like	音量、锁定键等
 Notifications with buttons	带按钮的通知
 Bluetooth devices and tools	蓝牙设备和工具

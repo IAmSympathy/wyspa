@@ -403,6 +403,7 @@ Only icons on the buttons
 Only in a text field
 Only music
 Only music, or films and videos from any app too
+Only notifications and reminders
 Only read: Ripple never changes your calendar.
 Only that screen's
 Open
@@ -421,6 +422,7 @@ Open {}
 Opens Windows' search
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
+Over games and fullscreen apps
 Over maximised windows
 PC screen only
 Paired

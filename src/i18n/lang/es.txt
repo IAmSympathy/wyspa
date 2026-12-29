@@ -379,6 +379,8 @@ Ripple Island Settings	Configuración de Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Los controles de Ripple en la isla o la configuración rápida de Windows
 Ripple's own dock	El propio dock de Ripple
 How long they stay	Cuánto permanecen
+Over games and fullscreen apps	Sobre juegos y pantalla completa
+Only notifications and reminders	Solo notificaciones y recordatorios
 Volume, lock keys and the like	Volumen, teclas de bloqueo y similares
 Notifications with buttons	Notificaciones con botones
 Bluetooth devices and tools	Dispositivos Bluetooth y herramientas
