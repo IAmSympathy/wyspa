@@ -43,6 +43,8 @@ add-on list and its folders keep that name.
 - **Popups** for messages (their title and first words), finished copies and downloads, volume, headphones, timers, alarms, and Caps Lock, Num Lock,
   Scroll Lock and Insert, each with its own switch.
 - **Notifications** by date or by app, with Windows' sound if you want it (off at first).
+- **Health reminders** (Settings, Health; off at first): to drink, to rest your eyes, to take a break and to go to bed. They drop down for a
+  moment and go by themselves. The first three count only the time you are at the PC, and nothing of it is kept.
 - **Yours to arrange**: drag the tabs into your order, choose how fast the island opens and closes, or hide it until the pointer rests at the
   top edge (Settings, Tabs, Behaviour and General).
 - **Asks before it deletes**: the first click asks in red, only the second one does it.

@@ -746,3 +746,22 @@ Copying to {}	Копирование в {}
 Moving to {}	Перемещение в {}
 Play a sound	Воспроизводить звук
 Windows' own sound, also with Do not disturb on	Звук Windows, даже при включённом режиме «Не беспокоить»
+Time for some water	Пора выпить воды
+Drink a little before you go on	Сделайте пару глотков и продолжайте
+Rest your eyes	Дайте глазам отдохнуть
+Look far away for 20 seconds	Посмотрите вдаль 20 секунд
+Take a break	Сделайте перерыв
+Get up and stretch a little	Встаньте и немного разомнитесь
+Time for bed	Пора спать
+Get some rest for tomorrow	Отдохните перед завтрашним днём
+Health	Здоровье
+Short reminders while you are at the PC	Короткие напоминания, пока вы за компьютером
+Drink water	Пить воду
+Counts only while you are at the PC	Считается только время за компьютером
+Time between two	Время между напоминаниями
+5 minutes away from the PC count as one	5 минут без компьютера — уже перерыв
+Time without a break	Время без перерыва
+Bedtime	Отход ко сну
+Once every evening	Один раз каждый вечер
+Time to go to bed	Когда ложиться спать
+Windows' own notification sound	Звук уведомлений Windows

@@ -510,6 +510,36 @@ impl Default for NotificationsCfg {
     }
 }
 
+/// Reminders for one's health. The first three count the time at the PC.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct HealthCfg {
+    pub water: bool,
+    pub water_min: u32,
+    pub eyes: bool,
+    pub eyes_min: u32,
+    pub breaks: bool,
+    pub breaks_min: u32,
+    pub bedtime: bool,
+    /// Minutes after midnight; past 1440 it is after the next midnight.
+    pub bedtime_at: u32,
+    /// Windows' notification sound along with them.
+    pub sound: bool,
+}
+
+impl Default for HealthCfg {
+    fn default() -> Self {
+        Self { water: false, water_min: 60, eyes: false, eyes_min: 20, breaks: false, breaks_min: 50, bedtime: false, bedtime_at: 23 * 60, sound: false }
+    }
+}
+
+impl HealthCfg {
+    /// Whether any of them is on.
+    pub fn any(&self) -> bool {
+        self.water || self.eyes || self.breaks || self.bedtime
+    }
+}
+
 /// Which monitors get a taskbar.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -899,6 +929,7 @@ pub struct Config {
     pub calendar: CalendarCfg,
     pub clipboard: ClipboardCfg,
     pub notifications: NotificationsCfg,
+    pub health: HealthCfg,
     pub taskmgr: TaskMgrCfg,
     pub taskbar: TaskbarCfg,
     pub widgets: WidgetsCfg,
@@ -924,6 +955,7 @@ impl Default for Config {
             calendar: CalendarCfg::default(),
             clipboard: ClipboardCfg::default(),
             notifications: NotificationsCfg::default(),
+            health: HealthCfg::default(),
             taskmgr: TaskMgrCfg::default(),
             taskbar: TaskbarCfg::default(),
             widgets: WidgetsCfg::default(),

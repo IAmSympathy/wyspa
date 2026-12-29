@@ -241,6 +241,8 @@ pub struct App {
     /// The first brightness broadcast after registering is the current value.
     brightness_primed: bool,
     lock_keys: Option<LockKeys>,
+    /// Counts towards the health reminders.
+    health: crate::health::watch::Watch,
     hotkeys: Hotkeys,
     refused: Refused,
     open_key: Option<OpenKey>,
@@ -641,6 +643,7 @@ impl App {
             brightness: None,
             brightness_primed: false,
             lock_keys: None,
+            health: Default::default(),
             hotkeys: Hotkeys::default(),
             refused: Refused::default(),
             open_key: None,
@@ -727,6 +730,7 @@ impl App {
         } else {
             self.volume_keys = None;
         }
+        self.health.sync(&self.cfg.current.health, &self.tx);
         self.update_volume_keys();
         self.update_daily();
         update::sync(self.cfg.current.general.updates, &self.tx);
@@ -951,6 +955,10 @@ impl App {
         if k.doubles_windows() {
             popup::osd::keep_away(dur.max(OSD_AWAY_MS));
         }
+        // Heard when it shows, not while it waits.
+        if matches!(k, PopupKind::Health(_)) && self.cfg.current.health.sound {
+            crate::net::spawn("health sound", crate::notifications::sound::play);
+        }
         self.popups.push(k, Self::now_ms(), dur);
         self.show_current_popup();
     }
@@ -959,7 +967,7 @@ impl App {
     fn show_waiting(&mut self) {
         // An alarm stopped in the open island has nothing more to say.
         let ringing = self.panels.iter().any(|p| p.ringing());
-        for k in std::mem::take(&mut self.waiting) {
+        for k in popup::one_health(std::mem::take(&mut self.waiting)) {
             if ringing || !matches!(k, PopupKind::Alarm { rings: true, .. }) {
                 self.push_popup(k);
             }
@@ -1961,6 +1969,7 @@ impl App {
             AppEvent::BluetoothConnected { name, battery } if self.cfg.current.popups.bluetooth => {
                 self.push_popup(PopupKind::Bluetooth { name, battery });
             }
+            AppEvent::Health(kind) => self.push_popup(PopupKind::Health(kind)),
             AppEvent::Media(_)
             | AppEvent::MusicSite { .. }
             | AppEvent::Lyrics { .. }

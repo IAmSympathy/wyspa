@@ -746,3 +746,22 @@ Copying to {}	{} にコピー中
 Moving to {}	{} に移動中
 Play a sound	サウンドを再生
 Windows' own sound, also with Do not disturb on	「応答不可」がオンのときも Windows の通知音を鳴らします
+Time for some water	水分補給の時間です
+Drink a little before you go on	続ける前に少し飲みましょう
+Rest your eyes	目を休めましょう
+Look far away for 20 seconds	20 秒間、遠くを見ましょう
+Take a break	休憩しましょう
+Get up and stretch a little	立ち上がって軽く体を伸ばしましょう
+Time for bed	寝る時間です
+Get some rest for tomorrow	明日のために休みましょう
+Health	健康
+Short reminders while you are at the PC	PC を使っている間の短いリマインダー
+Drink water	水を飲む
+Counts only while you are at the PC	PC を使っている間だけ数えます
+Time between two	通知の間隔
+5 minutes away from the PC count as one	PC から 5 分離れると休憩とみなします
+Time without a break	休憩なしの時間
+Bedtime	就寝時刻
+Once every evening	毎晩 1 回
+Time to go to bed	寝る時刻
+Windows' own notification sound	Windows の通知音

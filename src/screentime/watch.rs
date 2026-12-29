@@ -109,7 +109,7 @@ fn run(state: &Mutex<State>, file: &Path) {
         std::thread::sleep(EVERY);
         let now = unsafe { GetTickCount64() };
         let ms = now - std::mem::replace(&mut last, now);
-        let here = ms <= MOST_MS && present(idle_ms(), playing());
+        let here = ms <= MOST_MS && someone_here();
         let app = if here { finder.in_front() } else { None };
         if here {
             if looks % LOOKS == 0 {
@@ -138,6 +138,11 @@ fn run(state: &Mutex<State>, file: &Path) {
             save(&mut s, file);
         }
     }
+}
+
+/// Whether someone is at the PC now.
+pub fn someone_here() -> bool {
+    present(idle_ms(), playing())
 }
 
 fn present(idle: u32, playing: bool) -> bool {

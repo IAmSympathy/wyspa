@@ -746,3 +746,22 @@ Copying to {}	Kopieren nach {}
 Moving to {}	Verschieben nach {}
 Play a sound	Ton abspielen
 Windows' own sound, also with Do not disturb on	Der Windows-Ton, auch wenn „Nicht stören“ aktiviert ist
+Time for some water	Zeit für etwas Wasser
+Drink a little before you go on	Trinken Sie einen Schluck, bevor es weitergeht
+Rest your eyes	Augen ausruhen
+Look far away for 20 seconds	20 Sekunden in die Ferne schauen
+Take a break	Pause machen
+Get up and stretch a little	Aufstehen und kurz strecken
+Time for bed	Zeit fürs Bett
+Get some rest for tomorrow	Ruhen Sie sich für morgen aus
+Health	Gesundheit
+Short reminders while you are at the PC	Kurze Erinnerungen, während Sie am PC sind
+Drink water	Wasser trinken
+Counts only while you are at the PC	Zählt nur, während Sie am PC sind
+Time between two	Zeit zwischen zwei Erinnerungen
+5 minutes away from the PC count as one	5 Minuten ohne PC zählen als Pause
+Time without a break	Zeit ohne Pause
+Bedtime	Schlafenszeit
+Once every evening	Einmal jeden Abend
+Time to go to bed	Uhrzeit zum Schlafengehen
+Windows' own notification sound	Der Benachrichtigungston von Windows

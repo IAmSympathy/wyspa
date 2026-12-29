@@ -746,3 +746,22 @@ Copying to {}	{}(으)로 복사 중
 Moving to {}	{}(으)로 이동 중
 Play a sound	소리 재생
 Windows' own sound, also with Do not disturb on	방해 금지가 켜져 있어도 Windows 알림음을 재생합니다
+Time for some water	물 마실 시간입니다
+Drink a little before you go on	계속하기 전에 조금 마시세요
+Rest your eyes	눈을 쉬게 하세요
+Look far away for 20 seconds	20초 동안 먼 곳을 바라보세요
+Take a break	휴식하세요
+Get up and stretch a little	일어나서 가볍게 스트레칭하세요
+Time for bed	잘 시간입니다
+Get some rest for tomorrow	내일을 위해 쉬세요
+Health	건강
+Short reminders while you are at the PC	PC를 사용하는 동안의 짧은 알림
+Drink water	물 마시기
+Counts only while you are at the PC	PC를 사용하는 동안에만 셉니다
+Time between two	알림 간격
+5 minutes away from the PC count as one	PC에서 5분 떨어져 있으면 휴식입니다
+Time without a break	휴식 없이 보낸 시간
+Bedtime	취침 시간
+Once every evening	매일 저녁 한 번
+Time to go to bed	잠자리에 드는 시각
+Windows' own notification sound	Windows 알림 소리

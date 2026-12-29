@@ -711,6 +711,23 @@ pub fn pages() -> Vec<Page> {
                 row(k!("Muted apps"), k!("These never pop up"), Control::Muted),
             ],
         },
+        Page {
+            title: k!("Health"),
+            glyph: '\u{E95E}',
+            subtitle: k!("Short reminders while you are at the PC"),
+            colour: Rgba(0xE0, 0x5A, 0x7A, 0xFF),
+            rows: vec![
+                row(k!("Drink water"), k!("Counts only while you are at the PC"), toggle("health", "water", |c| c.health.water)),
+                row(k!("Time between two"), "", slider("health", "water_min", 15.0, 180.0, 15.0, " min", |c| c.health.water_min as f32)),
+                row(k!("Rest your eyes"), k!("Look far away for 20 seconds"), toggle("health", "eyes", |c| c.health.eyes)).apart(),
+                row(k!("Time between two"), "", slider("health", "eyes_min", 5.0, 60.0, 5.0, " min", |c| c.health.eyes_min as f32)),
+                row(k!("Take a break"), k!("5 minutes away from the PC count as one"), toggle("health", "breaks", |c| c.health.breaks)).apart(),
+                row(k!("Time without a break"), "", slider("health", "breaks_min", 20.0, 120.0, 5.0, " min", |c| c.health.breaks_min as f32)),
+                row(k!("Bedtime"), k!("Once every evening"), toggle("health", "bedtime", |c| c.health.bedtime)).apart(),
+                row(k!("Time to go to bed"), "", slider("health", "bedtime_at", 18.0 * 60.0, 28.0 * 60.0, 15.0, CLOCK, |c| c.health.bedtime_at as f32)),
+                row(k!("Play a sound"), k!("Windows' own notification sound"), toggle("health", "sound", |c| c.health.sound)).apart(),
+            ],
+        },
         Page { title: k!("Data & about"), glyph: '\u{E946}', subtitle: k!("Where things are kept, and the version"), colour: Rgba(0xA0, 0x71, 0x4F, 0xFF), rows: vec![row(k!("Data folder"), k!("Settings and clipboard history live here"), Control::DataFolder), row(k!("Updates"), "", Control::Updates), row(k!("Support"), "", Control::Support)] },
     ]
 }
@@ -736,6 +753,15 @@ pub fn slider_value(frac: f32, min: f32, max: f32, step: f32) -> f32 {
 /// config field is an integer.
 pub fn slider_toml(v: f32, step: f32) -> String {
     if step >= 1.0 && v.fract() == 0.0 { format!("{}", v as i64) } else { format!("{v:.1}") }
+}
+
+/// In place of a slider's unit: its value is a time of day, in minutes after
+/// midnight; past 1440 it is after the next one.
+pub const CLOCK: &str = "clock";
+
+/// What stands beside a slider.
+pub fn slider_text(v: f32, step: f32, unit: &str) -> String {
+    if unit == CLOCK { crate::taskbar::clock::time_of(v as u16) } else { format!("{}{unit}", slider_toml(v, step)) }
 }
 
 /// The choices of `general.language`: its value and what the chip says,
@@ -926,6 +952,12 @@ mod tests {
         assert_eq!(slider_value(2.0, 4.0, 12.0, 1.0), 12.0);
         assert_eq!(slider_toml(250.0, 50.0), "250");
         assert_eq!(slider_value(1.0, 140.0, 555.0, 2.0), 555.0, "never past its end");
+    }
+
+    #[test]
+    fn a_time_of_day_on_a_slider_is_told_as_one() {
+        assert_eq!(slider_text(45.0, 5.0, " min"), "45 min");
+        assert_eq!(slider_text(25.5 * 60.0, 15.0, CLOCK), crate::taskbar::clock::time_of(90));
     }
 
     #[test]

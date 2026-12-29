@@ -746,3 +746,22 @@ Copying to {}	Copiando a {}
 Moving to {}	Moviendo a {}
 Play a sound	Reproducir un sonido
 Windows' own sound, also with Do not disturb on	El sonido de Windows, también con «No molestar» activado
+Time for some water	Hora de beber agua
+Drink a little before you go on	Bebe un poco antes de seguir
+Rest your eyes	Descansa la vista
+Look far away for 20 seconds	Mira a lo lejos durante 20 segundos
+Take a break	Haz una pausa
+Get up and stretch a little	Levántate y estírate un poco
+Time for bed	Hora de dormir
+Get some rest for tomorrow	Descansa para mañana
+Health	Salud
+Short reminders while you are at the PC	Recordatorios breves mientras estás en el PC
+Drink water	Beber agua
+Counts only while you are at the PC	Solo cuenta mientras estás en el PC
+Time between two	Tiempo entre dos avisos
+5 minutes away from the PC count as one	5 minutos lejos del PC cuentan como una
+Time without a break	Tiempo sin pausa
+Bedtime	Hora de acostarse
+Once every evening	Una vez cada noche
+Time to go to bed	Hora de ir a la cama
+Windows' own notification sound	El sonido de notificación de Windows

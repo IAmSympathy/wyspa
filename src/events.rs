@@ -87,6 +87,8 @@ pub enum AppEvent {
     Clock(crate::clock::News),
     /// A reminder's time has come.
     ReminderDue,
+    /// Time to drink, to rest or to go to bed.
+    Health(crate::health::Kind),
     /// The followed calendars were fetched again.
     CalendarsChanged,
     /// A calendar event starts soon (local minutes).

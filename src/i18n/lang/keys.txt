@@ -2,6 +2,7 @@
 +{} more
 0 min
 1 event
+5 minutes away from the PC count as one
 7 days
 A note before events
 A thin strip at the end of the dock
@@ -45,6 +46,7 @@ Auto-hide
 Automatic
 Background
 Battery opens
+Bedtime
 Behaviour
 Black
 Bluetooth
@@ -119,6 +121,7 @@ Couldn't save the picture
 Couldn't save the picture: {}
 Couldn't start {}: {}
 Counts an app's new notifications on its icon
+Counts only while you are at the PC
 Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
@@ -141,6 +144,8 @@ Downloaded
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drag them into the order you want on the island
+Drink a little before you go on
+Drink water
 Drives
 Drizzle
 Drop files here
@@ -191,6 +196,8 @@ Gap from edge
 Gap from top
 General
 Get LibreOffice
+Get some rest for tomorrow
+Get up and stretch a little
 Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
@@ -200,6 +207,7 @@ Graphite
 Hang from the edge like the notch, or float above it
 Hanging
 Hanging joins the top edge like a laptop notch
+Health
 Heavy rain
 Hidden (password). Click to copy it again.
 Hidden on screen and encrypted for your Windows account
@@ -262,6 +270,7 @@ Live captions
 Loading controls…
 Location
 Lock screen
+Look far away for 20 seconds
 Look for updates
 Looking for apps on this PC…
 Looking for it…
@@ -385,6 +394,7 @@ On GitHub, every 10 minutes; they are installed when you say so
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 Once
+Once every evening
 Only icons on the buttons
 Only in a text field
 Only music
@@ -449,6 +459,7 @@ Reminder
 Remote Desktop
 Remove?
 Reset
+Rest your eyes
 Restart
 Right
 Ripple Island Settings
@@ -486,6 +497,7 @@ Settings
 Settings and clipboard history live here
 Settings error
 Shape
+Short reminders while you are at the PC
 Show Windows taskbar
 Show Windows' taskbar
 Show desktop
@@ -534,6 +546,7 @@ Support me
 Support {}
 Synced lyrics
 Tabs
+Take a break
 Task Manager
 Task Manager order
 Task Manager rows
@@ -591,6 +604,11 @@ This file couldn't be converted
 This is the newest
 This needs Microsoft Office or LibreOffice
 Thunderstorm
+Time between two
+Time for bed
+Time for some water
+Time to go to bed
+Time without a break
 Time's up
 Timer
 To drag out again anywhere
@@ -684,6 +702,7 @@ Windows notifications in the island
 Windows refused the change
 Windows refused the change ({})
 Windows' folder wasn't found
+Windows' own notification sound
 Windows' own sound, also with Do not disturb on
 Windows' picture support is missing
 Windows' search isn't running, so files are left out

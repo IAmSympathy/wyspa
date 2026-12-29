@@ -16,6 +16,7 @@
 mod i18n;
 mod downloads;
 mod files;
+mod health;
 mod installed;
 mod jobs;
 mod recent;

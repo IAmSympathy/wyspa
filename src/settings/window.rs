@@ -38,7 +38,7 @@ use super::calendars::{self, CalHit, PROVIDERS};
 use super::edit::{toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
 use crate::music::sites::{self, Paste};
-use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
+use super::model::{Control, Page, Row, TEMPOS, arrange_tabs, cards, chosen_language, dragged_to, languages, panel_on, shown_pages, slider_text, slider_toml, slider_value, tempo_keys, tempo_of, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
@@ -1192,7 +1192,7 @@ impl View {
         let look = if dragged { Look::Pressed } else { self.ptr.look(hit) };
         widgets::slider(p, track, (v - min) / (max.now(&self.cfg) - min), look);
         let st = TextStyle { size: 12.0, color: faint(0xC8), align: Align::Right, mono: true, ..TextStyle::default() };
-        p.text(&format!("{}{unit}", slider_toml(v, *step)), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
+        p.text(&slider_text(v, *step, unit), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
         hits.push((hit, Hit::Slider(i, track)));
     }
 
@@ -1704,6 +1704,20 @@ mod tests {
     #[ignore = "pictures to look at"]
     fn picture_settings_about() {
         drawn("settings-about", &view("Data & about", Pointer::default()));
+    }
+
+    /// Run alone with NP_SHOTS set: it changes the app's language.
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_settings_health() {
+        use crate::i18n::{Lang, set};
+        for (lang, name) in [(Lang::En, "en"), (Lang::Fr, "fr"), (Lang::De, "de"), (Lang::Ru, "ru"), (Lang::Hi, "hi")] {
+            set(lang);
+            let mut v = view("Health", Pointer::default());
+            (v.cfg.health.water, v.cfg.health.bedtime) = (true, true);
+            drawn(&format!("settings-health-{name}"), &v);
+        }
+        set(Lang::En);
     }
 
     #[test]

@@ -746,3 +746,22 @@ Copying to {}	正在复制到 {}
 Moving to {}	正在移动到 {}
 Play a sound	播放声音
 Windows' own sound, also with Do not disturb on	Windows 自带的提示音，开启“请勿打扰”时也会播放
+Time for some water	该喝水了
+Drink a little before you go on	喝点水再继续吧
+Rest your eyes	让眼睛休息一下
+Look far away for 20 seconds	向远处看 20 秒
+Take a break	休息一下
+Get up and stretch a little	站起来伸展一下
+Time for bed	该睡觉了
+Get some rest for tomorrow	为明天好好休息
+Health	健康
+Short reminders while you are at the PC	使用电脑时的简短提醒
+Drink water	喝水
+Counts only while you are at the PC	仅在您使用电脑时计时
+Time between two	两次提醒的间隔
+5 minutes away from the PC count as one	离开电脑 5 分钟即算休息
+Time without a break	连续使用时间
+Bedtime	就寝时间
+Once every evening	每晚一次
+Time to go to bed	上床睡觉的时间
+Windows' own notification sound	Windows 的通知声音
