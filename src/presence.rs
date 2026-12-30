@@ -30,12 +30,6 @@ pub fn presence(fullscreen: bool, maximized: bool, cfg: &IslandCfg) -> Presence 
     Presence::Normal
 }
 
-/// The same while Start or Search is open: they come over a fullscreen app,
-/// and the dock with them, so the island is there too, as if it didn't hide.
-pub fn presence_beside_start(fullscreen: bool, maximized: bool, cfg: &IslandCfg) -> Presence {
-    presence(fullscreen, maximized, &IslandCfg { hide_in_fullscreen: false, ..cfg.clone() })
-}
-
 /// Whether the island's window is on the screen. `can_open`: neither paused
 /// nor hidden for a fullscreen app. With `always_hide` only the open island
 /// and popups are seen.
@@ -159,14 +153,6 @@ mod tests {
     fn fullscreen_without_hide_falls_back_to_dodge() {
         assert_eq!(presence(true, false, &cfg(false, Dodge::Slim)), Presence::Slim);
         assert_eq!(presence(true, false, &cfg(false, Dodge::Off)), Presence::Normal);
-    }
-
-    #[test]
-    fn with_start_open_over_a_game_the_island_can_be_reached() {
-        assert_eq!(presence_beside_start(true, false, &cfg(true, Dodge::Slim)), Presence::Slim);
-        assert_eq!(presence_beside_start(true, false, &cfg(true, Dodge::Off)), Presence::Normal);
-        let always = IslandCfg { always_hide: true, ..cfg(true, Dodge::Off) };
-        assert_eq!(presence_beside_start(true, false, &always), Presence::Slim, "unseen, but it opens");
     }
 
     #[test]

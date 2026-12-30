@@ -43,8 +43,10 @@ add-on list and its folders keep that name.
 - **Popups** for messages (their title and first words), finished copies and downloads, volume, headphones, timers, alarms, and Caps Lock, Num Lock,
   Scroll Lock and Insert, each with its own switch.
 - **Notifications** by date or by app, with Windows' sound if you want it (off at first).
+- **Health reminders** (Settings, Health; off at first): to drink, to rest your eyes, to take a break and to go to bed. They drop down for a
+  moment and go by themselves. The first three count only the time you are at the PC, and nothing of it is kept.
 - **Yours to arrange**: drag the tabs into your order, choose how fast the island opens and closes, or hide it until the pointer rests at the
-  top edge (Settings, Tabs, Behaviour and General).
+  top edge (Settings, Tabs and Behaviour).
 - **Asks before it deletes**: the first click asks in red, only the second one does it.
 - **Shelf, calendar, notes, weather and timer, screenshots and conversions, notifications, quick controls.**
 - Off until you turn them on in its Settings: search, AI, to-dos, wallpapers, task manager, terminal (PowerShell or cmd), screen time.
@@ -75,7 +77,7 @@ titles and addresses): only on your PC, never what is in the pages, and nothing 
 It reads, and never writes, rustyfiles' `look.json`, its pinned folders, its choice of a task manager and the journals of running copies, and Windows' list
 of the files opened last. If HyperDownload runs, it asks it on this PC how far its downloads are; it never starts it.
 
-With the notification sound on, it also looks up in Windows' own notification database, without changing it, whether a message is a silent one.
+For a notification's picture and buttons, and with the notification sound on whether a message is a silent one, it looks them up in Windows' own notification database, without changing it.
 The Terminal tab, once you turn it on, runs what you type in PowerShell or cmd with the rights of your account.
 
 ## New in 0.3.0
@@ -96,6 +98,14 @@ restarts Explorer instead of closing it.
 
 0.3.8 makes that key Ctrl+Shift+Space, so that Win+Space keeps switching the keyboard layout; Win+Space is a choice in Settings.
 
+0.3.9 is IAmSympathy's: notifications show an unread count, their pictures, buttons and lists, and a click goes where the app said. Only pictures kept on this PC are shown: nothing is fetched from the internet or another computer.
+
+0.3.10 is IAmSympathy's too: reminders to drink water, rest your eyes, take a break and go to bed, a time for each kind of popup, and a switch that lets notifications and reminders show over fullscreen apps. The reminders and that switch are off at first.
+
+0.3.11 is also theirs: in Settings, each option now sits on the page it is about, such as everything about notifications on Notifications. Nothing you set changes.
+
+0.3.12 adds a Translator tab, asked for on GitHub. It is off until you switch it on; see below what it sends.
+
 0.3.5, IAmSympathy's too, gives notes names and formats: click the open note's name to change it, and bold, headings, lists and
 quotes come from a bar over a selection or from typed Markdown.
 
@@ -104,6 +114,10 @@ wheel turns the volume, and a double or triple click selects a word or a line.
 
 0.3.3 has a new logo. 0.3.2 shows music from websites in a browser on the closed island too, and its glass asks less of the processor while nothing moves behind it.
 Settings, Behaviour has two presets for how it opens and closes: Smooth, as before, and Fast, almost at once.
+
+The Translator tab is off until you switch it on in Settings > Tabs. It sends what you write to
+[MyMemory](https://mymemory.translated.net), only when you press Enter or Translate, and MyMemory keeps it: write nothing private.
+It is free and needs no key: one short paragraph at a time (500 bytes), with a daily limit.
 
 ## Building
 

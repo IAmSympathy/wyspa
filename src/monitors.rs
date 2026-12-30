@@ -1,9 +1,13 @@
 //! Monitor enumeration (Win32) plus pure monitor selection and fullscreen detection.
 
-use windows::Win32::Foundation::{LPARAM, RECT};
+use windows::Wdk::Graphics::Direct3D::{
+    D3DKMT_QUERYVIDPNEXCLUSIVEOWNERSHIP, D3DKMT_VIDPNSOURCEOWNER_EXCLUSIVE, D3DKMT_VIDPNSOURCEOWNER_EXCLUSIVEGDI, D3DKMT_VIDPNSOURCEOWNER_TYPE, D3DKMTQueryVidPnExclusiveOwnership,
+};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW};
+use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
-use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
+use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, MONITORINFOF_PRIMARY};
 use windows::core::BOOL;
 
 use crate::config::FollowMode;
@@ -122,6 +126,35 @@ pub fn game_holds_screen() -> bool {
     unsafe { SHQueryUserNotificationState() }.is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN)
 }
 
+/// Whether a window shown now would minimise the game in front. Windows also
+/// says `game_holds_screen` of a game that doesn't own the screen for itself
+/// (all of Direct3D 12, most of 11); others show over that one.
+pub fn window_would_minimise_game() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    // SAFETY: a plain query.
+    game_holds_screen() && owns_screen(screen_owner(unsafe { GetForegroundWindow() }))
+}
+
+/// How the window's process holds a screen, `None` if Windows doesn't say.
+fn screen_owner(hwnd: HWND) -> Option<D3DKMT_VIDPNSOURCEOWNER_TYPE> {
+    // SAFETY: the process handle is closed here, and `q` lives through the
+    // call, which only fills it in.
+    unsafe {
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut q = D3DKMT_QUERYVIDPNEXCLUSIVEOWNERSHIP { hProcess: process, ..Default::default() };
+        let asked = D3DKMTQueryVidPnExclusiveOwnership(&mut q);
+        let _ = CloseHandle(process);
+        asked.is_ok().then_some(q.OwnerType)
+    }
+}
+
+/// Unknown counts as owned: better a late popup than a minimised game.
+fn owns_screen(owner: Option<D3DKMT_VIDPNSOURCEOWNER_TYPE>) -> bool {
+    owner.is_none_or(|o| o == D3DKMT_VIDPNSOURCEOWNER_EXCLUSIVE || o == D3DKMT_VIDPNSOURCEOWNER_EXCLUSIVEGDI)
+}
+
 /// The monitor under the mouse cursor, if any.
 pub fn cursor_monitor() -> Option<MonitorInfo> {
     use windows::Win32::Foundation::POINT;
@@ -134,11 +167,27 @@ pub fn cursor_monitor() -> Option<MonitorInfo> {
     }
 }
 
+/// Is there another monitor right above the middle of this one? Then its top edge doesn't stop the pointer.
+pub fn one_above(monitor: RectI) -> bool {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromPoint};
+    let above = POINT { x: (monitor.left + monitor.right) / 2, y: monitor.top - 1 };
+    unsafe { !MonitorFromPoint(above, MONITOR_DEFAULTTONULL).is_invalid() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::FollowMode;
     use crate::layout::RectI;
+
+    #[test]
+    fn only_a_game_that_really_holds_the_screen_is_left_alone() {
+        use windows::Wdk::Graphics::Direct3D::{D3DKMT_VIDPNSOURCEOWNER_EMULATED, D3DKMT_VIDPNSOURCEOWNER_UNOWNED};
+        assert!(!owns_screen(Some(D3DKMT_VIDPNSOURCEOWNER_EMULATED)) && !owns_screen(Some(D3DKMT_VIDPNSOURCEOWNER_UNOWNED)));
+        assert!(owns_screen(Some(D3DKMT_VIDPNSOURCEOWNER_EXCLUSIVE)) && owns_screen(Some(D3DKMT_VIDPNSOURCEOWNER_EXCLUSIVEGDI)));
+        assert!(owns_screen(None), "Windows doesn't say");
+    }
 
     fn mons() -> Vec<MonitorInfo> {
         vec![

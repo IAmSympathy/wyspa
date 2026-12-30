@@ -111,29 +111,6 @@ pub fn app_windows(screen: RectI) -> Vec<AppWindow> {
     walk.found
 }
 
-/// The app that has the screen to itself, behind Start or not.
-pub fn fullscreen_window(screen: RectI) -> Option<HWND> {
-    struct Look(RectI, Option<HWND>);
-    unsafe extern "system" fn each(hwnd: HWND, lp: LPARAM) -> BOOL {
-        // SAFETY: lp is the &mut Look passed below, alive for the call.
-        let look = unsafe { &mut *(lp.0 as *mut Look) };
-        let mut r = RECT::default();
-        let there = unsafe { IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool() && GetWindowRect(hwnd, &mut r).is_ok() };
-        let rect = RectI { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-        if there && is_fullscreen(rect, look.0, &class_of(hwnd)) && counts_as_task(&facts(hwnd)) {
-            look.1 = Some(hwnd);
-            return BOOL(0);
-        }
-        BOOL(1)
-    }
-    let mut look = Look(screen, None);
-    unsafe {
-        // (an error too when `each` stops it)
-        let _ = EnumWindows(Some(each), LPARAM(&mut look as *mut Look as isize));
-    }
-    look.1
-}
-
 fn post() {
     let h = TARGET.with(|t| t.get());
     if h != 0 {

@@ -55,7 +55,7 @@ fn any_sounds(mut ids: Vec<u32>, look: impl Fn(u32) -> Result<Told, String>, wai
 
 /// Plays Windows' notification sound to its end; nothing when it is set to
 /// none there. It has the volume of the system sounds.
-fn play() {
+pub fn play() {
     if !unsafe { PlaySoundW(w!("Notification.Default"), None, SND_ALIAS | SND_NODEFAULT | SND_SYSTEM) }.as_bool() {
         log::debug("the notification sound couldn't be played");
     }

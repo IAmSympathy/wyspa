@@ -50,11 +50,6 @@ impl Keyboard {
         }
     }
 
-    /// The window that gets the keyboard back, when it isn't the one that had it.
-    pub fn give_back_to(&mut self, hwnd: HWND) {
-        self.prev = Some(hwnd.0 as isize);
-    }
-
     /// Whether what is typed comes here: the user may have clicked into
     /// another window since.
     pub fn has_keyboard(&self) -> bool {

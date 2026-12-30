@@ -18,10 +18,10 @@ use crate::taskbar::pins::valid_app_id;
 
 /// Pictures are read at this size (px) and drawn smaller.
 const PX: i32 = 64;
-/// Before a file's path or an address: a notification's own picture, asked
+/// Before a file's path: a notification's own picture, asked
 /// for as an app's is.
 pub const PICTURE: &str = "picture:";
-/// Read at this size (px), and no file or answer larger than this.
+/// Read at this size (px), and no file larger than this.
 const PICTURE_PX: u32 = 128;
 const PICTURE_BYTES: u32 = 5 * 1024 * 1024;
 
@@ -54,7 +54,7 @@ pub fn start(tx: EventSender) {
         }
         while let Ok(aumid) = asked.recv() {
             if let Some(src) = aumid.strip_prefix(PICTURE) {
-                // On a thread of its own: an address may take a while.
+                // On a thread of its own: a large file may take a while.
                 let (src, key, tx) = (src.to_string(), aumid.clone(), tx.clone());
                 crate::net::spawn("notification picture", move || {
                     if let Some((w, h, pixels)) = picture_bytes(&src).and_then(|b| decode_pixels(&b, PICTURE_PX).ok()) {
@@ -76,9 +76,6 @@ pub fn start(tx: EventSender) {
 }
 
 fn picture_bytes(src: &str) -> Option<Vec<u8>> {
-    if src.starts_with("http") {
-        return crate::net::Net::new().ok()?.bytes_up_to(src, PICTURE_BYTES).ok().flatten();
-    }
     let small = std::fs::metadata(src).is_ok_and(|m| m.is_file() && m.len() <= u64::from(PICTURE_BYTES));
     small.then(|| std::fs::read(src).ok()).flatten()
 }

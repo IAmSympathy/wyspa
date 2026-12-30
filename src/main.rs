@@ -16,6 +16,7 @@
 mod i18n;
 mod downloads;
 mod files;
+mod health;
 mod installed;
 mod jobs;
 mod recent;
@@ -53,6 +54,7 @@ mod search;
 mod taskmgr;
 mod terminal;
 mod todo;
+mod translate;
 mod tools;
 mod ui;
 mod update;

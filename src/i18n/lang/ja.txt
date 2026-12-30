@@ -200,8 +200,7 @@ Hold it down and drag	押したままドラッグ
 How fast the dock moves	ドックが動く速さ
 How large the app icons are	アプリ アイコンの大きさ
 How long the pointer rests before it opens	開くまでポインターを置いておく時間
-How long volume, caps lock… popups stay	音量や Caps Lock などのポップアップの表示時間
-How quickly the island opens and closes	アイランドが開閉する速さ
+When the island opens, hides or makes room	アイランドが開く、隠れる、場所を空けるタイミング
 How thick the dock is	ドックの太さ
 How thick the line is over maximised windows	最大化ウィンドウ上での線の太さ
 Icon size	アイコンのサイズ
@@ -244,7 +243,7 @@ Look for updates	更新を自動確認
 Looking outside…	天気を取得中…
 Looking…	検索中…
 Looking… Windows may ask for your location first	検索中… 先に Windows から位置情報を求められる場合があります
-Lyrics and colours while something plays	再生中の歌詞と色
+What the island shows while music plays	音楽の再生中にアイランドに表示するもの
 Magnifier	拡大鏡
 Main screen	メイン画面
 Make it…	変換先…
@@ -379,7 +378,16 @@ What the commands in the Terminal tab run in	ターミナルタブのコマン�
 Ripple Island Settings	Ripple Island の設定
 Ripple's controls on the island, or Windows' quick settings	アイランドの Ripple コントロール、または Windows のクイック設定
 Ripple's own dock	Ripple 独自のドック
-Popup time	ポップアップの表示時間
+How long they stay	表示時間
+Over games and fullscreen apps	ゲームや全画面アプリの上にも表示
+Only notifications and reminders	通知とリマインダーのみ
+Pop up when one arrives	届いたらポップアップ
+Errors	エラー
+Volume, lock keys and the like	音量、ロックキーなど
+Notifications with buttons	ボタン付きの通知
+Bluetooth devices and tools	Bluetooth デバイスとツール
+Reminders and events	リマインダーと予定
+Missed alarms too	逃したアラームも含む
 Popups	ポップアップ
 Power and battery	電源とバッテリー
 Preset	プリセット
@@ -590,7 +598,7 @@ Whatever you start shows up here	起動したものがここに表示されま�
 When nothing is playing	何も再生していないとき
 Where things are kept, and the version	データの保存場所とバージョン
 Which monitor shows the island	アイランドを表示するモニター
-Which tabs the open island has, and their keys	開いたアイランドのタブとそのキー
+Which tabs the open island has, and their options	開いたアイランドのタブとその設定
 While something plays	再生中
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi はオフです
@@ -746,3 +754,33 @@ Copying to {}	{} にコピー中
 Moving to {}	{} に移動中
 Play a sound	サウンドを再生
 Windows' own sound, also with Do not disturb on	「応答不可」がオンのときも Windows の通知音を鳴らします
+Time for some water	水分補給の時間です
+Drink a little before you go on	続ける前に少し飲みましょう
+Rest your eyes	目を休めましょう
+Look far away for 20 seconds	20 秒間、遠くを見ましょう
+Take a break	休憩しましょう
+Get up and stretch a little	立ち上がって軽く体を伸ばしましょう
+Time for bed	寝る時間です
+Get some rest for tomorrow	明日のために休みましょう
+Health	健康
+Short reminders while you are at the PC	PC を使っている間の短いリマインダー
+Drink water	水を飲む
+Counts only while you are at the PC	PC を使っている間だけ数えます
+Time between two	通知の間隔
+5 minutes away from the PC count as one	PC から 5 分離れると休憩とみなします
+Time without a break	休憩なしの時間
+Bedtime	就寝時刻
+Once every evening	毎晩 1 回
+Time to go to bed	寝る時刻
+Windows' own notification sound	Windows の通知音
+Time on the screen	表示時間
+How long each reminder stays	各リマインダーを表示する長さ
+Couldn't translate	翻訳できませんでした
+Sent to MyMemory, which keeps it: write nothing private	MyMemory に送られ保存されます。個人情報は書かないでください
+The translation shows here	ここに翻訳が表示されます
+Today's free limit is used up	今日の無料分を使い切りました
+Translate	翻訳する
+Translating…	翻訳中…
+Translator	翻訳
+What you translate is sent to MyMemory, which keeps it	翻訳する文章は MyMemory に送られ、保存されます
+Write or paste a short text, then Enter	短い文章を入力か貼り付けて Enter

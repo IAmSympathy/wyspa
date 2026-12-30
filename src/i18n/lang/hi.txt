@@ -200,8 +200,7 @@ Hold it down and drag	दबाए रखें और खींचें
 How fast the dock moves	डॉक कितनी तेज़ी से चलता है
 How large the app icons are	ऐप आइकन कितने बड़े हों
 How long the pointer rests before it opens	खुलने से पहले पॉइंटर कितनी देर रुके
-How long volume, caps lock… popups stay	वॉल्यूम, Caps Lock… पॉपअप कितनी देर दिखें
-How quickly the island opens and closes	आइलैंड कितनी जल्दी खुलता और बंद होता है
+When the island opens, hides or makes room	आइलैंड कब खुले, छिपे या जगह दे
 How thick the dock is	डॉक कितना मोटा हो
 How thick the line is over maximised windows	अधिकतम विंडो पर लाइन कितनी मोटी हो
 Icon size	आइकन का आकार
@@ -244,7 +243,7 @@ Look for updates	अपडेट देखें
 Looking outside…	बाहर का मौसम देखा जा रहा है…
 Looking…	खोजा जा रहा है…
 Looking… Windows may ask for your location first	खोजा जा रहा है… Windows पहले आपका स्थान पूछ सकता है
-Lyrics and colours while something plays	कुछ चलने पर बोल और रंग
+What the island shows while music plays	संगीत चलने पर आइलैंड क्या दिखाए
 Magnifier	आवर्धक
 Main screen	मुख्य स्क्रीन
 Make it…	इसे बनाएँ…
@@ -379,7 +378,16 @@ What the commands in the Terminal tab run in	टर्मिनल टैब क
 Ripple Island Settings	Ripple Island सेटिंग्स
 Ripple's controls on the island, or Windows' quick settings	आइलैंड पर Ripple के नियंत्रण या Windows की त्वरित सेटिंग्स
 Ripple's own dock	Ripple का अपना डॉक
-Popup time	पॉपअप समय
+How long they stay	कितनी देर दिखें
+Over games and fullscreen apps	गेम और फ़ुलस्क्रीन ऐप के ऊपर
+Only notifications and reminders	केवल सूचनाएँ और रिमाइंडर
+Pop up when one arrives	आने पर पॉपअप दिखाएँ
+Errors	त्रुटियाँ
+Volume, lock keys and the like	वॉल्यूम, लॉक कुंजियाँ आदि
+Notifications with buttons	बटन वाली सूचनाएँ
+Bluetooth devices and tools	Bluetooth डिवाइस और टूल
+Reminders and events	रिमाइंडर और इवेंट
+Missed alarms too	छूटे हुए अलार्म भी
 Popups	पॉपअप
 Power and battery	पावर और बैटरी
 Preset	प्रीसेट
@@ -590,7 +598,7 @@ Whatever you start shows up here	आप जो भी चलाएँगे, व
 When nothing is playing	जब कुछ नहीं चल रहा हो
 Where things are kept, and the version	चीज़ें कहाँ रखी हैं, और संस्करण
 Which monitor shows the island	आइलैंड किस मॉनिटर पर दिखे
-Which tabs the open island has, and their keys	खुले आइलैंड में कौन-से टैब हों, और उनकी कुंजियाँ
+Which tabs the open island has, and their options	खुले आइलैंड में कौन-से टैब हों, और उनके विकल्प
 While something plays	कुछ चलने के दौरान
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi बंद है
@@ -746,3 +754,33 @@ Copying to {}	{} में कॉपी हो रहा है
 Moving to {}	{} में ले जाया जा रहा है
 Play a sound	ध्वनि चलाएँ
 Windows' own sound, also with Do not disturb on	Windows की अपनी ध्वनि, “परेशान न करें” चालू होने पर भी
+Time for some water	पानी पीने का समय
+Drink a little before you go on	आगे बढ़ने से पहले थोड़ा पानी पिएँ
+Rest your eyes	आँखों को आराम दें
+Look far away for 20 seconds	20 सेकंड तक दूर देखें
+Take a break	थोड़ा विराम लें
+Get up and stretch a little	उठें और थोड़ा स्ट्रेच करें
+Time for bed	सोने का समय
+Get some rest for tomorrow	कल के लिए आराम करें
+Health	स्वास्थ्य
+Short reminders while you are at the PC	PC पर रहते हुए छोटे रिमाइंडर
+Drink water	पानी पीना
+Counts only while you are at the PC	केवल PC पर रहते समय गिनता है
+Time between two	दो रिमाइंडर के बीच का समय
+5 minutes away from the PC count as one	PC से 5 मिनट दूर रहना विराम है
+Time without a break	बिना विराम का समय
+Bedtime	सोने का वक़्त
+Once every evening	हर शाम एक बार
+Time to go to bed	बिस्तर पर जाने का समय
+Windows' own notification sound	Windows की सूचना ध्वनि
+Time on the screen	स्क्रीन पर समय
+How long each reminder stays	हर रिमाइंडर कितनी देर दिखे
+Couldn't translate	अनुवाद नहीं हो सका
+Sent to MyMemory, which keeps it: write nothing private	MyMemory को भेजा और वहीं रखा जाता है: निजी बात न लिखें
+The translation shows here	अनुवाद यहाँ दिखेगा
+Today's free limit is used up	आज की मुफ़्त सीमा पूरी हो गई
+Translate	अनुवाद करें
+Translating…	अनुवाद हो रहा है…
+Translator	अनुवादक
+What you translate is sent to MyMemory, which keeps it	आप जो अनुवाद करते हैं वह MyMemory को भेजा और वहीं रखा जाता है
+Write or paste a short text, then Enter	छोटा पाठ लिखें या चिपकाएँ, फिर Enter

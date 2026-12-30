@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::listener::{Listener, has_package_identity};
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
-use crate::clipboard::panel::relative_time;
+use crate::clipboard::panel::{relative_time, tick_ms};
 use crate::config::NotifSort;
 use crate::events::AppEvent;
 use crate::i18n::tr;
@@ -56,6 +56,8 @@ pub enum NotifAction {
     Press(u32, Ctl),
     /// Its popup was clicked, which opens the app.
     Seen(u32),
+    /// It was cleared, or its button pressed, and it has left the screen.
+    Gone(u32),
 }
 
 /// Where the panel stands with Windows.
@@ -164,7 +166,10 @@ impl NotifPanel {
                 super::sound::play_for(ids);
             }
         }
-        let ids: HashSet<u32> = items.iter().map(|i| i.id).collect();
+        let mut ids: HashSet<u32> = items.iter().map(|i| i.id).collect();
+        // An app may take its notification away at once: it stays until it
+        // has been seen to go.
+        ids.extend(self.store.items.iter().map(|i| i.id).filter(|id| controls::leaving(*id, 0).is_some()));
         self.store.sync(&ids);
         self.unread.retain(|id| ids.contains(id));
         controls::keep(|id| ids.contains(&id));
@@ -175,16 +180,16 @@ impl NotifPanel {
     }
 
     /// A button of the notification `id` was pressed: as in Windows, the
-    /// notification goes with it.
+    /// notification goes with it, once it has shown that it was pressed.
     fn run_button(&mut self, id: u32, n: usize) {
+        if controls::leaving(id, 0).is_some() {
+            return;
+        }
         let Some(item) = self.store.items.iter().find(|i| i.id == id) else { return };
         let Some(button) = item.toast.buttons.get(n) else { return };
         activate::perform(&item.aumid, &button.does, controls::chosen(id, &item.toast));
+        controls::leave(id, n, tick_ms());
         self.unread.remove(&id);
-        self.store.remove(id);
-        if let Some(l) = &self.listener {
-            l.dismiss(id);
-        }
     }
 
     fn draw_message(&self, p: &mut Painter, r: RectF, title: &str, sub: &str) {
@@ -326,10 +331,24 @@ impl Panel for NotifPanel {
             }
             for it in items {
                 let r = RectF { x: list.x, y, w: list.w, h: item_h(it) };
+                // One whose button was pressed slides away, and the rows
+                // under it move up.
+                let gone = controls::leaving(it.id, tick_ms()).map(|l| l.gone);
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
-                    self.draw_item(p, r, it, now, hits);
+                    let from = hits.len();
+                    match gone {
+                        Some(g) if g > 0.0 => {
+                            p.push_fade(1.0 - g);
+                            self.draw_item(p, RectF { x: r.x + g * r.w * 0.3, ..r }, it, now, hits);
+                            p.pop_fade();
+                        }
+                        _ => self.draw_item(p, r, it, now, hits),
+                    }
+                    if gone.is_some() {
+                        hits.truncate(from);
+                    }
                 }
-                y += r.h + GAP;
+                y += (r.h + GAP) * (1.0 - gone.unwrap_or(0.0));
             }
         }
         p.pop_clip();
@@ -344,6 +363,14 @@ impl Panel for NotifPanel {
             match ctl {
                 Ctl::Button(n) => self.run_button(id, n.into()),
                 _ => controls::press(id, ctl),
+            }
+            return true;
+        }
+        if let NotifAction::Gone(id) = *a {
+            controls::forget(id);
+            self.store.remove(id);
+            if let Some(l) = &self.listener {
+                l.dismiss(id);
             }
             return true;
         }
@@ -364,11 +391,9 @@ impl Panel for NotifPanel {
                 }
             }
             NotifAction::Dismiss(id) => {
+                // Taken away once it has slid out (`Gone`).
                 self.unread.remove(&id);
-                self.store.remove(id);
-                if let Some(l) = &self.listener {
-                    l.dismiss(id);
-                }
+                controls::sweep(id, 0, tick_ms());
             }
             NotifAction::Mute(id) => {
                 let Some(app) = self.store.items.iter().find(|i| i.id == id).map(|i| i.app.clone()) else { return false };
@@ -392,10 +417,14 @@ impl Panel for NotifPanel {
                     tx.send(AppEvent::Identity(identity::register(exe.parent().unwrap_or(&exe), true)));
                 });
             }
-            NotifAction::Press(..) | NotifAction::Seen(_) => {}
+            NotifAction::Press(..) | NotifAction::Seen(_) | NotifAction::Gone(_) => {}
             NotifAction::DismissAll => {
                 self.unread.clear();
-                self.store.clear();
+                let now = tick_ms();
+                let listed = self.store.listed(self.sort);
+                for (place, i) in listed.iter().flat_map(|(_, items)| items).enumerate() {
+                    controls::sweep(i.id, place, now);
+                }
                 if let Some(l) = &self.listener {
                     l.dismiss_all();
                 }
@@ -555,6 +584,21 @@ mod tests {
             pictures(p);
             crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, &mut Vec::new());
         });
+    }
+
+    #[test]
+    #[ignore = "a picture for the README"]
+    fn picture_notification_pressed() {
+        use crate::notifications::toast::Button;
+        use crate::ui::painter::shot;
+        let button = |label: &str| Button { label: label.into(), does: Does::Dismiss };
+        let toast = Toast { buttons: vec![button("Mark as read"), button("Delete")], ..Toast::default() };
+        for (name, id, ago) in [("pressed", 71_001, 100), ("pressed-leaving", 71_002, 650)] {
+            controls::leave(id, 0, tick_ms() - ago);
+            let popup = PopupKind::Notification { app: "Mail".into(), title: "Anna Martin".into(), body: "Lunch?".into(), aumid: String::new(), id, toast: toast.clone() };
+            shot::take(name, 380, 96, |p| crate::popups::draw(p, RectF { x: 0.0, y: 0.0, w: 380.0, h: 96.0 }, &popup, &mut Vec::new()));
+            controls::forget(id);
+        }
     }
 
     #[test]

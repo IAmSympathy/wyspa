@@ -79,6 +79,11 @@ struct Pages {
 const PAGE_SLIDE_MS: i64 = 280;
 const PAGE_OUT_MS: i64 = 110;
 const PAGE_IN_MS: i64 = 200;
+/// What changes in place comes in over this long, while what was there stays
+/// a moment and then goes (ms): what didn't change never looks faint.
+const CHANGE_IN_MS: i64 = 200;
+const CHANGE_OUT_MS: i64 = 300;
+const CHANGE_HELD: f32 = 0.35;
 
 pub struct IslandVisual {
     _target: DesktopWindowTarget,
@@ -803,6 +808,33 @@ impl IslandVisual {
         pages.front.StartAnimation(&HSTRING::from("Opacity"), &appear)
     }
 
+    /// What is below the first `row` px of the content changes: the old
+    /// fades into the new. As with `turn_page`, the whole content must be
+    /// drawn right after.
+    pub fn cross_fade(&mut self, dev: &RenderDevice, row: f32) -> Result<()> {
+        let mut pages = match self.pages.take() {
+            Some(p) => p,
+            None => self.split(dev, row)?,
+        };
+        std::mem::swap(&mut pages.front, &mut pages.back);
+        std::mem::swap(&mut self.surface, &mut pages.spare);
+        let pages = self.pages.insert(pages);
+        let c = &self.dev_compositor;
+        pages.row.SetBrush(&pages.front.Brush()?)?;
+        // (a page may still be sliding)
+        for v in [&pages.back, &pages.front] {
+            v.StopAnimation(&HSTRING::from("Offset"))?;
+            v.SetOffset(Vector3::default())?;
+        }
+        let leave = fade(c, 1.0, 0.0, CHANGE_OUT_MS)?;
+        leave.InsertKeyFrame(0.0, 1.0)?;
+        leave.InsertKeyFrame(CHANGE_HELD, 1.0)?;
+        pages.back.StartAnimation(&HSTRING::from("Opacity"), &leave)?;
+        let appear = fade(c, 1.0, 1.0, CHANGE_IN_MS)?;
+        appear.InsertKeyFrame(0.0, 0.0)?;
+        pages.front.StartAnimation(&HSTRING::from("Opacity"), &appear)
+    }
+
     pub fn content_surface(&self) -> &CompositionDrawingSurface {
         &self.surface
     }
@@ -910,6 +942,45 @@ mod tests {
             }
             println!("{from} to {to}: {most} px apart at most");
             assert!(most < 22.0, "{from} to {to}: {most} px apart");
+        }
+    }
+
+    /// A row that goes fades out, one that comes fades in, and what stays never looks faint.
+    #[test]
+    #[ignore = "shows a window and reads its pixels"]
+    fn live_what_changes_fades_instead_of_popping() {
+        let (stage, mut v) = Stage::new();
+        v.set_theme(&solid(Rgba(0, 0, 0, 255))).unwrap();
+        v.set_shape(Vector2 { x: W as f32, y: H as f32 }, Vector2::default(), 0.0, None, 0.0, false).unwrap();
+        let cache = crate::ui::painter::TextCache::default();
+        let theme = solid(Rgba(0, 0, 0, 255));
+        // A block that stays on the left, and one on the right that goes or comes.
+        let draw = |v: &IslandVisual, right: bool| {
+            crate::ui::painter::draw_on(v.content_surface(), &stage.dev.dwrite, &cache, &theme, 1.0, |p| {
+                p.round_rect(RectF { x: 20.0, y: 20.0, w: 40.0, h: 30.0 }, 0.0, RED);
+                if right {
+                    p.round_rect(RectF { x: 200.0, y: 20.0, w: 40.0, h: 30.0 }, 0.0, RED);
+                }
+            })
+            .unwrap();
+        };
+        let at = |x: usize| crate::tools::capture::grab(stage.at).unwrap().px[(35 * W as usize + x) * 4 + 2];
+        draw(&v, true);
+        wait(400);
+        for right in [false, true] {
+            v.cross_fade(&stage.dev, 10.0).unwrap();
+            draw(&v, right);
+            let start = Instant::now();
+            let (mut stays, mut changes) = (Vec::new(), Vec::new());
+            while start.elapsed() < Duration::from_millis(500) {
+                stays.push(at(40));
+                changes.push(at(220));
+                wait(12);
+            }
+            println!("stays {stays:?}\nchanges {changes:?}");
+            assert!(stays.iter().all(|r| *r > 200), "no dip: {stays:?}");
+            assert!(changes.iter().filter(|r| (5..250).contains(*r)).count() >= 1, "no pop: {changes:?}");
+            assert_eq!(changes.last().map(|r| *r > 235), Some(right));
         }
     }
 

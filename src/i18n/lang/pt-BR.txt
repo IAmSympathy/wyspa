@@ -200,8 +200,7 @@ Hold it down and drag	Mantenha pressionado e arraste
 How fast the dock moves	A rapidez com que o dock se move
 How large the app icons are	O tamanho dos ícones dos aplicativos
 How long the pointer rests before it opens	Quanto tempo o ponteiro fica parado antes de abrir
-How long volume, caps lock… popups stay	Quanto tempo ficam os pop-ups de volume, caps lock…
-How quickly the island opens and closes	A rapidez com que a ilha abre e fecha
+When the island opens, hides or makes room	Quando a ilha abre, some ou abre espaço
 How thick the dock is	A espessura do dock
 How thick the line is over maximised windows	A espessura da linha sobre janelas maximizadas
 Icon size	Tamanho dos ícones
@@ -244,7 +243,7 @@ Look for updates	Procurar atualizações
 Looking outside…	Olhando lá fora…
 Looking…	Procurando…
 Looking… Windows may ask for your location first	Procurando… O Windows pode pedir sua localização antes
-Lyrics and colours while something plays	Letras e cores enquanto algo toca
+What the island shows while music plays	O que a ilha mostra enquanto a música toca
 Magnifier	Lupa
 Main screen	Tela principal
 Make it…	Converter em…
@@ -379,7 +378,16 @@ What the commands in the Terminal tab run in	Onde os comandos da aba Terminal s�
 Ripple Island Settings	Configurações do Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Os controles do Ripple na ilha ou as configurações rápidas do Windows
 Ripple's own dock	O dock do próprio Ripple
-Popup time	Tempo dos pop-ups
+How long they stay	Quanto tempo ficam
+Over games and fullscreen apps	Sobre jogos e apps em tela cheia
+Only notifications and reminders	Só notificações e lembretes
+Pop up when one arrives	Mostrar ao chegar
+Errors	Erros
+Volume, lock keys and the like	Volume, teclas de bloqueio e similares
+Notifications with buttons	Notificações com botões
+Bluetooth devices and tools	Dispositivos Bluetooth e ferramentas
+Reminders and events	Lembretes e eventos
+Missed alarms too	Alarmes perdidos também
 Popups	Pop-ups
 Power and battery	Energia e bateria
 Preset	Predefinição
@@ -590,7 +598,7 @@ Whatever you start shows up here	O que você tocar aparece aqui
 When nothing is playing	Quando nada está tocando
 Where things are kept, and the version	Onde as coisas ficam guardadas e a versão
 Which monitor shows the island	Qual monitor mostra a ilha
-Which tabs the open island has, and their keys	Quais guias a ilha aberta tem e suas teclas
+Which tabs the open island has, and their options	Quais guias a ilha aberta tem e suas opções
 While something plays	Enquanto algo toca
 Wi-Fi	Wi-Fi
 Wi-Fi is off	O Wi-Fi está desativado
@@ -746,3 +754,33 @@ Copying to {}	Copiando para {}
 Moving to {}	Movendo para {}
 Play a sound	Tocar um som
 Windows' own sound, also with Do not disturb on	O som do Windows, mesmo com “Não incomodar” ativado
+Time for some water	Hora de beber água
+Drink a little before you go on	Beba um pouco antes de continuar
+Rest your eyes	Descanse os olhos
+Look far away for 20 seconds	Olhe para longe por 20 segundos
+Take a break	Faça uma pausa
+Get up and stretch a little	Levante-se e alongue-se um pouco
+Time for bed	Hora de dormir
+Get some rest for tomorrow	Descanse para amanhã
+Health	Saúde
+Short reminders while you are at the PC	Lembretes curtos enquanto você está no PC
+Drink water	Beber água
+Counts only while you are at the PC	Conta só enquanto você está no PC
+Time between two	Tempo entre dois lembretes
+5 minutes away from the PC count as one	5 minutos longe do PC contam como uma
+Time without a break	Tempo sem pausa
+Bedtime	Hora de deitar
+Once every evening	Uma vez por noite
+Time to go to bed	Horário de ir para a cama
+Windows' own notification sound	O som de notificação do Windows
+Time on the screen	Tempo na tela
+How long each reminder stays	Quanto tempo cada lembrete fica
+Couldn't translate	Não foi possível traduzir
+Sent to MyMemory, which keeps it: write nothing private	Vai para o MyMemory, que o guarda: nada particular
+The translation shows here	A tradução aparece aqui
+Today's free limit is used up	O limite grátis de hoje acabou
+Translate	Traduzir
+Translating…	Traduzindo…
+Translator	Tradutor
+What you translate is sent to MyMemory, which keeps it	O que você traduz vai para o MyMemory, que o guarda
+Write or paste a short text, then Enter	Escreva ou cole um texto curto e tecle Enter

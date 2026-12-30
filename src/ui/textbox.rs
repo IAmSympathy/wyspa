@@ -119,6 +119,11 @@ impl TextBox {
         TextBox { one_line: true, ..TextBox::default() }
     }
 
+    /// Words to read and select, not to write in.
+    pub fn reading() -> TextBox {
+        TextBox { read_only: true, ..TextBox::default() }
+    }
+
     /// For what a program wrote.
     pub fn output() -> TextBox {
         TextBox { read_only: true, ..TextBox::mono() }

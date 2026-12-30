@@ -11,7 +11,7 @@ use std::time::Instant;
 use windows::Foundation::Numerics::Vector2;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::SystemInformation::GetTickCount64;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_ESCAPE, VK_LWIN};
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VIRTUAL_KEY, VK_LWIN};
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
@@ -42,12 +42,12 @@ use crate::popups::volume_keys::{self, VolumeKeys};
 use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
-use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, presence_beside_start, rest_size, seen};
+use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, poll_every, presence, rest_size, seen};
 use crate::render::device::RenderDevice;
 use crate::render::frames::FrameClock;
 use crate::render::island::IslandVisual;
 use crate::search::panel::SearchAction;
-use crate::taskbar::{self, clock, winwatch::shell_panel_in_front};
+use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::field::Keyboard;
 use crate::ui::hit::{Action, HitRegion, cursor_of, drag_action, drag_out, hit_test};
@@ -60,7 +60,6 @@ use crate::window::tray::{Tray, TrayCommand};
 use crate::window::handle::Handle;
 use crate::window::twin::Twin;
 use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
-use crate::window::keyhook::press_nothing;
 use crate::window::openkey::OpenKey;
 use crate::window::{foreground, overlay};
 
@@ -106,6 +105,9 @@ const TIMER_AREA: usize = 13;
 const TIMER_BACK: usize = 14;
 /// With `always_hide`: the island has closed, as far as one can see.
 const TIMER_GONE: usize = 15;
+/// Draws a notification on its way out, frame by frame.
+const TIMER_LEAVING: usize = 16;
+const FRAME_MS: u32 = 15;
 const AREA_AGAIN_MS: u32 = 400;
 /// Room between a bar along the top and the island below it (DIP): more
 /// than a dock grows under the pointer.
@@ -236,6 +238,8 @@ pub struct App {
     /// The first half of a character that comes in two.
     half_char: Option<u16>,
     popups: PopupQueue,
+    /// Which popup was drawn last: another one in its place fades in.
+    popup_drawn: Option<u64>,
     /// Popups that wait until the island can show them.
     waiting: Vec<PopupKind>,
     audio: Option<AudioWatch>,
@@ -249,13 +253,13 @@ pub struct App {
     /// The first brightness broadcast after registering is the current value.
     brightness_primed: bool,
     lock_keys: Option<LockKeys>,
+    /// Counts towards the health reminders.
+    health: crate::health::watch::Watch,
     hotkeys: Hotkeys,
     refused: Refused,
     open_key: Option<OpenKey>,
-    /// Opened with its key, or beside Start over a fullscreen app: it isn't hidden for that app until it has closed again.
+    /// Opened with its key: it stays until it is used, and over a fullscreen app until it has closed again.
     called: bool,
-    /// Start was asked to go, and the island takes the keyboard until then.
-    after_start: Option<u64>,
     /// The keyboard while it is open that way.
     keyboard: Keyboard,
     preview: Option<Preview>,
@@ -504,6 +508,7 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Calendar => Box::new(crate::calendar::panel::CalendarPanel::new(tx)),
         PanelId::Todo => Box::new(crate::todo::panel::TodoPanel::new()),
         PanelId::Notes => Box::new(crate::notes::panel::NotesPanel::new()),
+        PanelId::Translate => Box::new(crate::translate::panel::TranslatePanel::new()),
         PanelId::Shelf => Box::new(crate::shelf::panel::ShelfPanel::new()),
         PanelId::ScreenTime => Box::new(crate::screentime::panel::TimePanel::new()),
         PanelId::Clock => Box::new(crate::clock::panel::ClockPanel::new(tx)),
@@ -653,6 +658,7 @@ impl App {
             pressed_in: false,
             half_char: None,
             popups: PopupQueue::default(),
+            popup_drawn: None,
             waiting: Vec::new(),
             audio: None,
             bluetooth: None,
@@ -661,11 +667,11 @@ impl App {
             brightness: None,
             brightness_primed: false,
             lock_keys: None,
+            health: Default::default(),
             hotkeys: Hotkeys::default(),
             refused: Refused::default(),
             open_key: None,
             called: false,
-            after_start: None,
             keyboard: Keyboard::default(),
             preview: None,
             picker: None,
@@ -748,6 +754,7 @@ impl App {
         } else {
             self.volume_keys = None;
         }
+        self.health.sync(&self.cfg.current.health, &self.tx);
         self.update_volume_keys();
         self.update_daily();
         update::sync(self.cfg.current.general.updates, &self.tx);
@@ -826,37 +833,6 @@ impl App {
         if !monitors::game_holds_screen() {
             let hwnd = self.hwnd();
             self.keyboard.focus(hwnd);
-        }
-    }
-
-    /// Opened by the pointer beside Start, over a fullscreen app: Start lies over every other window and lets none have the keyboard, so
-    /// it goes first (Esc).
-    fn close_start(&mut self) {
-        if self.size == SizeClass::Expanded && self.called && shell_panel_in_front().is_some() {
-            self.after_start = Some(Self::now_ms() + AFTER_START_MS);
-            crate::controls::system::send_keys(&[VK_ESCAPE.0]);
-        }
-    }
-
-    /// Start goes, and the app under it comes to the front, once or twice: the island takes the keyboard each time, before a game keeps
-    /// the pointer to itself again.
-    fn follow_start(&mut self) {
-        let Some(until) = self.after_start else { return };
-        if Self::now_ms() >= until {
-            self.after_start = None;
-            return;
-        }
-        // The game may move the pointer off it.
-        self.held_until = Some(u64::MAX);
-        if shell_panel_in_front().is_some() || self.keyboard.has_keyboard() {
-            return;
-        }
-        // Windows lets the last program with input come to the front.
-        press_nothing();
-        let hwnd = self.hwnd();
-        self.keyboard.focus(hwnd);
-        if let Some(app) = foreground::fullscreen_window(self.monitor.rect) {
-            self.keyboard.give_back_to(app);
         }
     }
 
@@ -993,17 +969,28 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
-        if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
+        let hidden = self.presence == Presence::Hidden && !(k.outlasts_opening() && self.popups_over_fullscreen());
+        if self.paused || hidden || self.size == SizeClass::Expanded {
             // A notification that came while it is open shows once it has
-            // closed; while it is hidden, Windows' own rules hold.
-            if k.can_wait() || (self.size == SizeClass::Expanded && k.outlasts_opening()) {
+            // closed, one behind a game that holds the screen when that ends;
+            // while it is hidden otherwise, Windows' own rules hold.
+            let over = self.cfg.current.popups.over_fullscreen;
+            if k.can_wait() || ((self.size == SizeClass::Expanded || over) && !self.paused && k.outlasts_opening()) {
                 self.waiting.push(k);
             }
             return;
         }
-        let dur = self.cfg.current.popups.duration_ms as u64;
+        let cfg = &self.cfg.current;
+        let dur = match k {
+            PopupKind::Health(_) => u64::from(cfg.health.show_s.max(1)) * 1000,
+            _ => k.duration(&cfg.popups),
+        };
         if k.doubles_windows() {
             popup::osd::keep_away(dur.max(OSD_AWAY_MS));
+        }
+        // Heard when it shows, not while it waits.
+        if matches!(k, PopupKind::Health(_)) && self.cfg.current.health.sound {
+            crate::net::spawn("health sound", crate::notifications::sound::play);
         }
         self.popups.push(k, Self::now_ms(), dur);
         self.show_current_popup();
@@ -1022,13 +1009,36 @@ impl App {
     fn press_popup(&mut self, a: NotifAction) {
         self.tell_notifications(a);
         let now = Self::now_ms();
-        if !matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
-            self.popups.hold(now, IN_USE_MS);
-            return self.show_current_popup();
+        self.popups.hold(now, IN_USE_MS);
+        if matches!(a, NotifAction::Press(_, Ctl::Button(_))) {
+            // The island doesn't open under the pointer that pressed it.
+            self.dwell.block_until_leave();
         }
-        self.popups.done(now);
-        // The island doesn't open under the pointer that pressed it.
-        self.dwell.block_until_leave();
+        self.show_current_popup();
+    }
+
+    /// A frame of a notification leaving after its button was pressed: once
+    /// it is gone it is taken away, and the next popup comes.
+    fn on_leaving(&mut self) {
+        let now = Self::now_ms();
+        let mut popup_done = false;
+        for id in controls::gone(now) {
+            self.tell_notifications(NotifAction::Gone(id));
+            // (also with the tab switched off meanwhile)
+            controls::forget(id);
+            if matches!(self.popups.current(now), Some(PopupKind::Notification { id: shown, .. }) if *shown == id) {
+                self.popups.done(now);
+                popup_done = true;
+            }
+        }
+        if !controls::any_leaving() {
+            unsafe {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_LEAVING);
+            }
+        }
+        if !popup_done || !self.size.is_popup() {
+            return self.redraw();
+        }
         if self.popups.current(now).is_some() {
             return self.show_current_popup();
         }
@@ -1050,7 +1060,7 @@ impl App {
     fn show_waiting(&mut self) {
         // An alarm stopped in the open island has nothing more to say.
         let ringing = self.panels.iter().any(|p| p.ringing());
-        for k in std::mem::take(&mut self.waiting) {
+        for k in popup::one_health(std::mem::take(&mut self.waiting)) {
             // Not what was seen on its tab meanwhile.
             if (ringing || !matches!(k, PopupKind::Alarm { rings: true, .. })) && self.panels.iter().all(|p| p.popup_wanted(&k)) {
                 self.push_popup(k);
@@ -1067,6 +1077,9 @@ impl App {
         // clicks through to what is under them.
         let clickable = app_of_popup(current).is_some() || path_of_popup(current).is_some() || has_controls(current);
         let showing = current.map(PopupKind::size);
+        let which = current.map(PopupKind::which);
+        let another = self.popup_drawn.is_some() && which.is_some() && self.popup_drawn != which;
+        self.popup_drawn = which;
         if self.size != SizeClass::Expanded {
             overlay::set_click_through(self.hwnd(), !clickable);
         }
@@ -1075,7 +1088,7 @@ impl App {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
             }
             if self.size.is_popup() {
-                if self.cursor_inside() && !self.away() {
+                if self.cursor_inside() && !self.away() && self.presence != Presence::Hidden {
                     self.expand();
                 } else {
                     self.close_popup();
@@ -1095,6 +1108,10 @@ impl App {
             }
             self.redraw();
             let _ = self.visual.fade_content(1.0, FADE_IN_MS, FADE_IN_DELAY_MS);
+        } else if another {
+            let _ = self.visual.set_content_opacity(0.0);
+            self.redraw();
+            let _ = self.visual.fade_content(1.0, FADE_IN_MS, 0);
         } else {
             self.redraw();
         }
@@ -1412,6 +1429,11 @@ impl App {
 
     /// Redraws the content surface for the current state.
     fn redraw(&mut self) {
+        if controls::any_leaving() {
+            unsafe {
+                SetTimer(Some(self.hwnd()), TIMER_LEAVING, FRAME_MS, None);
+            }
+        }
         let theme = self.cfg.current.active_theme().clone();
         let (cw, ch) = island_size_dip(&self.island(), self.size);
         // Draw inside the body: a hanging notch's shoulders take the outer columns.
@@ -1674,14 +1696,21 @@ impl App {
         let hwnd = self.tx.hwnd();
         let before = self.panels.iter().find_map(|p| p.live()).map(|l| l.color);
         let mut changed = false;
-        for p in self.panels.iter_mut() {
+        let mut shown_changed = false;
+        for (i, p) in self.panels.iter_mut().enumerate() {
             let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
-            changed |= p.on_event(e, &mut ctx);
+            let one = p.on_event(e, &mut ctx);
+            changed |= one;
+            shown_changed |= one && i == self.active;
         }
         let after = self.panels.iter().find_map(|p| p.live()).map(|l| l.color);
         // About to change size: drawn again once it has.
         if !self.rest_changed() {
             if needs_redraw(self.size, changed, before, after) {
+                // Lists that changed by themselves.
+                if shown_changed && matches!(e, AppEvent::Notifications(_) | AppEvent::ClipboardChanged | AppEvent::Shelf(_)) {
+                    self.dissolve();
+                }
                 self.redraw();
             }
             self.update_bars();
@@ -1697,8 +1726,6 @@ impl App {
         if self.paused || self.presence == Presence::Hidden || self.size == SizeClass::Expanded {
             return;
         }
-        // Typing in it closes Start: it stays all the same.
-        self.called |= self.over_fullscreen();
         self.tab_slide = TabSlide::default();
         // Reminders behind the one showing come once it is closed again.
         self.waiting.extend(self.popups.clear());
@@ -1724,7 +1751,6 @@ impl App {
 
     fn collapse(&mut self) {
         self.collapse_pending = false;
-        self.after_start = None;
         self.held_until = None;
         if self.size != SizeClass::Expanded {
             return;
@@ -1943,6 +1969,18 @@ impl App {
         self.panel_action(&a);
     }
 
+    /// What changes on the open panel fades instead of popping. The island
+    /// must be redrawn right after.
+    fn dissolve(&mut self) {
+        // Not while the row of tabs moves: the panel slides in then.
+        if self.size != SizeClass::Expanded || !self.shown || self.frames.is_some() {
+            return;
+        }
+        if let Err(e) = self.visual.cross_fade(&self.dev, self.row_px()) {
+            log::debug(&format!("cross fade failed: {e}"));
+        }
+    }
+
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -1972,6 +2010,10 @@ impl App {
             a => self.with_active(|p, ctx| p.on_action(a, ctx)),
         };
         if redraw {
+            // A tab slides by itself, and a click into a field changes nothing.
+            if !matches!(hit.action, Action::SelectTab(_)) && cursor_of(&hit.action) != Cursor::Text {
+                self.dissolve();
+            }
             self.redraw();
         }
     }
@@ -2062,6 +2104,7 @@ impl App {
             AppEvent::BluetoothConnected { name, battery } if self.cfg.current.popups.bluetooth => {
                 self.push_popup(PopupKind::Bluetooth { name, battery });
             }
+            AppEvent::Health(kind) => self.push_popup(PopupKind::Health(kind)),
             AppEvent::Media(_)
             | AppEvent::MusicSite { .. }
             | AppEvent::Lyrics { .. }
@@ -2076,6 +2119,7 @@ impl App {
             | AppEvent::Search(_)
             | AppEvent::TaskSample(_)
             | AppEvent::Terminal
+            | AppEvent::Translated { .. }
             | AppEvent::ClipboardChanged
             | AppEvent::Notifications(_)
             | AppEvent::NotificationAccess(_)
@@ -2216,14 +2260,23 @@ impl App {
         }
         self.update_twins();
         self.set_polling(poll_every(self.paused, self.presence == Presence::Hidden, self.on_every_screen()));
+        // Notifications are still looked for when they show over the app that hides it.
+        let wanted = can_open || (!self.paused && self.cfg.current.popups.over_fullscreen);
         for p in self.panels.iter_mut() {
-            p.on_visibility(can_open);
+            p.on_visibility(wanted);
         }
+    }
+
+    /// Whether notifications and reminders show though the island is hidden
+    /// for a fullscreen app. A game that holds the screen would minimise.
+    fn popups_over_fullscreen(&self) -> bool {
+        self.cfg.current.popups.over_fullscreen && !monitors::window_would_minimise_game()
     }
 
     /// Whether the island is on the screen at `size`.
     fn seen_at(&self, size: SizeClass) -> bool {
-        seen(!self.paused && self.presence != Presence::Hidden, self.cfg.current.island.always_hide, size)
+        let there = self.presence != Presence::Hidden || (size.is_popup() && self.popups_over_fullscreen());
+        seen(!self.paused && there, self.cfg.current.island.always_hide, size)
     }
 
     /// Puts the window on the screen or takes it off. Off, it costs no GPU
@@ -2316,16 +2369,7 @@ impl App {
     fn presence_on(&self, screen: RectI) -> Presence {
         let cfg = &self.cfg.current.island;
         let (fullscreen, maximized) = foreground::screen_state(&foreground::app_windows(screen), screen);
-        match presence(fullscreen, maximized, cfg) {
-            Presence::Hidden if shell_panel_in_front().is_some() => presence_beside_start(fullscreen, maximized, cfg),
-            p => p,
-        }
-    }
-
-    /// Whether a fullscreen app would hide it if Start weren't open.
-    fn over_fullscreen(&self) -> bool {
-        let screen = self.monitor.rect;
-        self.cfg.current.island.hide_in_fullscreen && foreground::screen_state(&foreground::app_windows(screen), screen).0
+        presence(fullscreen, maximized, cfg)
     }
 
     fn on_foreground(&mut self) {
@@ -2371,10 +2415,6 @@ impl App {
         let delay = self.cfg.current.island.hover_delay_ms;
         if self.size == SizeClass::Expanded {
             self.dwell.update(inside, now, delay);
-            if self.after_start.is_some() {
-                self.follow_start();
-                return;
-            }
             // Clicked elsewhere: done with it.
             let left = self.keyboard.active() && !self.keyboard.has_keyboard();
             if inside || left {
@@ -2393,10 +2433,9 @@ impl App {
         if !hidden && !self.away() && self.dwell.update(inside && !using, now, delay) {
             self.pick_first_tab(now);
             self.expand();
-            self.close_start();
             return;
         }
-        if !hidden && !self.called && !self.waiting.is_empty() {
+        if !self.called && !self.waiting.is_empty() && (!hidden || self.popups_over_fullscreen()) {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);
@@ -2530,7 +2569,7 @@ impl App {
             let px = |d: f32| (d * self.monitor.scale).round() as i32;
             let island = &self.cfg.current.island;
             let unseen = island.always_hide && !self.size.is_popup();
-            let at = if unseen { crate::layout::unseen_rect(self.area, self.monitor.scale, island) } else { self.target_rect };
+            let at = if unseen { crate::layout::unseen_rect(self.area, self.monitor.scale, island, monitors::one_above(self.monitor.rect)) } else { self.target_rect };
             catch_zone(at, self.area.top, self.monitor.rect.top, px(BAR_CLEAR_DIP), px(BAR_CATCH_DIP))
         }
     }
@@ -2638,7 +2677,6 @@ impl App {
                     SetTimer(Some(self.hwnd()), TIMER_SETTLE, SETTLE_MS, None);
                     SetTimer(Some(self.hwnd()), TIMER_RECHECK, RECHECK_MS, None);
                 }
-                self.follow_start();
                 self.on_foreground();
                 taskbar::on_foreground();
                 Some(LRESULT(0))
@@ -2743,6 +2781,10 @@ impl App {
             WM_CHAR if self.size == SizeClass::Expanded => {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
+                    // Enter adds or ends something; a terminal only goes on.
+                    if c == Some('\r') && self.panels[self.active].id() != PanelId::Terminal {
+                        self.dissolve();
+                    }
                     self.redraw();
                 } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
                     self.collapse();
@@ -2918,6 +2960,10 @@ impl App {
                 self.on_poll();
                 Some(LRESULT(0))
             }
+            WM_TIMER if wparam.0 == TIMER_LEAVING => {
+                self.on_leaving();
+                Some(LRESULT(0))
+            }
             WM_TIMER if wparam.0 == TIMER_POPUP => {
                 self.show_current_popup();
                 Some(LRESULT(0))
@@ -2943,6 +2989,10 @@ impl App {
                 let (x, y) = self.dip_from_lparam(lparam);
                 if let Some(Action::Notif(a)) = hit_test(&self.hits, x, y).map(|h| h.action.clone()) {
                     self.press_popup(a);
+                    return Some(LRESULT(0));
+                }
+                // Nothing more to do with one on its way out.
+                if matches!(self.popups.current(Self::now_ms()), Some(PopupKind::Notification { id, .. }) if controls::leaving(*id, 0).is_some()) {
                     return Some(LRESULT(0));
                 }
                 // A notification goes where its app said, not only to the app.
@@ -3138,8 +3188,6 @@ pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
 
 /// How long the notch, opened from the dock, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
-/// How long Start and the app under it may take to settle.
-const AFTER_START_MS: u64 = 800;
 
 /// How long it waits for a pointer that pulled its grip further than it goes.
 const PULL_HOLD_MS: u64 = 1_500;

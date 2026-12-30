@@ -200,8 +200,7 @@ Hold it down and drag	Зажмите и перетащите
 How fast the dock moves	Как быстро движется док
 How large the app icons are	Размер значков приложений
 How long the pointer rests before it opens	Сколько держать указатель до открытия
-How long volume, caps lock… popups stay	Сколько видны окна громкости, Caps Lock…
-How quickly the island opens and closes	Как быстро остров открывается и закрывается
+When the island opens, hides or makes room	Когда остров открывается, скрывается или уступает место
 How thick the dock is	Толщина дока
 How thick the line is over maximised windows	Толщина линии над развернутыми окнами
 Icon size	Размер значков
@@ -244,7 +243,7 @@ Look for updates	Искать обновления
 Looking outside…	Смотрим в окно…
 Looking…	Поиск…
 Looking… Windows may ask for your location first	Поиск… Windows может сначала запросить ваше расположение
-Lyrics and colours while something plays	Текст песни и цвета во время воспроизведения
+What the island shows while music plays	Что показывает остров, пока играет музыка
 Magnifier	Экранная лупа
 Main screen	Основной экран
 Make it…	Преобразовать в…
@@ -379,7 +378,16 @@ What the commands in the Terminal tab run in	В чём выполняются к
 Ripple Island Settings	Параметры Ripple Island
 Ripple's controls on the island, or Windows' quick settings	Элементы управления Ripple на острове или быстрые параметры Windows
 Ripple's own dock	Собственный док Ripple
-Popup time	Время показа окон
+How long they stay	Сколько они видны
+Over games and fullscreen apps	Поверх игр и полноэкранных приложений
+Only notifications and reminders	Только уведомления и напоминания
+Pop up when one arrives	Показывать при поступлении
+Errors	Ошибки
+Volume, lock keys and the like	Громкость, клавиши блокировки и подобное
+Notifications with buttons	Уведомления с кнопками
+Bluetooth devices and tools	Устройства Bluetooth и инструменты
+Reminders and events	Напоминания и события
+Missed alarms too	И пропущенные будильники
 Popups	Всплывающие окна
 Power and battery	Питание и батарея
 Preset	Готовый набор
@@ -590,7 +598,7 @@ Whatever you start shows up here	Здесь появится все, что вы
 When nothing is playing	Когда ничего не играет
 Where things are kept, and the version	Где хранятся данные, и версия
 Which monitor shows the island	На каком мониторе показывать остров
-Which tabs the open island has, and their keys	Какие вкладки есть у открытого острова и их клавиши
+Which tabs the open island has, and their options	Какие вкладки есть у открытого острова и их параметры
 While something plays	Во время воспроизведения
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi выключен
@@ -746,3 +754,33 @@ Copying to {}	Копирование в {}
 Moving to {}	Перемещение в {}
 Play a sound	Воспроизводить звук
 Windows' own sound, also with Do not disturb on	Звук Windows, даже при включённом режиме «Не беспокоить»
+Time for some water	Пора выпить воды
+Drink a little before you go on	Сделайте пару глотков и продолжайте
+Rest your eyes	Дайте глазам отдохнуть
+Look far away for 20 seconds	Посмотрите вдаль 20 секунд
+Take a break	Сделайте перерыв
+Get up and stretch a little	Встаньте и немного разомнитесь
+Time for bed	Пора спать
+Get some rest for tomorrow	Отдохните перед завтрашним днём
+Health	Здоровье
+Short reminders while you are at the PC	Короткие напоминания, пока вы за компьютером
+Drink water	Пить воду
+Counts only while you are at the PC	Считается только время за компьютером
+Time between two	Время между напоминаниями
+5 minutes away from the PC count as one	5 минут без компьютера — уже перерыв
+Time without a break	Время без перерыва
+Bedtime	Отход ко сну
+Once every evening	Один раз каждый вечер
+Time to go to bed	Когда ложиться спать
+Windows' own notification sound	Звук уведомлений Windows
+Time on the screen	Время показа
+How long each reminder stays	Сколько видно каждое напоминание
+Couldn't translate	Не удалось перевести
+Sent to MyMemory, which keeps it: write nothing private	Уходит в MyMemory и хранится там: ничего личного
+The translation shows here	Здесь появится перевод
+Today's free limit is used up	Бесплатный лимит на сегодня исчерпан
+Translate	Перевести
+Translating…	Перевожу…
+Translator	Переводчик
+What you translate is sent to MyMemory, which keeps it	То, что вы переводите, уходит в MyMemory и хранится там
+Write or paste a short text, then Enter	Напишите или вставьте короткий текст и нажмите Enter

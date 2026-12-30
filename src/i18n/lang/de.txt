@@ -200,8 +200,7 @@ Hold it down and drag	Gedrückt halten und ziehen
 How fast the dock moves	Wie schnell sich das Dock bewegt
 How large the app icons are	Größe der App-Symbole
 How long the pointer rests before it opens	Verweildauer des Zeigers vor dem Öffnen
-How long volume, caps lock… popups stay	Anzeigedauer der Popups (Lautstärke, Feststelltaste…)
-How quickly the island opens and closes	Wie schnell die Insel öffnet und schließt
+When the island opens, hides or makes room	Wann die Insel öffnet, sich ausblendet oder Platz macht
 How thick the dock is	Dicke des Docks
 How thick the line is over maximised windows	Dicke der Linie über maximierten Fenstern
 Icon size	Symbolgröße
@@ -244,7 +243,7 @@ Look for updates	Nach Updates suchen
 Looking outside…	Blick nach draußen…
 Looking…	Suche läuft…
 Looking… Windows may ask for your location first	Suche läuft… Windows fragt evtl. zuerst nach Ihrem Standort
-Lyrics and colours while something plays	Songtexte und Farben während der Wiedergabe
+What the island shows while music plays	Was die Insel während der Musik zeigt
 Magnifier	Bildschirmlupe
 Main screen	Hauptbildschirm
 Make it…	Umwandeln in…
@@ -379,7 +378,16 @@ What the commands in the Terminal tab run in	Worin die Befehle im Tab „Termina
 Ripple Island Settings	Ripple Island-Einstellungen
 Ripple's controls on the island, or Windows' quick settings	Ripple-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
 Ripple's own dock	Das eigene Dock von Ripple
-Popup time	Popup-Dauer
+How long they stay	Anzeigedauer
+Over games and fullscreen apps	Über Spielen und Vollbild-Apps
+Only notifications and reminders	Nur Benachrichtigungen und Erinnerungen
+Pop up when one arrives	Beim Eintreffen einblenden
+Errors	Fehler
+Volume, lock keys and the like	Lautstärke, Feststelltasten und Ähnliches
+Notifications with buttons	Benachrichtigungen mit Schaltflächen
+Bluetooth devices and tools	Bluetooth-Geräte und Werkzeuge
+Reminders and events	Erinnerungen und Termine
+Missed alarms too	Auch verpasste Wecker
 Popups	Popups
 Power and battery	Netzbetrieb und Akku
 Preset	Voreinstellung
@@ -590,7 +598,7 @@ Whatever you start shows up here	Alles, was Sie starten, erscheint hier
 When nothing is playing	Wenn nichts läuft
 Where things are kept, and the version	Speicherort und Version
 Which monitor shows the island	Welcher Bildschirm die Insel zeigt
-Which tabs the open island has, and their keys	Tabs der geöffneten Insel und ihre Tasten
+Which tabs the open island has, and their options	Tabs der geöffneten Insel und ihre Optionen
 While something plays	Während der Wiedergabe
 Wi-Fi	WLAN
 Wi-Fi is off	WLAN ist aus
@@ -746,3 +754,33 @@ Copying to {}	Kopieren nach {}
 Moving to {}	Verschieben nach {}
 Play a sound	Ton abspielen
 Windows' own sound, also with Do not disturb on	Der Windows-Ton, auch wenn „Nicht stören“ aktiviert ist
+Time for some water	Zeit für etwas Wasser
+Drink a little before you go on	Trinken Sie einen Schluck, bevor es weitergeht
+Rest your eyes	Augen ausruhen
+Look far away for 20 seconds	20 Sekunden in die Ferne schauen
+Take a break	Pause machen
+Get up and stretch a little	Aufstehen und kurz strecken
+Time for bed	Zeit fürs Bett
+Get some rest for tomorrow	Ruhen Sie sich für morgen aus
+Health	Gesundheit
+Short reminders while you are at the PC	Kurze Erinnerungen, während Sie am PC sind
+Drink water	Wasser trinken
+Counts only while you are at the PC	Zählt nur, während Sie am PC sind
+Time between two	Zeit zwischen zwei Erinnerungen
+5 minutes away from the PC count as one	5 Minuten ohne PC zählen als Pause
+Time without a break	Zeit ohne Pause
+Bedtime	Schlafenszeit
+Once every evening	Einmal jeden Abend
+Time to go to bed	Uhrzeit zum Schlafengehen
+Windows' own notification sound	Der Benachrichtigungston von Windows
+Time on the screen	Anzeigedauer
+How long each reminder stays	Wie lange jede Erinnerung bleibt
+Couldn't translate	Übersetzen nicht möglich
+Sent to MyMemory, which keeps it: write nothing private	Geht an MyMemory und wird dort gespeichert: nichts Privates
+The translation shows here	Hier erscheint die Übersetzung
+Today's free limit is used up	Das freie Tageslimit ist aufgebraucht
+Translate	Übersetzen
+Translating…	Wird übersetzt…
+Translator	Übersetzer
+What you translate is sent to MyMemory, which keeps it	Was du übersetzt, geht an MyMemory und wird dort gespeichert
+Write or paste a short text, then Enter	Kurzen Text schreiben oder einfügen, dann Enter

@@ -249,9 +249,12 @@ impl Default for Theme {
 }
 
 /// Every tab, in the usual order.
-pub const PANELS: [&str; 18] = [
-    "music", "files", "search", "ai", "calendar", "todo", "notes", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
+pub const PANELS: [&str; 19] = [
+    "music", "files", "search", "ai", "calendar", "todo", "notes", "translate", "clock", "widgets", "wallpapers", "tools", "shelf", "taskmgr", "terminal", "screentime", "clipboard", "notifications", "controls",
 ];
+
+/// Tabs that are off until they are switched on in Settings.
+pub const OFF_AT_FIRST: [&str; 1] = ["translate"];
 
 /// Which tabs there were when `panels` was written.
 pub const PANELS_VERSION: u32 = 4;
@@ -346,7 +349,23 @@ pub struct PopupsCfg {
     pub notifications: bool,
     /// A copy or a download that took a while is done.
     pub done: bool,
+    /// Notifications and reminders also show over a fullscreen app the
+    /// island is hidden for.
+    pub over_fullscreen: bool,
+    /// How long volume, lock keys and the other short ones stay.
     pub duration_ms: u32,
+    /// The rest, in seconds: notifications, and those with buttons,
+    pub notification_s: u32,
+    pub buttons_s: u32,
+    /// Bluetooth devices and what the Tools tab has done,
+    pub note_s: u32,
+    /// finished copies and downloads,
+    pub done_s: u32,
+    /// reminders, events and missed alarms,
+    pub reminder_s: u32,
+    /// a timer that ran out, and errors.
+    pub timer_s: u32,
+    pub error_s: u32,
 }
 
 impl Default for PopupsCfg {
@@ -362,7 +381,15 @@ impl Default for PopupsCfg {
             bluetooth: true,
             notifications: true,
             done: true,
+            over_fullscreen: false,
             duration_ms: 1500,
+            notification_s: 3,
+            buttons_s: 8,
+            note_s: 3,
+            done_s: 5,
+            reminder_s: 12,
+            timer_s: 8,
+            error_s: 5,
         }
     }
 }
@@ -507,6 +534,38 @@ pub struct NotificationsCfg {
 impl Default for NotificationsCfg {
     fn default() -> Self {
         Self { enabled: true, sort: NotifSort::Date, muted_apps: Vec::new(), without_banners: false, sound: false }
+    }
+}
+
+/// Reminders for one's health. The first three count the time at the PC.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct HealthCfg {
+    pub water: bool,
+    pub water_min: u32,
+    pub eyes: bool,
+    pub eyes_min: u32,
+    pub breaks: bool,
+    pub breaks_min: u32,
+    pub bedtime: bool,
+    /// Minutes after midnight; past 1440 it is after the next midnight.
+    pub bedtime_at: u32,
+    /// How long each stays on the screen (seconds).
+    pub show_s: u32,
+    /// Windows' notification sound along with them.
+    pub sound: bool,
+}
+
+impl Default for HealthCfg {
+    fn default() -> Self {
+        Self { water: false, water_min: 60, eyes: false, eyes_min: 20, breaks: false, breaks_min: 50, bedtime: false, bedtime_at: 23 * 60, show_s: 5, sound: false }
+    }
+}
+
+impl HealthCfg {
+    /// Whether any of them is on.
+    pub fn any(&self) -> bool {
+        self.water || self.eyes || self.breaks || self.bedtime
     }
 }
 
@@ -899,6 +958,7 @@ pub struct Config {
     pub calendar: CalendarCfg,
     pub clipboard: ClipboardCfg,
     pub notifications: NotificationsCfg,
+    pub health: HealthCfg,
     pub taskmgr: TaskMgrCfg,
     pub taskbar: TaskbarCfg,
     pub widgets: WidgetsCfg,
@@ -917,13 +977,14 @@ impl Default for Config {
             island: IslandCfg::default(),
             theme: "glass".into(),
             themes: BTreeMap::new(),
-            panels: PANELS.map(String::from).to_vec(),
+            panels: PANELS.iter().filter(|p| !OFF_AT_FIRST.contains(p)).map(|p| p.to_string()).collect(),
             panels_version: 0,
             popups: PopupsCfg::default(),
             music: MusicCfg::default(),
             calendar: CalendarCfg::default(),
             clipboard: ClipboardCfg::default(),
             notifications: NotificationsCfg::default(),
+            health: HealthCfg::default(),
             taskmgr: TaskMgrCfg::default(),
             taskbar: TaskbarCfg::default(),
             widgets: WidgetsCfg::default(),
@@ -1229,7 +1290,7 @@ speed = \"quick\"
     #[test]
     fn empty_text_gives_defaults() {
         let c = parse("").unwrap();
-        assert_eq!(c.panels, PANELS);
+        assert_eq!(c.panels, PANELS.iter().copied().filter(|p| !OFF_AT_FIRST.contains(p)).collect::<Vec<_>>());
         assert_eq!(c.theme, "glass");
         assert!(!c.music.lyrics);
         assert_eq!(c.clipboard.max_items, 200);

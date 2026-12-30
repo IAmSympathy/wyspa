@@ -200,8 +200,7 @@ Hold it down and drag	누른 채로 끌어 놓으세요
 How fast the dock moves	독이 움직이는 속도
 How large the app icons are	앱 아이콘 크기
 How long the pointer rests before it opens	열리기 전 포인터를 올려 둘 시간
-How long volume, caps lock… popups stay	볼륨, Caps Lock… 팝업이 표시되는 시간
-How quickly the island opens and closes	아일랜드가 열리고 닫히는 속도
+When the island opens, hides or makes room	아일랜드가 열리고, 숨고, 자리를 비우는 때
 How thick the dock is	독 두께
 How thick the line is over maximised windows	최대화된 창 위에 표시되는 선의 두께
 Icon size	아이콘 크기
@@ -244,7 +243,7 @@ Look for updates	업데이트 찾기
 Looking outside…	바깥 날씨 확인 중…
 Looking…	찾는 중…
 Looking… Windows may ask for your location first	찾는 중… Windows에서 먼저 위치를 물을 수 있습니다
-Lyrics and colours while something plays	재생 중 가사와 색상
+What the island shows while music plays	음악이 재생될 때 아일랜드에 표시할 내용
 Magnifier	돋보기
 Main screen	기본 화면
 Make it…	변환 형식…
@@ -379,7 +378,16 @@ What the commands in the Terminal tab run in	터미널 탭의 명령을 실행�
 Ripple Island Settings	Ripple Island 설정
 Ripple's controls on the island, or Windows' quick settings	아일랜드의 Ripple 컨트롤 또는 Windows 빠른 설정
 Ripple's own dock	Ripple 전용 독
-Popup time	팝업 표시 시간
+How long they stay	표시 시간
+Over games and fullscreen apps	게임 및 전체 화면 앱 위에 표시
+Only notifications and reminders	알림과 미리 알림만
+Pop up when one arrives	도착하면 팝업으로 표시
+Errors	오류
+Volume, lock keys and the like	볼륨, 잠금 키 등
+Notifications with buttons	버튼이 있는 알림
+Bluetooth devices and tools	Bluetooth 장치 및 도구
+Reminders and events	미리 알림 및 일정
+Missed alarms too	놓친 알람 포함
 Popups	팝업
 Power and battery	전원 및 배터리
 Preset	프리셋
@@ -590,7 +598,7 @@ Whatever you start shows up here	재생하는 음악이 여기에 표시됩니�
 When nothing is playing	재생 중이 아닐 때
 Where things are kept, and the version	저장 위치 및 버전
 Which monitor shows the island	아일랜드를 표시할 모니터
-Which tabs the open island has, and their keys	열린 아일랜드의 탭과 단축키
+Which tabs the open island has, and their options	열린 아일랜드의 탭과 옵션
 While something plays	재생 중일 때
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi가 꺼져 있음
@@ -746,3 +754,33 @@ Copying to {}	{}(으)로 복사 중
 Moving to {}	{}(으)로 이동 중
 Play a sound	소리 재생
 Windows' own sound, also with Do not disturb on	방해 금지가 켜져 있어도 Windows 알림음을 재생합니다
+Time for some water	물 마실 시간입니다
+Drink a little before you go on	계속하기 전에 조금 마시세요
+Rest your eyes	눈을 쉬게 하세요
+Look far away for 20 seconds	20초 동안 먼 곳을 바라보세요
+Take a break	휴식하세요
+Get up and stretch a little	일어나서 가볍게 스트레칭하세요
+Time for bed	잘 시간입니다
+Get some rest for tomorrow	내일을 위해 쉬세요
+Health	건강
+Short reminders while you are at the PC	PC를 사용하는 동안의 짧은 알림
+Drink water	물 마시기
+Counts only while you are at the PC	PC를 사용하는 동안에만 셉니다
+Time between two	알림 간격
+5 minutes away from the PC count as one	PC에서 5분 떨어져 있으면 휴식입니다
+Time without a break	휴식 없이 보낸 시간
+Bedtime	취침 시간
+Once every evening	매일 저녁 한 번
+Time to go to bed	잠자리에 드는 시각
+Windows' own notification sound	Windows 알림 소리
+Time on the screen	표시 시간
+How long each reminder stays	각 알림이 표시되는 시간
+Couldn't translate	번역하지 못했습니다
+Sent to MyMemory, which keeps it: write nothing private	MyMemory로 전송되어 보관됩니다. 개인 정보는 쓰지 마세요
+The translation shows here	번역 결과가 여기에 표시됩니다
+Today's free limit is used up	오늘의 무료 한도를 다 썼습니다
+Translate	번역
+Translating…	번역 중…
+Translator	번역기
+What you translate is sent to MyMemory, which keeps it	번역하는 글은 MyMemory로 전송되어 보관됩니다
+Write or paste a short text, then Enter	짧은 글을 쓰거나 붙여넣고 Enter

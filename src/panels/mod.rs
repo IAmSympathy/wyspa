@@ -19,6 +19,7 @@ pub enum PanelId {
     Calendar,
     Todo,
     Notes,
+    Translate,
     Clock,
     Widgets,
     Wallpapers,
@@ -42,6 +43,7 @@ impl PanelId {
             PanelId::Calendar => "calendar",
             PanelId::Todo => "todo",
             PanelId::Notes => "notes",
+            PanelId::Translate => "translate",
             PanelId::Clock => "clock",
             PanelId::Widgets => "widgets",
             PanelId::Wallpapers => "wallpapers",
@@ -65,6 +67,7 @@ impl PanelId {
             "calendar" => Some(PanelId::Calendar),
             "todo" => Some(PanelId::Todo),
             "notes" => Some(PanelId::Notes),
+            "translate" => Some(PanelId::Translate),
             "clock" => Some(PanelId::Clock),
             "widgets" => Some(PanelId::Widgets),
             "wallpapers" => Some(PanelId::Wallpapers),
@@ -90,6 +93,7 @@ impl PanelId {
             PanelId::Calendar => k!("Calendar"),
             PanelId::Todo => k!("Todo"),
             PanelId::Notes => k!("Notes"),
+            PanelId::Translate => k!("Translator"),
             PanelId::Clock => k!("Clock"),
             PanelId::Widgets => k!("Widgets"),
             PanelId::Wallpapers => k!("Wallpapers"),
@@ -114,6 +118,7 @@ impl PanelId {
             PanelId::Calendar => '\u{E787}',
             PanelId::Todo => '\u{E73A}',
             PanelId::Notes => '\u{E70B}',
+            PanelId::Translate => '\u{F2B7}',
             PanelId::Clock => '\u{E917}',
             PanelId::Widgets => '\u{ECA5}',
             PanelId::Wallpapers => '\u{E91B}',
@@ -233,7 +238,8 @@ pub trait Panel {
     fn on_wheel(&mut self, _delta: i32) -> bool {
         false
     }
-    /// The island was shown or hidden (fullscreen app, paused).
+    /// Whether popups can show now: not while paused, nor hidden for a
+    /// fullscreen app unless they show over it.
     fn on_visibility(&mut self, _visible: bool) {}
     /// Popups the panel wants shown (new notifications).
     fn take_popups(&mut self) -> Vec<crate::popups::PopupKind> {

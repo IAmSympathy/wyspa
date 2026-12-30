@@ -2,6 +2,7 @@
 +{} more
 0 min
 1 event
+5 minutes away from the PC count as one
 7 days
 A note before events
 A thin strip at the end of the dock
@@ -45,11 +46,13 @@ Auto-hide
 Automatic
 Background
 Battery opens
+Bedtime
 Behaviour
 Black
 Bluetooth
 Bluetooth and devices
 Bluetooth devices
+Bluetooth devices and tools
 Bluetooth is off
 Bottom
 Brightness
@@ -118,7 +121,9 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
 Couldn't start {}: {}
+Couldn't translate
 Counts an app's new notifications on its icon
+Counts only while you are at the PC
 Ctrl+Print Screen
 Ctrl+Shift+S
 Ctrl+Shift+Space
@@ -141,6 +146,8 @@ Downloaded
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drag them into the order you want on the island
+Drink a little before you go on
+Drink water
 Drives
 Drizzle
 Drop files here
@@ -152,6 +159,7 @@ End
 End task
 Energy saver
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
+Errors
 Events from the calendars you use
 Every day
 Every screen
@@ -191,6 +199,8 @@ Gap from edge
 Gap from top
 General
 Get LibreOffice
+Get some rest for tomorrow
+Get up and stretch a little
 Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
@@ -200,6 +210,7 @@ Graphite
 Hang from the edge like the notch, or float above it
 Hanging
 Hanging joins the top edge like a laptop notch
+Health
 Heavy rain
 Hidden (password). Click to copy it again.
 Hidden on screen and encrypted for your Windows account
@@ -210,9 +221,9 @@ Hold it down and drag
 Hours
 How fast the dock moves
 How large the app icons are
+How long each reminder stays
 How long the pointer rests before it opens
-How long volume, caps lock… popups stay
-How quickly the island opens and closes
+How long they stay
 How thick the dock is
 How thick the line is over maximised windows
 Icon size
@@ -262,13 +273,13 @@ Live captions
 Loading controls…
 Location
 Lock screen
+Look far away for 20 seconds
 Look for updates
 Looking for apps on this PC…
 Looking for it…
 Looking outside…
 Looking…
 Looking… Windows may ask for your location first
-Lyrics and colours while something plays
 Magnifier
 Main screen
 Make it…
@@ -285,6 +296,7 @@ Minimal
 Minutes
 Mirror Windows notifications in the island
 Missed alarm
+Missed alarms too
 Mobile hotspot
 Mobile hotspot isn't available on this connection
 Mono
@@ -369,6 +381,7 @@ Notification access is off
 Notifications
 Notifications couldn't be set up: {}
 Notifications need your permission
+Notifications with buttons
 Notifications: not set up yet: see the Notifications tab
 Notifications: set up
 Num Lock
@@ -385,10 +398,12 @@ On GitHub, every 10 minutes; they are installed when you say so
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 Once
+Once every evening
 Only icons on the buttons
 Only in a text field
 Only music
 Only music, or films and videos from any app too
+Only notifications and reminders
 Only read: Ripple never changes your calendar.
 Only that screen's
 Open
@@ -407,6 +422,7 @@ Open {}
 Opens Windows' search
 Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
+Over games and fullscreen apps
 Over maximised windows
 PC screen only
 Paired
@@ -423,7 +439,7 @@ Pinned items are always kept
 Play a sound
 Player to follow
 Pop up when Windows' banners are off
-Popup time
+Pop up when one arrives
 Popups
 Power and battery
 Preset
@@ -446,9 +462,11 @@ Ready to paste; each one is saved in your Screenshots folder too
 Recent
 Recovery
 Reminder
+Reminders and events
 Remote Desktop
 Remove?
 Reset
+Rest your eyes
 Restart
 Right
 Ripple Island Settings
@@ -479,6 +497,7 @@ Search the web for “{}”
 Second screen only
 Seconds
 Secured
+Sent to MyMemory, which keeps it: write nothing private
 Set up
 Sets the three below at once
 Setting up
@@ -486,6 +505,7 @@ Settings
 Settings and clipboard history live here
 Settings error
 Shape
+Short reminders while you are at the PC
 Show Windows taskbar
 Show Windows' taskbar
 Show desktop
@@ -534,6 +554,7 @@ Support me
 Support {}
 Synced lyrics
 Tabs
+Take a break
 Task Manager
 Task Manager order
 Task Manager rows
@@ -572,6 +593,7 @@ The one playing
 The picture service didn't answer
 The shelf is full
 The time and temperature in other cities show here
+The translation shows here
 The weather service didn't answer
 Their copies stay out of the history
 Theme
@@ -591,6 +613,12 @@ This file couldn't be converted
 This is the newest
 This needs Microsoft Office or LibreOffice
 Thunderstorm
+Time between two
+Time for bed
+Time for some water
+Time on the screen
+Time to go to bed
+Time without a break
 Time's up
 Timer
 To drag out again anywhere
@@ -598,12 +626,16 @@ To {}  ·  {}%
 Today
 Today {} to {}
 Today's
+Today's free limit is used up
 Todo
 Tomorrow
 Tools
 Top
 Touchpad
 Town or city
+Translate
+Translating…
+Translator
 Troubleshoot
 Try again
 Try another word, or another tab
@@ -637,6 +669,7 @@ Volume mixer
 Volume per app
 Volume with the wheel
 Volume, Wi-Fi and more in one click
+Volume, lock keys and the like
 Wait for this one first
 Wallpaper
 Wallpapers
@@ -647,14 +680,17 @@ Weekends
 What drops down from the island
 What the closed island shows
 What the commands in the Terminal tab run in
+What the island shows while music plays
 What you copy, kept for later
+What you translate is sent to MyMemory, which keeps it
 Whatever you start shows up here
 When nothing is playing
 When several apps have music, the island shows this one
+When the island opens, hides or makes room
 Where things are kept, and the version
 Which assistants the AI tab shows
 Which monitor shows the island
-Which tabs the open island has, and their keys
+Which tabs the open island has, and their options
 While something plays
 Wi-Fi
 Wi-Fi is off
@@ -684,6 +720,7 @@ Windows notifications in the island
 Windows refused the change
 Windows refused the change ({})
 Windows' folder wasn't found
+Windows' own notification sound
 Windows' own sound, also with Do not disturb on
 Windows' picture support is missing
 Windows' search isn't running, so files are left out
@@ -696,6 +733,7 @@ Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
 World clock
+Write or paste a short text, then Enter
 Write something down…
 W{}
 Yesterday
