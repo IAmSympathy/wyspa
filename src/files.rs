@@ -15,6 +15,7 @@ use serde::Deserialize;
 use crate::config::{self, Backdrop, Rgba, Theme};
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::jobs::{self, Journal};
 use crate::clipboard::dragout::{self, DragPayload};
@@ -475,16 +476,27 @@ impl FilesPanel {
             hits.push(HitRegion { rect: RectF { x: x - 4.0, w: w + 8.0, ..head }, action: Action::ShowRecent(shows), drag: false });
             x += w + 14.0;
         }
+        let body = RectF { y: r.y + HEAD, h: r.h - HEAD, ..r };
+        let (new, old) = motion::drop_in("files", i64::from(recent), body, motion::now());
+        p.push_clip(body);
+        if let Some((was, at)) = old {
+            self.draw_rows(p, was == 1, body, at, &mut Vec::new());
+        }
+        self.draw_rows(p, recent, body, new, hits);
+        p.pop_clip();
+    }
+
+    /// The folders' or the recent files' rows in `at`; `body` is where they are seen.
+    fn draw_rows(&mut self, p: &mut Painter, recent: bool, body: RectF, at: RectF, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
         let rows: Vec<(char, String, Action)> = if recent {
             self.recent.iter().map(|f| (recent::glyph(&f.path), f.name.clone(), Action::OpenFile(f.path.clone()))).collect()
         } else {
             self.pins.iter().map(|f| (GLYPH_FOLDER, f.title.clone(), Action::OpenFolder(f.path.clone()))).collect()
         };
-        let body = RectF { y: r.y + HEAD, h: r.h - HEAD, ..r };
         self.scroll = self.scroll.min(rows.len() as f32 * FOLDER_H - body.h).max(0.0);
-        p.push_clip(body);
         for (i, (glyph, title, action)) in rows.into_iter().enumerate() {
-            let row = RectF { y: body.y + i as f32 * FOLDER_H - self.scroll, h: FOLDER_H, ..body };
+            let row = RectF { y: at.y + i as f32 * FOLDER_H - self.scroll, h: FOLDER_H, ..at };
             let (top, low) = (row.y.max(body.y), (row.y + row.h).min(body.y + body.h));
             if low <= top {
                 continue;
@@ -493,7 +505,6 @@ impl FilesPanel {
             p.text(&title, RectF { x: row.x + 32.0, w: row.w - 36.0, ..row }, &style(12.5, 400, theme.text));
             hits.push(HitRegion { rect: RectF { y: top, h: low - top, ..row }, action, drag: false });
         }
-        p.pop_clip();
     }
 }
 

@@ -13,10 +13,10 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use crate::layout::RectF;
 
 /// How long a slide takes (ms).
-pub const SLIDE_MS: u64 = 340;
-/// How quickly it settles (1/s): a critically damped spring, as the row of
-/// tabs is, so it starts and ends softly.
-const RATE: f32 = 22.0;
+pub const SLIDE_MS: u64 = 300;
+/// How quickly it settles (1/s): the critically damped spring of the row of
+/// tabs, so everything starts and ends as softly as a change of tab.
+const RATE: f32 = 26.0;
 
 /// Milliseconds that move at every frame; `GetTickCount64` alone only does
 /// every 15.6 ms, which shows as stutter.
@@ -76,6 +76,8 @@ struct Motion {
     lists: HashMap<&'static str, (u64, u64)>,
     rows: HashMap<(&'static str, u64), ((f32, f32), Way)>,
     views: HashMap<&'static str, (i64, Way)>,
+    /// What a film showed before, and how far behind the new one it is.
+    films: HashMap<&'static str, (i64, (f32, f32))>,
     leaving: HashMap<(&'static str, u64), u64>,
     /// Something in the last drawing wasn't in its place yet.
     busy: bool,
@@ -119,13 +121,28 @@ impl Motion {
         RectF { x: r.x + x, y: r.y + y, ..r }
     }
 
-    fn view(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> RectF {
+    fn film(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), one_way: bool, now: u64) -> (RectF, Option<(i64, RectF)>) {
+        let was = self.views.get(name).map(|v| v.0);
+        let new = self.view(name, which, r, from, one_way, now);
+        if let Some(was) = was.filter(|w| *w != which) {
+            let side = if one_way || which > was { 1.0 } else { -1.0 };
+            self.films.insert(name, (was, (from.0 * side, from.1 * side)));
+        }
+        let moving = (new.x - r.x).abs() > 0.5 || (new.y - r.y).abs() > 0.5;
+        if !moving {
+            self.films.remove(name);
+        }
+        let old = self.films.get(name).map(|&(was, (x, y))| (was, RectF { x: new.x - x, y: new.y - y, ..new }));
+        (new, old)
+    }
+
+    fn view(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), one_way: bool, now: u64) -> RectF {
         let known = self.show(name);
         let way = match self.views.get(name) {
             Some(&(was, way)) if known && was == which => way,
             // A later one comes from where `from` points, an earlier one from the other side.
             Some(&(was, _)) if known => {
-                let side = if which > was { 1.0 } else { -1.0 };
+                let side = if one_way || which > was { 1.0 } else { -1.0 };
                 Way { off: (from.0 * side, from.1 * side), at: now, ..Way::default() }
             }
             _ => Way::default(),
@@ -151,6 +168,7 @@ pub fn frame() {
         let lists: HashSet<&str> = m.lists.iter().filter(|(_, s)| s.0 >= last).map(|(l, _)| *l).collect();
         m.rows.retain(|(l, _), _| lists.contains(l));
         m.views.retain(|l, _| lists.contains(l));
+        m.films.retain(|l, _| lists.contains(l));
     });
 }
 
@@ -173,7 +191,20 @@ pub fn place(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f3
 
 /// Where to draw the view `name` now, which shows the thing number `which`.
 pub fn view(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> RectF {
-    MOTION.with_borrow_mut(|m| m.view(name, which, r, from, now))
+    MOTION.with_borrow_mut(|m| m.view(name, which, r, from, false, now))
+}
+
+/// As `view`, but what was on view leaves as the new one comes: also says
+/// what that was and where to draw it now.
+pub fn film(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> (RectF, Option<(i64, RectF)>) {
+    MOTION.with_borrow_mut(|m| m.film(name, which, r, from, false, now))
+}
+
+/// What a choice shows (a filter, a sort, a popup) comes down from above,
+/// whichever it is, and pushes what was there down and out. Also says what
+/// that was and where to draw it now.
+pub fn drop_in(name: &'static str, which: i64, r: RectF, now: u64) -> (RectF, Option<(i64, RectF)>) {
+    MOTION.with_borrow_mut(|m| m.film(name, which, r, (0.0, -r.h), true, now))
 }
 
 /// The row slides away; it is taken off its list once it has.
@@ -246,6 +277,19 @@ mod tests {
         let on = Way { off: at, speed, at: 80 };
         assert!((on.now(96).0.0 - way.now(96).0.0).abs() < 0.01);
         assert_eq!((ease(0.0), ease(1.0)), (0.0, 1.0));
+    }
+
+    #[test]
+    fn a_film_pushes_the_old_out_as_the_new_comes_in() {
+        reset();
+        frame();
+        assert_eq!(film("f", 1, R, FROM, 1_000).1, None);
+        frame();
+        let (new, old) = film("f", 2, R, FROM, 2_000);
+        assert_eq!((new.x, old.map(|(was, at)| (was, at.x))), (100.0, Some((1, 0.0))));
+        frame();
+        let (new, old) = film("f", 2, R, FROM, 2_000 + SLIDE_MS);
+        assert_eq!((new.x, old), (0.0, None));
     }
 
     #[test]

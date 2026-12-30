@@ -13,6 +13,7 @@ use super::system::KEYS_CAST;
 use crate::i18n::{tr, trf};
 use crate::config::{Rgba, Theme};
 use crate::events::AppEvent;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::ui::hit::{Action, HitRegion};
@@ -547,6 +548,39 @@ impl ControlsPanel {
         true
     }
 
+    /// The tab itself, or the page of one of its controls.
+    fn draw_page(&mut self, p: &mut Painter, area: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
+        if let Some(kind) = self.detail {
+            return self.draw_detail(p, area, kind, st, hits);
+        }
+        let left_w = (area.w * 0.42).floor();
+        let left = RectF { w: left_w, h: area.h - FOOT_H - GAP, ..area };
+        let right = RectF { x: area.x + left_w + GAP + 4.0, w: area.w - left_w - GAP - 4.0, ..area };
+        // Its lists of apps and outputs come down over the sliders.
+        let which = if self.apps_open { 1 } else if self.outputs_open { 2 } else { 0 };
+        let (new, old) = motion::drop_in("controls-left", which, left, motion::now());
+        p.push_clip(left);
+        if let Some((was, at)) = old {
+            self.draw_left(p, at, was, st, &mut Vec::new());
+        }
+        self.draw_left(p, new, which, st, hits);
+        p.pop_clip();
+        self.draw_footer(p, RectF { y: area.y + area.h - FOOT_H, h: FOOT_H, ..RectF { w: left_w, ..area } }, st, hits);
+        self.draw_tiles(p, right, st, hits);
+    }
+
+    fn draw_left(&self, p: &mut Painter, left: RectF, which: i64, st: &ControlsState, hits: &mut Vec<HitRegion>) {
+        match which {
+            1 => self.draw_apps(p, left, st, hits),
+            2 => self.draw_outputs(p, left, st, hits),
+            _ => {
+                let (volume, brightness) = left_cards(left);
+                self.draw_volume(p, volume, st, hits);
+                self.draw_brightness(p, brightness, st, hits);
+            }
+        }
+    }
+
     fn draw_volume(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         card(p, r);
@@ -823,10 +857,19 @@ impl ControlsPanel {
         let grid = RectF { w: r.w - DOTS_W, ..r };
         let w = (grid.w - 2.0 * GAP) / 3.0;
         let h = (grid.h - GAP) / 2.0;
-        for (i, t) in all.iter().skip(page * TILES_PER_PAGE).take(TILES_PER_PAGE).enumerate() {
-            let cell = RectF { x: grid.x + (i % 3) as f32 * (w + GAP), y: grid.y + (i / 3) as f32 * (h + GAP), w, h };
-            draw_tile(p, cell, t, hits);
+        let of_page = |p: &mut Painter, page: usize, at: RectF, hits: &mut Vec<HitRegion>| {
+            for (i, t) in all.iter().skip(page * TILES_PER_PAGE).take(TILES_PER_PAGE).enumerate() {
+                let cell = RectF { x: at.x + (i % 3) as f32 * (w + GAP), y: at.y + (i / 3) as f32 * (h + GAP), w, h };
+                draw_tile(p, cell, t, hits);
+            }
+        };
+        let (new, old) = motion::film("tiles", page as i64, grid, (0.0, grid.h), motion::now());
+        p.push_clip(grid);
+        if let Some((was, at)) = old {
+            of_page(p, was as usize, at, &mut Vec::new());
         }
+        of_page(p, page, new, hits);
+        p.pop_clip();
         if n_pages > 1 {
             let theme = p.theme.clone();
             let cx = r.x + r.w - DOTS_W / 2.0 + 2.0;
@@ -1026,25 +1069,20 @@ impl Panel for ControlsPanel {
             let t = TextStyle { size: 12.5, color: p.theme.subtext, align: Align::Center, ..TextStyle::default() };
             return p.text(tr("Loading controls…"), area, &t);
         };
-        if let Some(kind) = self.detail {
-            return self.draw_detail(p, area, kind, &st, hits);
+        // A page of its own comes in from the right, and Back from the left.
+        const PAGES: [Option<DetailKind>; 6] = [None, Some(DetailKind::Wifi), Some(DetailKind::Bluetooth), Some(DetailKind::Accessibility), Some(DetailKind::Project), Some(DetailKind::Cast)];
+        let which = PAGES.iter().position(|d| *d == self.detail).unwrap_or(0) as i64;
+        let (new, old) = motion::film("controls", which, area, (area.w, 0.0), motion::now());
+        p.push_clip(area);
+        if let Some((was, at)) = old {
+            let shown = (self.detail, self.detail_scroll);
+            self.detail = PAGES[was as usize];
+            self.draw_page(p, at, &st, &mut Vec::new());
+            (self.detail, self.detail_scroll) = shown;
         }
-        let left_w = (area.w * 0.42).floor();
-        let left = RectF { w: left_w, h: area.h - FOOT_H - GAP, ..area };
-        let right = RectF { x: area.x + left_w + GAP + 4.0, w: area.w - left_w - GAP - 4.0, ..area };
-        if self.apps_open {
-            self.draw_apps(p, left, &st, hits);
-        } else if self.outputs_open {
-            self.draw_outputs(p, left, &st, hits);
-        } else {
-            let (volume, brightness) = left_cards(left);
-            self.draw_volume(p, volume, &st, hits);
-            self.draw_brightness(p, brightness, &st, hits);
-        }
-        self.draw_footer(p, RectF { y: area.y + area.h - FOOT_H, h: FOOT_H, ..RectF { w: left_w, ..area } }, &st, hits);
-        self.draw_tiles(p, right, &st, hits);
+        self.draw_page(p, new, &st, hits);
+        p.pop_clip();
     }
-
     fn on_action(&mut self, a: &Action, _ctx: &mut Ctx) -> bool {
         let Action::Ctl(a) = a else { return false };
         match a {
@@ -1342,6 +1380,23 @@ mod tests {
             let want = if name == "light" { CHARGING_ON_LIGHT } else { CHARGING };
             assert_eq!(battery_color(true, theme), want, "{name}");
         }
+    }
+
+    #[test]
+    #[ignore = "pictures of a change on its way"]
+    fn picture_slides_controls() {
+        let mut c = ControlsPanel::new();
+        c.state = Some(ControlsState { volume: Some((0.62, false)), brightness: Some(0.8), outputs: vec![crate::controls::audio::Output { id: String::new(), name: "Speakers".into(), default: true }], ..state() });
+        crate::ui::motion::reset();
+        let shot = |name: &str, c: &mut ControlsPanel| {
+            crate::ui::motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Controls, |p, area, hits| c.draw(p, area, hits));
+        };
+        shot("slide-controls-0", &mut c);
+        c.outputs_open = true;
+        shot("slide-controls-1", &mut c);
+        std::thread::sleep(std::time::Duration::from_millis(70));
+        shot("slide-controls-2", &mut c);
     }
 
     #[test]

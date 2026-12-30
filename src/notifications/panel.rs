@@ -271,6 +271,37 @@ impl NotifPanel {
         p.icon(GLYPH_CLOSE, close, 10.0, theme.subtext);
         hits.push(HitRegion { rect: close, action: Action::Notif(dismiss), drag: false });
     }
+
+    /// The list in `at`; `list` is where it is seen.
+    fn draw_list(&self, p: &mut Painter, list: RectF, at: RectF, groups: &[(Option<String>, Vec<&NotifItem>)], hits: &mut Vec<HitRegion>) {
+        motion::show("notifications");
+        let now = now_unix_ms();
+        let theme = p.theme.clone();
+        let mut y = at.y - self.scroll;
+        for (app, items) in groups {
+            if let Some(app) = app {
+                let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
+                p.text(app, RectF { x: at.x + 4.0, y, w: at.w - 8.0, h: GROUP_H }, &st);
+                y += GROUP_H;
+            }
+            for it in items {
+                let r = RectF { x: at.x, y, w: at.w, h: item_h(it) };
+                // One whose button was pressed slides away, and the rows
+                // under it move up.
+                let gone = controls::leaving(it.id, motion::now()).map(|l| motion::ease(l.gone));
+                // (also the ones out of view, so that scrolling to one doesn't bring it in)
+                let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (list.w, 0.0), motion::now());
+                if r.y + r.h >= list.y && r.y <= list.y + list.h {
+                    let from = hits.len();
+                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
+                    if gone.is_some() {
+                        hits.truncate(from);
+                    }
+                }
+                y += (r.h + GAP) * (1.0 - gone.unwrap_or(0.0));
+            }
+        }
+    }
 }
 
 impl Panel for NotifPanel {
@@ -321,37 +352,21 @@ impl Panel for NotifPanel {
         }
         motion::show("notifications");
         self.scroll = self.scroll.clamp(0.0, (list_height(&groups) - list.h).max(0.0));
-        let now = now_unix_ms();
-        let theme = p.theme.clone();
+        // Sorted another way, the list comes down from above.
+        let (new, old) = motion::drop_in("notif-list", self.sort as i64, list, motion::now());
         p.push_clip(list);
-        let mut y = list.y - self.scroll;
-        let rows_from = hits.len();
-        for (app, items) in &groups {
-            if let Some(app) = app {
-                let st = TextStyle { size: 11.5, weight: 600, color: theme.subtext, ..TextStyle::default() };
-                p.text(app, RectF { x: list.x + 4.0, y, w: list.w - 8.0, h: GROUP_H }, &st);
-                y += GROUP_H;
-            }
-            for it in items {
-                let r = RectF { x: list.x, y, w: list.w, h: item_h(it) };
-                // One whose button was pressed slides away, and the rows
-                // under it move up.
-                let gone = controls::leaving(it.id, motion::now()).map(|l| motion::ease(l.gone));
-                // (also the ones out of view, so that scrolling to one doesn't bring it in)
-                let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (list.w, 0.0), motion::now());
-                if r.y + r.h >= list.y && r.y <= list.y + list.h {
-                    let from = hits.len();
-                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
-                    if gone.is_some() {
-                        hits.truncate(from);
-                    }
-                }
-                y += (r.h + GAP) * (1.0 - gone.unwrap_or(0.0));
-            }
+        if let Some((was, at)) = old {
+            let shown = self.sort;
+            self.sort = if was == NotifSort::App as i64 { NotifSort::App } else { NotifSort::Date };
+            let groups = self.store.listed(self.sort);
+            self.draw_list(p, list, at, &groups, &mut Vec::new());
+            self.sort = shown;
         }
+        let from = hits.len();
+        self.draw_list(p, list, new, &groups, hits);
         p.pop_clip();
         // What is scrolled out of view takes no click: the buttons above get it.
-        clip_hits(hits, rows_from, list);
+        clip_hits(hits, from, list);
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {

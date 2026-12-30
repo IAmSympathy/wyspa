@@ -440,6 +440,34 @@ impl ClipPanel {
         }
     }
 
+    /// The cards of the chosen filter in `at`; `strip` is where they are seen.
+    fn draw_cards(&mut self, p: &mut Painter, strip: RectF, at: RectF, hits: &mut Vec<HitRegion>) {
+        let list = self.list_name();
+        motion::show(list);
+        let shown: Vec<ClipItem> = self.store.search(self.search.text(), self.tab).into_iter().cloned().collect();
+        if shown.is_empty() {
+            self.draw_empty(p, at);
+            return;
+        }
+        self.scroll = clamp_scroll(self.scroll, shown.len(), CARD_W, CARD_GAP, strip.w);
+        let now = now_unix_ms();
+        for (i, it) in shown.iter().enumerate() {
+            let along = i as f32 * (CARD_W + CARD_GAP);
+            // A new copy comes down from above, a removed one goes back up.
+            let card = motion::place(list, it.id, (along, 0.0), RectF { x: at.x + along - self.scroll, w: CARD_W, ..at }, (0.0, -strip.h), motion::now());
+            if card.x + CARD_W < strip.x || card.x > strip.x + strip.w {
+                continue;
+            }
+            self.draw_card(p, card, it, now, hits);
+        }
+    }
+
+    /// Each filter's cards are a list of their own.
+    fn list_name(&self) -> &'static str {
+        const LISTS: [&str; 5] = ["clip-all", "clip-text", "clip-links", "clip-images", "clip-files"];
+        LISTS[TABS.iter().position(|(_, k)| *k == self.tab).unwrap_or(0)]
+    }
+
     fn draw_empty(&self, p: &mut Painter, r: RectF) {
         let theme = p.theme.clone();
         let (title, sub) = if self.search.text().is_empty() {
@@ -474,26 +502,25 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
-        let shown: Vec<ClipItem> = self.store.search(self.search.text(), self.tab).into_iter().cloned().collect();
-        motion::show("clipboard");
-        if shown.is_empty() {
-            self.draw_empty(p, strip);
-            return;
-        }
-        self.scroll = clamp_scroll(self.scroll, shown.len(), CARD_W, CARD_GAP, strip.w);
-        let now = now_unix_ms();
+        // Another filter's cards come down from above and push these out.
+        let chosen = TABS.iter().position(|(_, k)| *k == self.tab).unwrap_or(0) as i64;
+        let (new, old) = motion::drop_in("clip-strip", chosen, strip, motion::now());
+        let from = hits.len();
         p.push_clip(strip);
-        for (i, it) in shown.iter().enumerate() {
-            let at = i as f32 * (CARD_W + CARD_GAP);
-            let card = motion::place("clipboard", it.id, (at, 0.0), RectF { x: strip.x + at - self.scroll, w: CARD_W, ..strip }, (0.0, strip.h), motion::now());
-            if card.x + CARD_W < strip.x || card.x > strip.x + strip.w {
-                continue;
-            }
-            self.draw_card(p, card, it, now, hits);
+        if let Some((was, at)) = old {
+            let shown = (self.tab, self.scroll);
+            (self.tab, self.scroll) = (TABS[was as usize].1, 0.0);
+            self.draw_cards(p, strip, at, &mut Vec::new());
+            (self.tab, self.scroll) = shown;
         }
+        self.draw_cards(p, strip, new, hits);
         p.pop_clip();
         // Cards cut off at the edges must not take clicks outside the strip.
-        hits.retain(|h| !matches!(h.action, Action::Clip(_)) || h.rect.y < strip.y || overlaps(h.rect, strip));
+        let mut i = 0;
+        hits.retain(|h| {
+            i += 1;
+            i <= from || h.rect.y >= strip.y && overlaps(h.rect, strip)
+        });
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -571,7 +598,8 @@ impl Panel for ClipPanel {
             ClipAction::ClearUnpinned => !i.pinned,
             _ => false,
         });
-        gone.map(|i| ("clipboard", i.id)).collect()
+        let list = self.list_name();
+        gone.map(|i| (list, i.id)).collect()
     }
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
@@ -667,6 +695,25 @@ mod tests {
         assert_eq!(link_host("https://www.example.com/a/b?c"), "example.com");
         assert_eq!(link_host("http://x.y:8080"), "x.y:8080");
         assert_eq!(link_host("https://sub.site.io"), "sub.site.io");
+    }
+
+    #[test]
+    #[ignore = "pictures of a change on its way"]
+    fn picture_slides_clipboard() {
+        let item = |id: u64, kind, text: &str| ClipItem { id, kind, text: Some(text.into()), files: Vec::new(), image_file: None, pinned: false, at_ms: now_unix_ms(), private: false, app: None };
+        let mut c = ClipPanel::new();
+        c.store = ClipStore::new(50);
+        c.store.items = vec![item(1, ClipKind::Text, "Bread and two lemons"), item(3, ClipKind::Link, "https://example.com"), item(5, ClipKind::Text, "Platform 3 at 9:42")];
+        crate::ui::motion::reset();
+        let shot = |name: &str, c: &mut ClipPanel| {
+            crate::ui::motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Clipboard, |p, area, hits| c.draw(p, area, hits));
+        };
+        shot("slide-clipboard-0", &mut c);
+        c.tab = Some(ClipKind::Link);
+        shot("slide-clipboard-1", &mut c);
+        std::thread::sleep(std::time::Duration::from_millis(70));
+        shot("slide-clipboard-2", &mut c);
     }
 
     #[test]

@@ -435,7 +435,19 @@ impl Panel for CalendarPanel {
         self.draw_write(p, write, hits);
         let right = RectF { x: area.x + DAY_W + GAP, w: area.w - DAY_W - GAP, ..area };
         self.draw_head(p, RectF { h: HEAD_H, ..right }, today, hits);
-        self.draw_month(p, RectF { y: right.y + HEAD_H + 2.0, h: right.h - HEAD_H - 2.0, ..right }, today, hits);
+        let grid = RectF { y: right.y + HEAD_H + 2.0, h: right.h - HEAD_H - 2.0, ..right };
+        // Another month pushes the grid on, and only the grid.
+        let month = i64::from(self.month.year) * 12 + i64::from(self.month.month) - 1;
+        let (new, old) = motion::film("month", month, grid, (grid.w, 0.0), motion::now());
+        p.push_clip(grid);
+        if let Some((was, at)) = old {
+            let shown = self.month;
+            self.month = Month { year: was.div_euclid(12) as _, month: (was.rem_euclid(12) + 1) as _ };
+            self.draw_month(p, at, today, &mut Vec::new());
+            self.month = shown;
+        }
+        self.draw_month(p, new, today, hits);
+        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -452,10 +464,6 @@ impl Panel for CalendarPanel {
             CalAction::Remove(at, what) => self.reminders.remove(*at, what),
         }
         true
-    }
-
-    fn page(&self) -> i64 {
-        i64::from(self.month.year) * 12 + i64::from(self.month.month)
     }
 
     fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
@@ -645,6 +653,22 @@ mod tests {
         }
         c.set_reminder(remind::now());
         shot::tab_as(&format!("film-calendar-{:03}", text.len() + 1), PanelId::Calendar, |p, area, hits| c.draw(p, area, hits));
+    }
+
+    #[test]
+    #[ignore = "pictures of a change on its way"]
+    fn picture_slides_calendar() {
+        let mut c = CalendarPanel::bare();
+        crate::ui::motion::reset();
+        let shot = |name: &str, c: &mut CalendarPanel| {
+            crate::ui::motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Calendar, |p, area, hits| c.draw(p, area, hits));
+        };
+        shot("slide-calendar-0", &mut c);
+        c.month = c.month.moved(1);
+        shot("slide-calendar-1", &mut c);
+        std::thread::sleep(std::time::Duration::from_millis(70));
+        shot("slide-calendar-2", &mut c);
     }
 
     #[test]

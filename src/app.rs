@@ -241,6 +241,8 @@ pub struct App {
     /// Which popup was drawn last, and how many there have been in its place:
     /// each new one slides down over the last.
     popup_drawn: (u64, i64),
+    /// The popup on view and the one it pushed out.
+    popup_kinds: (Option<PopupKind>, Option<PopupKind>),
     /// What is taken off a list once its rows have slid away: the panel, the
     /// action and when.
     going: Option<(usize, Action, u64)>,
@@ -664,6 +666,7 @@ impl App {
             half_char: None,
             popups: PopupQueue::default(),
             popup_drawn: (0, 0),
+            popup_kinds: (None, None),
             going: None,
             waiting: Vec::new(),
             audio: None,
@@ -1460,11 +1463,14 @@ impl App {
                 motion::frame();
                 if self.popup_drawn.0 != k.which() {
                     self.popup_drawn = (k.which(), self.popup_drawn.1 + 1);
+                    self.popup_kinds.1 = self.popup_kinds.0.take();
                 }
+                self.popup_kinds.0 = Some(k.clone());
             }
             _ => motion::reset(),
         }
         let popup_number = self.popup_drawn.1;
+        let popup_before = self.popup_kinds.1.clone();
         let badges = badges(&self.panels);
         let panels = &mut self.panels;
         let mut hits = Vec::new();
@@ -1480,8 +1486,11 @@ impl App {
                 }
                 SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        let r = motion::view("popup", popup_number, full, (0.0, -full.h), Self::now_ms());
-                        popup::draw(p, r, k, &mut hits);
+                        let (at, old) = motion::drop_in("popup", popup_number, full, Self::now_ms());
+                        if let (Some((_, gone)), Some(before)) = (old, &popup_before) {
+                            popup::draw(p, gone, before, &mut Vec::new());
+                        }
+                        popup::draw(p, at, k, &mut hits);
                     }
                 }
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
@@ -1988,19 +1997,6 @@ impl App {
         self.panels[panel].on_action(&a, &mut ctx);
     }
 
-    /// The open panel turned to another of its pages: it comes in from the
-    /// side, as another tab's does. The island is to be redrawn right after.
-    fn turn_to_page(&mut self, before: i64) {
-        let after = self.panels[self.active].page();
-        if after == before || self.size != SizeClass::Expanded || !self.shown || self.frames.is_some() {
-            return;
-        }
-        let by = (PAGE_SLIDE * self.monitor.scale).round();
-        if let Err(e) = self.visual.turn_page(&self.dev, self.row_px(), if after > before { by } else { -by }) {
-            log::debug(&format!("page turn failed: {e}"));
-        }
-    }
-
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -2009,8 +2005,12 @@ impl App {
 
     fn on_click(&mut self, x_px: i32, y_px: i32) {
         let s = self.monitor.scale;
+        // What still waited is done first, so the click finds what is there now.
+        if self.going.is_some() {
+            self.finish_going();
+            self.redraw();
+        }
         let Some(hit) = hit_test(&self.hits, x_px as f32 / s, y_px as f32 / s).cloned() else { return };
-        let before = (self.active, self.panels[self.active].page());
         let redraw = match &hit.action {
             Action::SelectTab(id) => {
                 self.select_tab(*id);
@@ -2027,8 +2027,6 @@ impl App {
                 self.collapse();
                 false
             }
-            // One thing at a time: its row is still on its way out.
-            _ if self.going.is_some() => false,
             a => {
                 let gone = self.panels[self.active].removes(a);
                 if gone.is_empty() {
@@ -2044,9 +2042,6 @@ impl App {
             }
         };
         if redraw {
-            if before.0 == self.active {
-                self.turn_to_page(before.1);
-            }
             self.redraw();
         }
     }
@@ -2818,9 +2813,7 @@ impl App {
             WM_CHAR if self.size == SizeClass::Expanded => {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 self.finish_going();
-                let before = self.panels[self.active].page();
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
-                    self.turn_to_page(before);
                     self.redraw();
                 } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
                     self.collapse();
@@ -2901,9 +2894,7 @@ impl App {
                     return Some(LRESULT(0));
                 }
                 self.panels[self.active].on_hover(x, y);
-                let before = self.panels[self.active].page();
                 if self.panels[self.active].on_wheel(delta) {
-                    self.turn_to_page(before);
                     self.redraw();
                 }
                 Some(LRESULT(0))

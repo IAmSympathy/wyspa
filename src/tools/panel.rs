@@ -14,6 +14,7 @@ use crate::config::Rgba;
 use crate::controls::system;
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -226,6 +227,14 @@ impl ToolsPanel {
         let inner = RectF { y: all.y + HEAD + 8.0, h: all.h - HEAD - 8.0, ..all };
         let name = TextStyle { size: 13.0, weight: 600, color: theme.text, ..TextStyle::default() };
         let soft = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
+        // What it says next comes down from above.
+        let which = match &self.work {
+            Work::Empty => 0,
+            Work::Ready { .. } => 1,
+            Work::Running { .. } => 2,
+            Work::Done(_) => 3,
+        };
+        let inner = motion::drop_in("convert", which, inner, motion::now()).0;
         let line = |n: f32| RectF { y: inner.y + n, h: 18.0, ..inner };
         let foot = RectF { y: inner.y + inner.h - BUTTON_H, h: BUTTON_H, ..inner };
         let trouble = self.trouble.as_deref();

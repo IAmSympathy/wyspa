@@ -10,6 +10,7 @@ use super::{DAYS, Log, MINUTE, Used, time_text, week};
 use crate::calendar::dates::{Day, distance};
 use crate::config::{Rgba, data_dir};
 use crate::events::AppEvent;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::exe_icon;
@@ -218,11 +219,40 @@ impl Panel for TimePanel {
         self.confirm.look();
         let left = RectF { w: LEFT_W, ..area };
         self.draw_head(p, left, today, hits);
-        self.draw_total(p, RectF { x: left.x + 2.0, y: left.y + PILL_H + 8.0, w: left.w - 2.0, ..left }, today);
+        let total = RectF { x: left.x + 2.0, y: left.y + PILL_H + 8.0, w: left.w - 2.0, h: 58.0 };
         let top = PILL_H + 8.0 + 58.0;
         self.draw_days(p, RectF { y: left.y + top, h: left.h - top, ..left }, today, hits);
         let x = area.x + LEFT_W + GAP;
-        self.draw_apps(p, RectF { x, w: area.x + area.w - x, ..area }, today);
+        let apps = RectF { x, w: area.x + area.w - x, ..area };
+        // Another stretch of time comes down from above.
+        let which = match self.shown {
+            Shown::Today => 0,
+            Shown::Week => 1,
+            Shown::Day(d) => d,
+        };
+        let now = motion::now();
+        let ((total_at, was_total), (apps_at, was_apps)) = (motion::drop_in("time-total", which, total, now), motion::drop_in("time-apps", which, apps, now));
+        if let (Some((was, total_old)), Some((_, apps_old))) = (was_total, was_apps) {
+            let shown = (self.shown, self.scroll);
+            self.shown = match was {
+                0 => Shown::Today,
+                1 => Shown::Week,
+                d => Shown::Day(d),
+            };
+            p.push_clip(total);
+            self.draw_total(p, total_old, today);
+            p.pop_clip();
+            p.push_clip(apps);
+            self.draw_apps(p, apps_old, today);
+            p.pop_clip();
+            (self.shown, self.scroll) = shown;
+        }
+        p.push_clip(total);
+        self.draw_total(p, total_at, today);
+        p.pop_clip();
+        p.push_clip(apps);
+        self.draw_apps(p, apps_at, today);
+        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {

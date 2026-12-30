@@ -110,6 +110,7 @@ pub enum ClockAction {
 }
 
 /// An alarm being made or changed.
+#[derive(Clone)]
 struct Draft {
     id: Option<u64>,
     time: Numbers,
@@ -144,6 +145,8 @@ pub struct ClockPanel {
     tx: Option<EventSender>,
     alarms: Alarms,
     draft: Option<Draft>,
+    /// The last one on view, to show on its way out.
+    past_draft: Option<Draft>,
     ringing: Vec<Ringing>,
     cities: Vec<City>,
     outside: Vec<(City, Outside)>,
@@ -452,6 +455,20 @@ impl ClockPanel {
     }
 
     // --- drawing
+
+    fn draw_page(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
+        if let Some(what) = self.ringing.last() {
+            self.draw_ringing(p, r, what, hits);
+            return;
+        }
+        match self.page {
+            Page::Alarms if self.draft.is_some() => self.draw_draft(p, r, hits),
+            Page::Alarms => self.draw_alarms(p, r, hits),
+            Page::World => self.draw_world(p, r, hits),
+            Page::Stopwatch => self.draw_stopwatch(p, r, now_ms(), hits),
+            Page::Timer => self.draw_timer(p, r, now_ms(), hits),
+        }
+    }
 
     fn draw_rail(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
@@ -910,16 +927,24 @@ impl Panel for ClockPanel {
         self.draw_rail(p, RectF { w: RAIL_W, ..area }, hits);
         let r = RectF { x: area.x + RAIL_W + GAP, w: area.w - RAIL_W - GAP, ..area };
         self.list = RectF::default();
-        if let Some(what) = self.ringing.last() {
-            self.draw_ringing(p, r, what, hits);
-            return;
+        // What changes beside the buttons pushes what was there up or down, as
+        // its button is.
+        let page = PAGES.iter().position(|(page, ..)| *page == self.page).unwrap_or(0) as i64;
+        let which = if self.ringing.is_empty() { page * 2 + i64::from(self.page == Page::Alarms && self.draft.is_some()) } else { 100 };
+        let (new, old) = motion::film("clock", which, r, (0.0, r.h), motion::now());
+        p.push_clip(r);
+        if let Some((was, at)) = old.filter(|(was, _)| *was < 100) {
+            let shown = (self.page, self.draft.take(), self.scroll);
+            self.page = PAGES[was as usize / 2].0;
+            self.draft = if was % 2 == 1 { self.past_draft.clone() } else { None };
+            self.draw_page(p, at, &mut Vec::new());
+            (self.page, self.draft, self.scroll) = shown;
+            self.list = RectF::default();
         }
-        match self.page {
-            Page::Alarms if self.draft.is_some() => self.draw_draft(p, r, hits),
-            Page::Alarms => self.draw_alarms(p, r, hits),
-            Page::World => self.draw_world(p, r, hits),
-            Page::Stopwatch => self.draw_stopwatch(p, r, now_ms(), hits),
-            Page::Timer => self.draw_timer(p, r, now_ms(), hits),
+        self.draw_page(p, new, hits);
+        p.pop_clip();
+        if self.draft.is_some() {
+            self.past_draft = self.draft.clone();
         }
     }
 
@@ -958,11 +983,6 @@ impl Panel for ClockPanel {
             _ => {}
         }
         true
-    }
-
-    fn page(&self) -> i64 {
-        let page = PAGES.iter().position(|(page, ..)| *page == self.page).unwrap_or(0) as i64;
-        page * 2 + i64::from(self.page == Page::Alarms && self.draft.is_some())
     }
 
     fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
@@ -1180,6 +1200,23 @@ mod tests {
         c.act(&ClockAction::StartTimer, NOW);
         assert_eq!(c.timer.total, 5 * MINUTE_MS);
         assert!(c.numbers().is_none(), "nothing to set while it runs");
+    }
+
+    #[test]
+    #[ignore = "pictures of a change on its way"]
+    fn picture_slides_clock() {
+        let mut c = ClockPanel { length: Numbers::length(5 * 60), ..ClockPanel::default() };
+        c.alarms.set(None, 7 * 60, 0b1_1111, "Work", remind::now());
+        crate::ui::motion::reset();
+        let shot = |name: &str, c: &mut ClockPanel| {
+            crate::ui::motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Clock, |p, area, hits| c.draw(p, area, hits));
+        };
+        shot("slide-clock-0", &mut c);
+        c.page = Page::Timer;
+        shot("slide-clock-1", &mut c);
+        std::thread::sleep(std::time::Duration::from_millis(70));
+        shot("slide-clock-2", &mut c);
     }
 
     #[test]

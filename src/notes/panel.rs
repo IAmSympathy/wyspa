@@ -224,7 +224,7 @@ impl NotesPanel {
         p.push_clip(list);
         for (i, n) in self.notes.iter().enumerate() {
             let at = i as f32 * (ROW_H + ROW_GAP);
-            let row = motion::place("notes", n.id.0, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (-list.w, 0.0), motion::now());
+            let row = motion::place("notes", n.id.0, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (list.w, 0.0), motion::now());
             if row.y + row.h <= list.y || row.y >= list.y + list.h {
                 continue;
             }

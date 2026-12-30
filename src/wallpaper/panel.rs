@@ -12,6 +12,7 @@ use super::{News, Pick, choose, daily, look, screen_size};
 use crate::calendar::dates::Day;
 use crate::config::{Rgba, Theme};
 use crate::events::AppEvent;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -211,6 +212,33 @@ impl WallPanel {
         }
     }
 
+    /// The chosen section's pictures.
+    fn draw_strip(&mut self, p: &mut Painter, strip: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
+        let shelf = self.shelf();
+        if shelf.pictures.is_empty() {
+            self.draw_empty(p, strip, theme, hits);
+            if let Some(t) = &self.trouble {
+                self.draw_trouble(p, strip, t);
+            }
+            return;
+        }
+        let cards = cards(&shelf.pictures);
+        shelf.scroll = shelf.scroll.clamp(0.0, max_scroll(cards.len(), strip));
+        let scroll = shelf.scroll;
+        p.push_clip(strip);
+        for (i, pick) in cards.iter().enumerate() {
+            let r = card_rect(i, strip, scroll);
+            if let Some(seen) = visible(r, strip) {
+                self.draw_card(p, r, pick, i == 0, theme);
+                hits.push(HitRegion { rect: seen, action: Action::Wall(WallAction::Choose(pick.clone())), drag: false });
+            }
+        }
+        p.pop_clip();
+        if let Some(t) = &self.trouble {
+            self.draw_trouble(p, strip, t);
+        }
+    }
+
     /// What went wrong, over the cards' lower edge.
     fn draw_trouble(&self, p: &mut Painter, r: RectF, words: &str) {
         // Made in English on a worker thread: shown in the current language.
@@ -386,29 +414,18 @@ impl Panel for WallPanel {
         let theme = p.theme.clone();
         self.draw_head(p, RectF { h: HEAD_H, y: area.y - 4.0, ..area }, &theme, hits);
         let strip = RectF { y: area.y + HEAD_H, h: area.h - HEAD_H, ..area };
-        let shelf = self.shelf();
-        if shelf.pictures.is_empty() {
-            self.draw_empty(p, strip, &theme, hits);
-            if let Some(t) = &self.trouble {
-                self.draw_trouble(p, strip, t);
-            }
-            return;
-        }
-        let cards = cards(&shelf.pictures);
-        shelf.scroll = shelf.scroll.clamp(0.0, max_scroll(cards.len(), strip));
-        let scroll = shelf.scroll;
+        // Another section's pictures come down from above.
+        let chosen = SECTIONS.iter().position(|(section, ..)| *section == self.section).unwrap_or(0) as i64;
+        let (new, old) = motion::drop_in("wall", chosen, strip, motion::now());
         p.push_clip(strip);
-        for (i, pick) in cards.iter().enumerate() {
-            let r = card_rect(i, strip, scroll);
-            if let Some(seen) = visible(r, strip) {
-                self.draw_card(p, r, pick, i == 0, &theme);
-                hits.push(HitRegion { rect: seen, action: Action::Wall(WallAction::Choose(pick.clone())), drag: false });
-            }
+        if let Some((was, at)) = old {
+            let (shown, trouble) = (self.section, self.trouble.take());
+            self.section = SECTIONS[was as usize].0;
+            self.draw_strip(p, at, &theme, &mut Vec::new());
+            (self.section, self.trouble) = (shown, trouble);
         }
+        self.draw_strip(p, new, &theme, hits);
         p.pop_clip();
-        if let Some(t) = &self.trouble {
-            self.draw_trouble(p, strip, t);
-        }
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
