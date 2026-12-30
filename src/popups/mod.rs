@@ -96,7 +96,7 @@ impl PopupKind {
 
     /// Waits until it can be seen, when the island is hidden or open.
     pub fn can_wait(&self) -> bool {
-        matches!(self, PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_))
+        matches!(self, PopupKind::Timer { .. } | PopupKind::Reminder { .. } | PopupKind::Alarm { .. } | PopupKind::Health(_))
     }
 
     /// Not lost to the island being opened: shown once it has closed.
@@ -440,6 +440,12 @@ mod tests {
     }
 
     #[test]
+    fn a_timer_that_ran_out_is_not_lost_to_a_game() {
+        assert!(PopupKind::Timer { minutes: 5 }.can_wait() && PopupKind::Timer { minutes: 5 }.outlasts_opening());
+        assert!(!PopupKind::Caps(true).outlasts_opening());
+    }
+
+    #[test]
     fn different_kind_queues_fifo() {
         let mut q = PopupQueue::default();
         push(&mut q, PopupKind::Caps(true), 0, 1500);
@@ -476,7 +482,7 @@ mod tests {
         let r = |what: &str| PopupKind::Reminder { what: what.into(), when: "Today, 18:00".into() };
         let mut q = PopupQueue::default();
         push(&mut q, r("seen"), 0, 1000);
-        push(&mut q, PopupKind::Timer { minutes: 5 }, 0, 1000);
+        push(&mut q, PopupKind::Caps(true), 0, 1000);
         push(&mut q, r("next"), 0, 1000);
         assert_eq!(q.clear(), [r("next")]);
         assert_eq!(q.current(0), None);

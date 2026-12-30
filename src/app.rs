@@ -972,8 +972,10 @@ impl App {
         let hidden = self.presence == Presence::Hidden && !(k.outlasts_opening() && self.popups_over_fullscreen());
         if self.paused || hidden || self.size == SizeClass::Expanded {
             // A notification that came while it is open shows once it has
-            // closed; while it is hidden, Windows' own rules hold.
-            if k.can_wait() || (self.size == SizeClass::Expanded && k.outlasts_opening()) {
+            // closed, one behind a game that holds the screen when that ends;
+            // while it is hidden otherwise, Windows' own rules hold.
+            let over = self.cfg.current.popups.over_fullscreen;
+            if k.can_wait() || ((self.size == SizeClass::Expanded || over) && !self.paused && k.outlasts_opening()) {
                 self.waiting.push(k);
             }
             return;
@@ -2258,15 +2260,17 @@ impl App {
         }
         self.update_twins();
         self.set_polling(poll_every(self.paused, self.presence == Presence::Hidden, self.on_every_screen()));
+        // Notifications are still looked for when they show over the app that hides it.
+        let wanted = can_open || (!self.paused && self.cfg.current.popups.over_fullscreen);
         for p in self.panels.iter_mut() {
-            p.on_visibility(can_open);
+            p.on_visibility(wanted);
         }
     }
 
     /// Whether notifications and reminders show though the island is hidden
     /// for a fullscreen app. A game that holds the screen would minimise.
     fn popups_over_fullscreen(&self) -> bool {
-        self.cfg.current.popups.over_fullscreen && !monitors::game_holds_screen()
+        self.cfg.current.popups.over_fullscreen && !monitors::window_would_minimise_game()
     }
 
     /// Whether the island is on the screen at `size`.
@@ -2431,7 +2435,7 @@ impl App {
             self.expand();
             return;
         }
-        if !hidden && !self.called && !self.waiting.is_empty() {
+        if !self.called && !self.waiting.is_empty() && (!hidden || self.popups_over_fullscreen()) {
             self.show_waiting();
         }
         let follow = matches!(self.cfg.current.general.follow, FollowMode::Follow | FollowMode::Every);

@@ -238,7 +238,8 @@ pub trait Panel {
     fn on_wheel(&mut self, _delta: i32) -> bool {
         false
     }
-    /// The island was shown or hidden (fullscreen app, paused).
+    /// Whether popups can show now: not while paused, nor hidden for a
+    /// fullscreen app unless they show over it.
     fn on_visibility(&mut self, _visible: bool) {}
     /// Popups the panel wants shown (new notifications).
     fn take_popups(&mut self) -> Vec<crate::popups::PopupKind> {
