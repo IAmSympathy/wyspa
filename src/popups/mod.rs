@@ -290,7 +290,7 @@ pub fn draw(p: &mut Painter, r: RectF, k: &PopupKind, hits: &mut Vec<HitRegion>)
     };
     match leaving {
         Some(l) if l.gone > 0.0 => {
-            draw_whole(p, RectF { x: r.x + crate::ui::motion::ease(l.gone) * r.w, ..r }, k, hits);
+            draw_whole(p, RectF { x: r.x - crate::ui::motion::ease(l.gone) * r.w, ..r }, k, hits);
         }
         _ => draw_whole(p, r, k, hits),
     }

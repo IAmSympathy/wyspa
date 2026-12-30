@@ -224,20 +224,21 @@ impl Panel for TimePanel {
         self.draw_days(p, RectF { y: left.y + top, h: left.h - top, ..left }, today, hits);
         let x = area.x + LEFT_W + GAP;
         let apps = RectF { x, w: area.x + area.w - x, ..area };
-        // Another stretch of time comes down from above.
+        // A later day comes from the right, an earlier one from the left; the
+        // week stands after today.
         let which = match self.shown {
-            Shown::Today => 0,
-            Shown::Week => 1,
-            Shown::Day(d) => d,
+            Shown::Today => today * 2,
+            Shown::Week => today * 2 + 1,
+            Shown::Day(d) => d * 2,
         };
         let now = motion::now();
-        let ((total_at, was_total), (apps_at, was_apps)) = (motion::drop_in("time-total", which, total, now), motion::drop_in("time-apps", which, apps, now));
+        let ((total_at, was_total), (apps_at, was_apps)) = (motion::turn("time-total", which, total, now), motion::turn("time-apps", which, apps, now));
         if let (Some((was, total_old)), Some((_, apps_old))) = (was_total, was_apps) {
             let shown = (self.shown, self.scroll);
             self.shown = match was {
-                0 => Shown::Today,
-                1 => Shown::Week,
-                d => Shown::Day(d),
+                d if d == today * 2 => Shown::Today,
+                d if d == today * 2 + 1 => Shown::Week,
+                d => Shown::Day(d / 2),
             };
             p.push_clip(total);
             self.draw_total(p, total_old, today);

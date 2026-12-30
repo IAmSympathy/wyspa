@@ -356,7 +356,7 @@ impl Panel for ShelfPanel {
         self.confirm.look();
         // The places to drop on, or nothing left, come in from below.
         let which = if self.dragged.is_some() { 2 } else { i64::from(!self.items.is_empty()) };
-        let area = motion::drop_in("shelf-body", which, area, motion::now()).0;
+        let area = motion::turn("shelf-body", which, area, motion::now()).0;
         motion::show("shelf");
         if let Some(convert) = self.dragged {
             self.draw_zones(p, area, convert);

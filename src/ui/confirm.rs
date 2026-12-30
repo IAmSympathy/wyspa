@@ -3,6 +3,7 @@
 
 use crate::clipboard::panel::{clear_confirmed, tick_ms};
 use crate::config::Rgba;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::ui::painter::{Align, CONTROL_RADIUS, Painter, TextStyle};
 
@@ -76,6 +77,9 @@ pub fn question_w(p: &Painter, button: RectF, words: &str) -> f32 {
 pub fn question(p: &mut Painter, button: RectF, words: &str) -> RectF {
     let w = question_w(p, button, words);
     let h = button.h.min(MOST_H);
+    // It grows out of the button it takes the place of.
+    let k = motion::appear(motion::key(words), motion::now());
+    let w = button.w.min(w) + (w - button.w.min(w)) * k;
     let r = RectF { x: button.x + button.w - w, y: button.y + (button.h - h) / 2.0, w, h };
     alert(p, r, words);
     r

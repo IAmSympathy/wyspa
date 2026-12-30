@@ -293,7 +293,7 @@ impl NotifPanel {
                 let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (list.w, 0.0), motion::now());
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
                     let from = hits.len();
-                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
+                    self.draw_item(p, RectF { x: r.x - gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
                     if gone.is_some() {
                         hits.truncate(from);
                     }
@@ -353,7 +353,7 @@ impl Panel for NotifPanel {
         motion::show("notifications");
         self.scroll = self.scroll.clamp(0.0, (list_height(&groups) - list.h).max(0.0));
         // Sorted another way, the list comes down from above.
-        let (new, old) = motion::drop_in("notif-list", self.sort as i64, list, motion::now());
+        let (new, old) = motion::turn("notif-list", self.sort as i64, list, motion::now());
         p.push_clip(list);
         if let Some((was, at)) = old {
             let shown = self.sort;

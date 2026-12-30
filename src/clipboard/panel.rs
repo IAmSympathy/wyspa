@@ -504,7 +504,7 @@ impl Panel for ClipPanel {
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
         // Another filter's cards come down from above and push these out.
         let chosen = TABS.iter().position(|(_, k)| *k == self.tab).unwrap_or(0) as i64;
-        let (new, old) = motion::drop_in("clip-strip", chosen, strip, motion::now());
+        let (new, old) = motion::turn("clip-strip", chosen, strip, motion::now());
         let from = hits.len();
         p.push_clip(strip);
         if let Some((was, at)) = old {

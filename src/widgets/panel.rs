@@ -199,7 +199,7 @@ impl WidgetsPanel {
         p.card(r, RADIUS);
         // The lengths to choose, or the one that runs: each comes down from above.
         let which = i64::from(self.timer.state != State::Idle);
-        let inner = motion::drop_in("timer", which, r.inset(PAD), motion::now()).0;
+        let inner = motion::turn("timer", which, r.inset(PAD), motion::now()).0;
         let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
         if self.timer.state == State::Idle {
             p.text(tr("Timer"), RectF { h: 18.0, ..inner }, &mid(13.0, 600, theme.text));

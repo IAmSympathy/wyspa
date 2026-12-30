@@ -416,7 +416,7 @@ impl Panel for WallPanel {
         let strip = RectF { y: area.y + HEAD_H, h: area.h - HEAD_H, ..area };
         // Another section's pictures come down from above.
         let chosen = SECTIONS.iter().position(|(section, ..)| *section == self.section).unwrap_or(0) as i64;
-        let (new, old) = motion::drop_in("wall", chosen, strip, motion::now());
+        let (new, old) = motion::turn("wall", chosen, strip, motion::now());
         p.push_clip(strip);
         if let Some((was, at)) = old {
             let (shown, trouble) = (self.section, self.trouble.take());

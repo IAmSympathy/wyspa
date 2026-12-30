@@ -465,7 +465,12 @@ impl Panel for TaskPanel {
         self.first = self.first.min(s.apps.len().saturating_sub(n));
         // Sorted another way, the rows come down from above.
         let rows = RectF { x: area.x - 4.0, y: top, w: area.w + 8.0, h: area.y + area.h - top };
-        let (at, _) = motion::drop_in("tasks", self.sort.unwrap_or_default() as i64, rows, motion::now());
+        let (at, _) = motion::turn("tasks", match self.sort.unwrap_or_default() {
+            SortBy::Name => 0,
+            SortBy::Cpu => 1,
+            SortBy::Gpu => 2,
+            SortBy::Memory => 3,
+        }, rows, motion::now());
         p.push_clip(rows);
         for (i, row) in s.apps.iter().skip(self.first).take(n).enumerate() {
             let r = RectF { y: at.y + i as f32 * ROW_H, h: ROW_H, ..at };

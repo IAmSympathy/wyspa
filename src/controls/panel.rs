@@ -558,7 +558,7 @@ impl ControlsPanel {
         let right = RectF { x: area.x + left_w + GAP + 4.0, w: area.w - left_w - GAP - 4.0, ..area };
         // Its lists of apps and outputs come down over the sliders.
         let which = if self.apps_open { 1 } else if self.outputs_open { 2 } else { 0 };
-        let (new, old) = motion::drop_in("controls-left", which, left, motion::now());
+        let (new, old) = motion::turn("controls-left", which, left, motion::now());
         p.push_clip(left);
         if let Some((was, at)) = old {
             self.draw_left(p, at, was, st, &mut Vec::new());

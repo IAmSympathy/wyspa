@@ -234,7 +234,7 @@ impl ToolsPanel {
             Work::Running { .. } => 2,
             Work::Done(_) => 3,
         };
-        let inner = motion::drop_in("convert", which, inner, motion::now()).0;
+        let inner = motion::turn("convert", which, inner, motion::now()).0;
         let line = |n: f32| RectF { y: inner.y + n, h: 18.0, ..inner };
         let foot = RectF { y: inner.y + inner.h - BUTTON_H, h: BUTTON_H, ..inner };
         let trouble = self.trouble.as_deref();

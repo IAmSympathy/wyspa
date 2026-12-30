@@ -147,6 +147,7 @@ pub struct ClockPanel {
     draft: Option<Draft>,
     /// The last one on view, to show on its way out.
     past_draft: Option<Draft>,
+    past_timer: Timer,
     ringing: Vec<Ringing>,
     cities: Vec<City>,
     outside: Vec<(City, Outside)>,
@@ -478,7 +479,8 @@ impl ClockPanel {
             let b = RectF { y: r.y + i as f32 * (h + RAIL_GAP), h, ..r };
             let chosen = page == self.page;
             if chosen {
-                control(p, b, theme.text, 0x16, 0x14);
+                let at = motion::place("clock-rail", 0, (0.0, i as f32 * (h + RAIL_GAP)), b, (0.0, 0.0), motion::now());
+                control(p, at, theme.text, 0x16, 0x14);
             }
             p.icon(glyph, RectF { x: b.x + 8.0, w: 20.0, ..b }, 14.0, if chosen { theme.accent } else { theme.subtext });
             p.text(tr(name), RectF { x: b.x + 34.0, w: b.w - 38.0, ..b }, &style(12.0, if chosen { 600 } else { 400 }, if chosen { theme.text } else { theme.subtext }));
@@ -542,7 +544,8 @@ impl ClockPanel {
             hit(hits, seen, ClockAction::Edit(a.id));
             let sw = RectF { x: row.x + row.w - PAD - 36.0, y: row.y + (row.h - 20.0) / 2.0, w: 36.0, h: 20.0 };
             p.round_rect(sw, 10.0, if on { theme.accent } else { faint(theme.text, 0x30) });
-            p.circle(if on { sw.x + 26.0 } else { sw.x + 10.0 }, sw.y + 10.0, 7.0, if on { ink_on(theme.accent) } else { theme.text });
+            let over = motion::value("knobs", a.id, f32::from(u8::from(on)), motion::now());
+            p.circle(sw.x + 10.0 + 16.0 * over, sw.y + 10.0, 7.0, if on { ink_on(theme.accent) } else { theme.text });
             hit(hits, RectF { x: sw.x - 8.0, w: sw.w + 8.0 + PAD, ..seen }, ClockAction::Switch(a.id));
         }
         p.pop_clip();
@@ -571,7 +574,11 @@ impl ClockPanel {
         for (i, w) in alarms::week().into_iter().enumerate() {
             let (cx, cy) = (left + (i as f32 + 0.5) * step, r.y + 22.0);
             let chosen = d.days & (1 << w) != 0;
-            p.circle(cx, cy, size / 2.0, if chosen { theme.accent } else { faint(theme.text, 0x1C) });
+            p.circle(cx, cy, size / 2.0, faint(theme.text, 0x1C));
+            let full = motion::value("days", w.into(), f32::from(u8::from(chosen)), motion::now());
+            if full > 0.01 {
+                p.circle(cx, cy, size / 2.0 * full, theme.accent);
+            }
             // The first letter, or both of a name that has two ("Mo").
             let name: String = day_name(w, "ddd").chars().take(2).collect();
             let cell = RectF { x: cx - step / 2.0, y: cy - 13.0, w: step, h: 26.0 };
@@ -663,6 +670,16 @@ impl ClockPanel {
             None if self.found.is_empty() && self.cities.is_empty() => Some(tr("The time and temperature in other cities show here")),
             None => None,
         };
+        let which = if note.is_some() { 2 } else { i64::from(!self.found.is_empty()) };
+        let strip = list;
+        let list = motion::turn("world-list", which, list, motion::now()).0;
+        p.push_clip(strip);
+        self.draw_places(p, list, note, now, here, hits);
+        p.pop_clip();
+    }
+
+    fn draw_places(&mut self, p: &mut Painter, list: RectF, note: Option<&str>, now: chrono::DateTime<Utc>, here: i32, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
         if let Some(note) = note {
             self.list = RectF::default();
             p.text(note, RectF { h: ROW_H, ..list }, &centred(style(12.5, 400, theme.subtext)));
@@ -697,6 +714,7 @@ impl ClockPanel {
             let b = if sure {
                 let word = tr("Delete it?");
                 let w = word_width(p, word, 108.0);
+                let w = remove.w + (w - remove.w) * motion::appear(motion::key(("city", city_key(c))), motion::now());
                 let b = RectF { x: row.x + row.w - 8.0 - w, y: row.y + (row.h - BUTTON_H) / 2.0, w, h: BUTTON_H };
                 danger_button(p, b, word);
                 b
@@ -734,18 +752,27 @@ impl ClockPanel {
         let left = if laps.is_empty() { r } else { RectF { w: r.w - LAPS_W - 10.0, ..r } };
         let elapsed = self.stopwatch.elapsed(now);
         let size = if elapsed >= 3_600_000 { 26.0 } else { 32.0 };
-        p.text(&stopwatch::text(elapsed), RectF { y: r.y + 26.0, h: 48.0, ..left }, &TextStyle { mono: true, ..centred(style(size, 600, theme.text)) });
+        // The time moves over when the laps come beside it.
+        let face = motion::place("sw-face", 0, (left.w / 2.0, 0.0), left, (0.0, 0.0), motion::now());
+        p.text(&stopwatch::text(elapsed), RectF { y: r.y + 26.0, h: 48.0, ..face }, &TextStyle { mono: true, ..centred(style(size, 600, theme.text)) });
         let (cx, cy) = (left.x + left.w / 2.0, r.y + 112.0);
         let run = if self.stopwatch.runs() { GLYPH_PAUSE } else { GLYPH_PLAY };
+        // The buttons move apart, and the second one comes in beside the first.
+        let slid = |key: u64, r_: RectF, from: (f32, f32)| motion::place("sw-buttons", key, (r_.x - r.x, 0.0), r_, from, motion::now());
+        let round = |x: f32| RectF { x: x - 18.0, y: cy - 18.0, w: 36.0, h: 36.0 };
         if self.stopwatch.is_blank() {
-            icon_button(p, (cx, cy), run, ClockAction::StartOrStop, hits);
+            let at = slid(0, round(cx), (0.0, 0.0));
+            icon_button(p, (at.x + 18.0, cy), run, ClockAction::StartOrStop, hits);
             return;
         }
         let word = if self.stopwatch.runs() { tr("Lap") } else { tr("Reset") };
         let w = word_width(p, word, left.w - 46.0);
         let x = cx - (36.0 + 10.0 + w) / 2.0;
-        icon_button(p, (x + 18.0, cy), run, ClockAction::StartOrStop, hits);
-        word_button(p, RectF { x: x + 46.0, y: cy - 18.0, w, h: 36.0 }, word, false, ClockAction::LapOrReset, hits);
+        let at = slid(0, round(x + 18.0), (0.0, 0.0));
+        icon_button(p, (at.x + 18.0, cy), run, ClockAction::StartOrStop, hits);
+        let second = slid(1, RectF { x: x + 46.0, y: cy - 18.0, w, h: 36.0 }, (w + 24.0, 0.0));
+        word_button(p, second, word, false, ClockAction::LapOrReset, hits);
+        motion::show("laps");
         if laps.is_empty() {
             return;
         }
@@ -754,7 +781,8 @@ impl ClockPanel {
         self.scroll = self.scroll.min(laps.len() as f32 * LAP_H - list.h).max(0.0);
         p.push_clip(list);
         for (i, (n, took, all)) in laps.iter().enumerate() {
-            let row = RectF { y: list.y + i as f32 * LAP_H - self.scroll, h: LAP_H, ..list };
+            let at = i as f32 * LAP_H;
+            let row = motion::place("laps", *n as u64, (0.0, at), RectF { y: list.y + at - self.scroll, h: LAP_H, ..list }, (list.w, 0.0), motion::now());
             if seen(row, list).is_none() {
                 continue;
             }
@@ -767,9 +795,27 @@ impl ClockPanel {
     }
 
     fn draw_timer(&mut self, p: &mut Painter, r: RectF, now: u64, hits: &mut Vec<HitRegion>) {
-        let theme = p.theme.clone();
         p.card(r, RADIUS);
         let r = r.inset(PAD);
+        let counting = self.timer.left(now).is_some();
+        let (new, old) = motion::turn("timer-face", i64::from(counting), r, motion::now());
+        p.push_clip(r);
+        if let Some((was, at)) = old {
+            let shown = self.timer;
+            self.timer = if was == 1 { self.past_timer } else { Default::default() };
+            self.draw_countdown(p, at, now, &mut Vec::new());
+            self.timer = shown;
+        }
+        self.draw_countdown(p, new, now, hits);
+        p.pop_clip();
+        if counting {
+            self.past_timer = self.timer;
+        }
+    }
+
+    /// The length to choose, or what is left of the one that counts.
+    fn draw_countdown(&mut self, p: &mut Painter, r: RectF, now: u64, hits: &mut Vec<HitRegion>) {
+        let theme = p.theme.clone();
         let Some(left) = self.timer.left(now) else {
             let keys = self.typing == Typing::Numbers && self.field.active();
             let w = self.length.width();
@@ -987,6 +1033,11 @@ impl Panel for ClockPanel {
 
     fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
         match a {
+            // Reset: the laps and their button leave first.
+            Action::Clock(ClockAction::LapOrReset) if !self.stopwatch.runs() && !self.stopwatch.is_blank() => {
+                let laps = self.stopwatch.laps(now_ms());
+                laps.iter().map(|(n, ..)| ("laps", *n as u64)).chain([("sw-buttons", 1)]).collect()
+            }
             Action::Clock(a @ ClockAction::RemoveCity(i)) if self.asks(a) => self.cities.get(*i).map(|c| ("cities", city_key(c))).into_iter().collect(),
             _ => Vec::new(),
         }
@@ -1217,6 +1268,22 @@ mod tests {
         shot("slide-clock-1", &mut c);
         std::thread::sleep(std::time::Duration::from_millis(70));
         shot("slide-clock-2", &mut c);
+    }
+
+    #[test]
+    #[ignore = "pictures of a change on its way"]
+    fn picture_slides_timer() {
+        let mut c = ClockPanel { length: Numbers::length(5 * 60), page: Page::Timer, ..ClockPanel::default() };
+        crate::ui::motion::reset();
+        let shot = |name: &str, c: &mut ClockPanel| {
+            crate::ui::motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Clock, |p, area, hits| c.draw(p, area, hits));
+        };
+        shot("slide-timer-0", &mut c);
+        c.start_timer();
+        shot("slide-timer-1", &mut c);
+        std::thread::sleep(std::time::Duration::from_millis(70));
+        shot("slide-timer-2", &mut c);
     }
 
     #[test]

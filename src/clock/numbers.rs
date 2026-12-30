@@ -2,6 +2,7 @@
 //! their arrows, the wheel, the arrow keys or by typing.
 
 use crate::config::Rgba;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -131,7 +132,18 @@ impl Numbers {
             if keys && i == self.picked {
                 p.round_rect(digits, 6.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x40));
             }
-            p.text(&format!("{:02}", c.shown()), digits, &big);
+            // The next number rolls in from below, the one before from above.
+            let name = ["number-0", "number-1", "number-2"][i.min(2)];
+            let value = i64::from(c.shown());
+            // (from the last one round to the first is still onwards)
+            let round = motion::shown(name).is_some_and(|was| (value - was).abs() * 2 > i64::from(c.limit));
+            let (new, old) = motion::film(name, value, digits, (0.0, if round { -DIGITS_H } else { DIGITS_H }), motion::now());
+            p.push_clip(digits);
+            if let Some((was, at)) = old {
+                p.text(&format!("{was:02}"), at, &big);
+            }
+            p.text(&format!("{value:02}"), new, &big);
+            p.pop_clip();
             hits.push(HitRegion { rect: digits, action: Action::Clock(ClockAction::Pick(i)), drag: false });
             for (glyph, top, by) in [(GLYPH_UP, y, 1), (GLYPH_DOWN, y + ARROW_H + DIGITS_H, -1)] {
                 let r = RectF { y: top, h: ARROW_H, ..col };

@@ -477,7 +477,7 @@ impl FilesPanel {
             x += w + 14.0;
         }
         let body = RectF { y: r.y + HEAD, h: r.h - HEAD, ..r };
-        let (new, old) = motion::drop_in("files", i64::from(recent), body, motion::now());
+        let (new, old) = motion::turn("files", i64::from(recent), body, motion::now());
         p.push_clip(body);
         if let Some((was, at)) = old {
             self.draw_rows(p, was == 1, body, at, &mut Vec::new());

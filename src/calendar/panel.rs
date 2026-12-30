@@ -423,14 +423,25 @@ impl Panel for CalendarPanel {
         self.draw_day(p, RectF { h: DAY_H, ..left }, today);
         let write = RectF { y: left.y + left.h - WRITE_H, h: WRITE_H, ..left };
         let list = RectF { y: left.y + DAY_H, h: left.h - DAY_H - WRITE_H - 6.0, ..left };
+        let (new, old) = motion::turn("day", self.picked.number(), list, motion::now());
+        p.push_clip(list);
+        if let Some((was, at)) = old {
+            // The whole day moves: none of its rows on its own.
+            motion::forget("calendar");
+            let shown = (self.picked, self.first);
+            (self.picked, self.first) = (Day::from_number(was), 0);
+            self.draw_reminders(p, at, &mut Vec::new());
+            (self.picked, self.first) = shown;
+        }
+        let h = 18.0;
         match self.understood(remind::now()) {
-            Some((words, good)) => {
-                let h = 18.0;
-                self.draw_reminders(p, RectF { h: list.h - h, ..list }, hits);
-                let color = if good { p.theme.accent } else { p.theme.subtext };
-                p.text(&words, RectF { x: list.x + 4.0, y: write.y - h - 3.0, w: list.w - 4.0, h }, &TextStyle { size: 11.5, weight: 600, color, ..TextStyle::default() });
-            }
-            None => self.draw_reminders(p, list, hits),
+            Some(_) => self.draw_reminders(p, RectF { h: new.h - h, ..new }, hits),
+            None => self.draw_reminders(p, new, hits),
+        }
+        p.pop_clip();
+        if let Some((words, good)) = self.understood(remind::now()) {
+            let color = if good { p.theme.accent } else { p.theme.subtext };
+            p.text(&words, RectF { x: list.x + 4.0, y: write.y - h - 3.0, w: list.w - 4.0, h }, &TextStyle { size: 11.5, weight: 600, color, ..TextStyle::default() });
         }
         self.draw_write(p, write, hits);
         let right = RectF { x: area.x + DAY_W + GAP, w: area.w - DAY_W - GAP, ..area };
