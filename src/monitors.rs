@@ -134,6 +134,14 @@ pub fn cursor_monitor() -> Option<MonitorInfo> {
     }
 }
 
+/// Is there another monitor right above the middle of this one? Then its top edge doesn't stop the pointer.
+pub fn one_above(monitor: RectI) -> bool {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromPoint};
+    let above = POINT { x: (monitor.left + monitor.right) / 2, y: monitor.top - 1 };
+    unsafe { !MonitorFromPoint(above, MONITOR_DEFAULTTONULL).is_invalid() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
