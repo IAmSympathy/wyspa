@@ -1486,7 +1486,12 @@ impl App {
                 }
                 SizeClass::Level | SizeClass::Popup | SizeClass::Choices if popup_kind.is_some() => {
                     if let Some(k) = &popup_kind {
-                        let (at, old) = motion::drop_in("popup", popup_number, full, Self::now_ms());
+                        // A notification comes in from the left; the others from above.
+                        let (at, old) = if matches!(k, PopupKind::Notification { .. }) {
+                            motion::enter("popup", popup_number, full, (-full.w, 0.0), Self::now_ms())
+                        } else {
+                            motion::drop_in("popup", popup_number, full, Self::now_ms())
+                        };
                         if let (Some((_, gone)), Some(before)) = (old, &popup_before) {
                             popup::draw(p, gone, before, &mut Vec::new());
                         }

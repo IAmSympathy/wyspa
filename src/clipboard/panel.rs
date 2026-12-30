@@ -454,11 +454,14 @@ impl ClipPanel {
         for (i, it) in shown.iter().enumerate() {
             let along = i as f32 * (CARD_W + CARD_GAP);
             // A new copy comes down from above, a removed one goes back up.
-            let card = motion::place(list, it.id, (along, 0.0), RectF { x: at.x + along - self.scroll, w: CARD_W, ..at }, (0.0, -strip.h), motion::now());
+            let (card, seen) = motion::place_fading(list, it.id, (along, 0.0), RectF { x: at.x + along - self.scroll, w: CARD_W, ..at }, (0.0, -strip.h), motion::now());
+            // A removed one fades where it is.
             if card.x + CARD_W < strip.x || card.x > strip.x + strip.w {
                 continue;
             }
+            p.push_fade(seen);
             self.draw_card(p, card, it, now, hits);
+            p.pop_fade();
         }
     }
 
@@ -502,9 +505,9 @@ impl Panel for ClipPanel {
         let head = RectF { h: HEAD_H, ..area };
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
-        // Another filter's cards come down from above and push these out.
+        // A later filter's cards come up from below, an earlier one's down from above.
         let chosen = TABS.iter().position(|(_, k)| *k == self.tab).unwrap_or(0) as i64;
-        let (new, old) = motion::turn("clip-strip", chosen, strip, motion::now());
+        let (new, old) = motion::film("clip-strip", chosen, strip, (0.0, strip.h), motion::now());
         let from = hits.len();
         p.push_clip(strip);
         if let Some((was, at)) = old {

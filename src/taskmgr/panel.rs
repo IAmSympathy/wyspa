@@ -14,7 +14,6 @@ use windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY;
 
 use crate::config::{Rgba, SortBy};
 use crate::events::AppEvent;
-use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::render::image::exe_icon;
@@ -463,20 +462,10 @@ impl Panel for TaskPanel {
         let n = rows_that_fit(area.y + area.h - top, s.apps.len());
         (self.total, self.visible) = (s.apps.len(), n);
         self.first = self.first.min(s.apps.len().saturating_sub(n));
-        // Sorted another way, the rows come down from above.
-        let rows = RectF { x: area.x - 4.0, y: top, w: area.w + 8.0, h: area.y + area.h - top };
-        let (at, _) = motion::turn("tasks", match self.sort.unwrap_or_default() {
-            SortBy::Name => 0,
-            SortBy::Cpu => 1,
-            SortBy::Gpu => 2,
-            SortBy::Memory => 3,
-        }, rows, motion::now());
-        p.push_clip(rows);
         for (i, row) in s.apps.iter().skip(self.first).take(n).enumerate() {
-            let r = RectF { y: at.y + i as f32 * ROW_H, h: ROW_H, ..at };
+            let r = RectF { x: area.x - 4.0, y: top + i as f32 * ROW_H, w: area.w + 8.0, h: ROW_H };
             self.draw_row(p, r, row, hits);
         }
-        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {

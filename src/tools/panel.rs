@@ -73,6 +73,14 @@ enum Work {
     Done(Outcome),
 }
 
+/// How much of what `name` shows now is to be seen (0..=1): another thing
+/// than in the drawing before fades in.
+fn faded(name: &'static str, which: i64) -> f32 {
+    // Read off a view that would come in from a hundred away.
+    let at = motion::view(name, which, RectF { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }, (0.0, 100.0), motion::now());
+    1.0 - at.y.abs() / 100.0
+}
+
 #[derive(Default)]
 pub struct ToolsPanel {
     shots: Vec<(PathBuf, ID2D1Bitmap1, (u32, u32))>,
@@ -212,12 +220,15 @@ impl ToolsPanel {
             return;
         }
         let tw = (row.w - GAP * (SHOWN as f32 - 1.0)) / SHOWN as f32;
+        // New ones fade in.
+        p.push_fade(faded("shots", self.shots.first().map_or(0, |(file, ..)| motion::key(file) as i64)));
         for (i, (_, bmp, size)) in self.shots.iter().enumerate() {
             let cell = RectF { x: row.x + i as f32 * (tw + GAP), w: tw, ..row };
             p.button(cell);
             p.image(bmp, fitted(*size, cell.inset(3.0)), 5.0);
             hits.push(HitRegion { rect: cell, action: Action::Tool(ToolAction::OpenShot(i)), drag: false });
         }
+        p.pop_fade();
     }
 
     fn draw_convert(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -227,14 +238,14 @@ impl ToolsPanel {
         let inner = RectF { y: all.y + HEAD + 8.0, h: all.h - HEAD - 8.0, ..all };
         let name = TextStyle { size: 13.0, weight: 600, color: theme.text, ..TextStyle::default() };
         let soft = TextStyle { size: 12.0, color: theme.subtext, ..TextStyle::default() };
-        // What it says next comes down from above.
+        // What it says next fades in, where it stands.
         let which = match &self.work {
             Work::Empty => 0,
             Work::Ready { .. } => 1,
             Work::Running { .. } => 2,
             Work::Done(_) => 3,
         };
-        let inner = motion::turn("convert", which, inner, motion::now()).0;
+        p.push_fade(faded("convert", which));
         let line = |n: f32| RectF { y: inner.y + n, h: 18.0, ..inner };
         let foot = RectF { y: inner.y + inner.h - BUTTON_H, h: BUTTON_H, ..inner };
         let trouble = self.trouble.as_deref();
@@ -286,6 +297,7 @@ impl ToolsPanel {
                 button(p, RectF { x: foot.x + w + GAP, w, ..foot }, None, tr("More files"), ToolAction::Choose, hits);
             }
         }
+        p.pop_fade();
     }
 }
 

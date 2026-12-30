@@ -192,8 +192,11 @@ impl NotesPanel {
         if self.notes.iter().filter(|n| !n.is_blank()).count() >= MOST {
             return;
         }
+        // An empty one that is there already is the new one: it stays itself,
+        // so nothing moves when it is the first.
+        let empty = self.notes.iter().position(Note::is_blank).map(|i| self.notes.remove(i));
         self.notes.retain(|n| !n.is_blank());
-        self.notes.insert(0, Note { at_ms: now_unix_ms(), ..Note::default() });
+        self.notes.insert(0, Note { at_ms: now_unix_ms(), ..empty.unwrap_or_default() });
         self.scroll = 0.0;
         self.open_note(0);
     }

@@ -205,7 +205,8 @@ impl TodoPanel {
         for (k, what) in rows.iter().enumerate() {
             let at = k as f32 * (ROW_H + ROW_GAP);
             let key = what.map_or(u64::MAX, |i| row_key(&self.items[i]));
-            let row = motion::place("todo", key, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (list.w, 0.0), motion::now());
+            // A new one comes down from above the list; a removed one leaves to the left.
+            let row = motion::place_apart("todo", key, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (0.0, -(at + ROW_H)), (-list.w, 0.0), motion::now());
             if row.y + row.h <= list.y || row.y >= list.y + list.h {
                 continue;
             }

@@ -290,10 +290,10 @@ impl NotifPanel {
                 // under it move up.
                 let gone = controls::leaving(it.id, motion::now()).map(|l| motion::ease(l.gone));
                 // (also the ones out of view, so that scrolling to one doesn't bring it in)
-                let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (list.w, 0.0), motion::now());
+                let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (-list.w, 0.0), motion::now());
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
                     let from = hits.len();
-                    self.draw_item(p, RectF { x: r.x - gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
+                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
                     if gone.is_some() {
                         hits.truncate(from);
                     }
