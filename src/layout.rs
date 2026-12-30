@@ -126,10 +126,13 @@ pub fn island_size_dip(cfg: &IslandCfg, size: SizeClass) -> (f32, f32) {
     }
 }
 
-/// Where the pointer opens an island that isn't shown while closed (`always_hide`): as large as the closed one, from the top of its area.
-pub fn unseen_rect(area: RectI, scale: f32, cfg: &IslandCfg) -> RectI {
+/// Where the pointer opens an island that isn't shown while closed (`always_hide`): as wide as the closed one, along the top of its area.
+/// Only the edge itself, so that the menus of the app below stay free. Where the edge doesn't stop the pointer (`passable`: another
+/// monitor above), nobody could rest on a line that thin: there it is as tall as the closed one.
+pub fn unseen_rect(area: RectI, scale: f32, cfg: &IslandCfg, passable: bool) -> RectI {
     let r = island_rect(area, scale, cfg, SizeClass::Collapsed);
-    RectI { top: area.top, bottom: area.top + r.height(), ..r }
+    let height = if passable { r.height() } else { (scale.round() as i32).max(2) };
+    RectI { top: area.top, bottom: area.top + height, ..r }
 }
 
 /// The island's screen rectangle: horizontally centred on the monitor, at the top.
@@ -292,8 +295,23 @@ mod tests {
         assert_eq!(island_size_dip(&cfg, SizeClass::Slim), (300.0, 6.0), "how thick it is has a setting of its own");
         assert_eq!(island_size_dip(&IslandCfg { slim_w: Some(90.0), ..cfg.clone() }, SizeClass::Slim).0, 90.0, "set by hand");
         let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
-        // From the edge on, where the pointer stops, though a floating island would be lower.
-        assert_eq!(unseen_rect(screen, 1.5, &cfg), RectI { left: 735, top: 0, right: 1185, bottom: 60 });
+        // Below another monitor the pointer doesn't stop at the edge: from there on, though a floating island would be lower.
+        assert_eq!(unseen_rect(screen, 1.5, &cfg, true), RectI { left: 735, top: 0, right: 1185, bottom: 60 });
+    }
+
+    #[test]
+    fn an_unseen_island_opens_from_the_edge_only_however_tall_it_is() {
+        let screen = RectI { left: 0, top: 0, right: 1920, bottom: 1080 };
+        for collapsed_h in [24.0, 34.0, 60.0] {
+            let cfg = IslandCfg { collapsed_w: 300.0, collapsed_h, ..IslandCfg::default() };
+            let strip = unseen_rect(screen, 1.0, &cfg, false);
+            assert_eq!((strip.top, strip.bottom), (0, 2), "a menu bar below it is free");
+            assert_eq!(strip.width(), island_rect(screen, 1.0, &cfg, SizeClass::Collapsed).width(), "the width still counts");
+            assert_eq!(unseen_rect(screen, 3.0, &cfg, false).bottom, 3);
+        }
+        // On a monitor that doesn't start at 0.
+        let low = RectI { left: 1920, top: 300, right: 3840, bottom: 1380 };
+        assert_eq!(unseen_rect(low, 1.0, &IslandCfg::default(), false).top, 300);
     }
 
     #[test]
