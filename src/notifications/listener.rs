@@ -55,7 +55,7 @@ pub fn split_text(lines: &[String]) -> (String, String) {
 }
 
 enum Cmd {
-    /// Island visible and not paused (poll) or not (sleep).
+    /// Popups can show (poll) or not (sleep).
     Active(bool),
     Refresh,
     Dismiss(u32),
@@ -116,7 +116,7 @@ fn run(tx: &EventSender, rx: &Receiver<Cmd>, refresh: Sender<Cmd>) -> windows::c
     }
     tx.send(AppEvent::NotificationAccess(true));
     // Change events are the cheap path; many desktop apps don't get them,
-    // so fall back to polling while the island is on screen.
+    // so fall back to polling while popups can show.
     let handler = TypedEventHandler::new(move |_, _| {
         let _ = refresh.send(Cmd::Refresh);
         Ok(())
