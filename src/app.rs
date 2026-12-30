@@ -2565,7 +2565,7 @@ impl App {
             let px = |d: f32| (d * self.monitor.scale).round() as i32;
             let island = &self.cfg.current.island;
             let unseen = island.always_hide && !self.size.is_popup();
-            let at = if unseen { crate::layout::unseen_rect(self.area, self.monitor.scale, island) } else { self.target_rect };
+            let at = if unseen { crate::layout::unseen_rect(self.area, self.monitor.scale, island, monitors::one_above(self.monitor.rect)) } else { self.target_rect };
             catch_zone(at, self.area.top, self.monitor.rect.top, px(BAR_CLEAR_DIP), px(BAR_CATCH_DIP))
         }
     }
