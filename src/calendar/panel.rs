@@ -13,6 +13,8 @@ use super::remind::{self, Reminder, Reminders, when_text};
 use super::words::{self, DAY_MIN, Why};
 use crate::config::{Rgba, data_dir};
 use crate::events::{AppEvent, EventSender};
+use crate::clipboard::panel::tick_ms;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
@@ -154,6 +156,7 @@ impl CalendarPanel {
 
     fn draw_reminders(&mut self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
+        motion::show("calendar");
         let of_day = self.reminders.on(self.picked);
         let events = feeds::on(self.picked);
         if of_day.is_empty() && events.is_empty() {
@@ -173,11 +176,22 @@ impl CalendarPanel {
         let (first, shown) = fitting(&heights, self.first, r.h, MORE_H);
         self.first = first;
         let mut y = r.y;
-        for ((item, row), h) in items.iter().zip(&rows).zip(&heights).skip(first).take(shown) {
-            let at = RectF { y, h: *h, ..r };
+        // Where each stands in the whole list, scrolled or not.
+        let mut down = 0.0;
+        for (n, ((item, row), h)) in items.iter().zip(&rows).zip(&heights).enumerate() {
+            let slot = down;
+            down += h;
+            let on_view = n >= first && n < first + shown;
+            let mut at = RectF { y, h: *h, ..r };
+            if let Item::Mine(one) = item {
+                at = motion::place("calendar", motion::key((one.at, &one.what)), (0.0, slot), at, (r.w, 0.0), tick_ms());
+            }
+            if !on_view {
+                continue;
+            }
             match (item, row) {
                 (Item::Mine(one), Some(row)) => {
-                    let x = RectF { x: r.x + r.w - 22.0, w: 22.0, h: ROW_H, ..at };
+                    let x = RectF { x: at.x + at.w - 22.0, w: 22.0, h: ROW_H, ..at };
                     let remove = CalAction::Remove(one.at, one.what.clone());
                     let x = if self.confirm.asks(&remove) {
                         question(p, x, tr("Delete it?"))
@@ -407,7 +421,10 @@ impl Panel for CalendarPanel {
         let today = Day::today();
         let left = RectF { w: DAY_W, ..area };
         self.day_area = left;
-        self.draw_day(p, RectF { h: DAY_H, ..left }, today);
+        let day = motion::view("day", self.picked.number(), RectF { h: DAY_H, ..left }, (left.w, 0.0), tick_ms());
+        p.push_clip(RectF { h: DAY_H, ..left });
+        self.draw_day(p, day, today);
+        p.pop_clip();
         let write = RectF { y: left.y + left.h - WRITE_H, h: WRITE_H, ..left };
         let list = RectF { y: left.y + DAY_H, h: left.h - DAY_H - WRITE_H - 6.0, ..left };
         match self.understood(remind::now()) {
@@ -422,7 +439,11 @@ impl Panel for CalendarPanel {
         self.draw_write(p, write, hits);
         let right = RectF { x: area.x + DAY_W + GAP, w: area.w - DAY_W - GAP, ..area };
         self.draw_head(p, RectF { h: HEAD_H, ..right }, today, hits);
-        self.draw_month(p, RectF { y: right.y + HEAD_H + 2.0, h: right.h - HEAD_H - 2.0, ..right }, today, hits);
+        let grid = RectF { y: right.y + HEAD_H + 2.0, h: right.h - HEAD_H - 2.0, ..right };
+        let month = i64::from(self.month.year) * 12 + i64::from(self.month.month);
+        p.push_clip(grid);
+        self.draw_month(p, motion::view("month", month, grid, (grid.w, 0.0), tick_ms()), today, hits);
+        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -439,6 +460,13 @@ impl Panel for CalendarPanel {
             CalAction::Remove(at, what) => self.reminders.remove(*at, what),
         }
         true
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        match a {
+            Action::Cal(a @ CalAction::Remove(at, what)) if self.confirm.asks(a) => vec![("calendar", motion::key((*at, what)))],
+            _ => Vec::new(),
+        }
     }
 
     fn on_event(&mut self, e: &AppEvent, _ctx: &mut Ctx) -> bool {

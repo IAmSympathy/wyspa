@@ -7,6 +7,7 @@ pub mod field;
 pub mod hit;
 pub mod lines;
 pub mod markdown;
+pub mod motion;
 pub mod painter;
 pub mod tabs;
 pub mod textbox;

@@ -183,6 +183,10 @@ pub trait Panel {
     fn on_close(&mut self, ctx: &mut Ctx);
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>);
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool;
+    /// The rows `a` takes off their list: they slide away before it is done.
+    fn removes(&self, _a: &Action) -> Vec<(&'static str, u64)> {
+        Vec::new()
+    }
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool;
     fn strip_indicator(&self) -> Option<StripIndicator> {
         None

@@ -1,0 +1,219 @@
+//! What slides instead of popping: a row that comes, goes or moves up, and a
+//! view that takes another's place. Panels say where each thing belongs as
+//! they draw it, and are told where to draw it now.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::hash::{Hash, Hasher};
+
+use crate::layout::RectF;
+
+/// How long a slide takes (ms).
+pub const SLIDE_MS: u64 = 260;
+
+/// Tells one thing from another by what it is.
+pub fn key(of: impl Hash) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    of.hash(&mut h);
+    h.finish()
+}
+
+/// Something on its way to its place: how far from it it set out, and when.
+#[derive(Clone, Copy, Default)]
+struct Way {
+    off: (f32, f32),
+    at: u64,
+}
+
+impl Way {
+    fn now(&self, now: u64) -> (f32, f32) {
+        let left = 1.0 - (now.saturating_sub(self.at) as f32 / SLIDE_MS as f32).min(1.0);
+        let k = left * left * left;
+        (self.off.0 * k, self.off.1 * k)
+    }
+}
+
+#[derive(Default)]
+struct Motion {
+    /// Counts the drawings: a list slides only if it was in the one before.
+    frame: u64,
+    /// Each list's last drawing and the one before that.
+    lists: HashMap<&'static str, (u64, u64)>,
+    rows: HashMap<(&'static str, u64), ((f32, f32), Way)>,
+    views: HashMap<&'static str, (i64, Way)>,
+    leaving: HashMap<(&'static str, u64), u64>,
+    /// Something in the last drawing wasn't in its place yet.
+    busy: bool,
+}
+
+impl Motion {
+    /// Whether `list` was also in the drawing before this one.
+    fn show(&mut self, list: &'static str) -> bool {
+        let frame = self.frame;
+        let seen = self.lists.entry(list).or_insert((frame, 0));
+        if seen.0 != frame {
+            *seen = (frame, seen.0);
+        }
+        seen.1 > 0 && seen.1 == frame - 1
+    }
+
+    fn place(&mut self, list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> RectF {
+        let known = self.show(list);
+        let (was, way) = match self.rows.get(&(list, key)) {
+            Some(&(was, way)) if known => (was, way),
+            // New on a list that was there: it comes in.
+            None if known => (slot, Way { off: from, at: now }),
+            _ => (slot, Way::default()),
+        };
+        let way = if was == slot {
+            way
+        } else {
+            let at = way.now(now);
+            Way { off: (was.0 + at.0 - slot.0, was.1 + at.1 - slot.1), at: now }
+        };
+        self.rows.insert((list, key), (slot, way));
+        let (mut x, mut y) = way.now(now);
+        if let Some(&since) = self.leaving.get(&(list, key)) {
+            let t = (now.saturating_sub(since) as f32 / SLIDE_MS as f32).min(1.0);
+            x += from.0 * t * t;
+            y += from.1 * t * t;
+            self.busy = true;
+        }
+        self.busy |= x.abs() > 0.5 || y.abs() > 0.5;
+        RectF { x: r.x + x, y: r.y + y, ..r }
+    }
+
+    fn view(&mut self, name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> RectF {
+        let known = self.show(name);
+        let way = match self.views.get(name) {
+            Some(&(was, way)) if known && was == which => way,
+            // A later one comes from where `from` points, an earlier one from the other side.
+            Some(&(was, _)) if known => {
+                let side = if which > was { 1.0 } else { -1.0 };
+                Way { off: (from.0 * side, from.1 * side), at: now }
+            }
+            _ => Way::default(),
+        };
+        self.views.insert(name, (which, way));
+        let (x, y) = way.now(now);
+        self.busy |= x.abs() > 0.5 || y.abs() > 0.5;
+        RectF { x: r.x + x, y: r.y + y, ..r }
+    }
+}
+
+thread_local! {
+    static MOTION: RefCell<Motion> = RefCell::new(Motion::default());
+}
+
+/// A drawing begins.
+pub fn frame() {
+    MOTION.with_borrow_mut(|m| {
+        m.frame += 1;
+        m.busy = false;
+        // What wasn't drawn last time is forgotten.
+        let last = m.frame - 1;
+        let lists: HashSet<&str> = m.lists.iter().filter(|(_, s)| s.0 >= last).map(|(l, _)| *l).collect();
+        m.rows.retain(|(l, _), _| lists.contains(l));
+        m.views.retain(|l, _| lists.contains(l));
+    });
+}
+
+/// Nothing of it is on view any more: the next drawing is just there.
+pub fn reset() {
+    MOTION.with_borrow_mut(|m| *m = Motion::default());
+}
+
+/// Says that `list` is on view, also while it is empty.
+pub fn show(list: &'static str) {
+    MOTION.with_borrow_mut(|m| m.show(list));
+}
+
+/// Where to draw the row `key` of `list` now, whose place is `r`. `slot` is
+/// its place within the list, which scrolling leaves as it is. One that comes
+/// or goes does so from or to `from` away.
+pub fn place(list: &'static str, key: u64, slot: (f32, f32), r: RectF, from: (f32, f32), now: u64) -> RectF {
+    MOTION.with_borrow_mut(|m| m.place(list, key, slot, r, from, now))
+}
+
+/// Where to draw the view `name` now, which shows the thing number `which`.
+pub fn view(name: &'static str, which: i64, r: RectF, from: (f32, f32), now: u64) -> RectF {
+    MOTION.with_borrow_mut(|m| m.view(name, which, r, from, now))
+}
+
+/// The row slides away; it is taken off its list once it has.
+pub fn leave(list: &'static str, key: u64, now: u64) {
+    MOTION.with_borrow_mut(|m| {
+        m.leaving.insert((list, key), now);
+    });
+}
+
+/// What slid away is off its list now.
+pub fn left() {
+    MOTION.with_borrow_mut(|m| m.leaving.clear());
+}
+
+/// Whether another drawing is due.
+pub fn busy() -> bool {
+    MOTION.with_borrow(|m| m.busy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const R: RectF = RectF { x: 0.0, y: 0.0, w: 100.0, h: 20.0 };
+    const FROM: (f32, f32) = (100.0, 0.0);
+
+    fn row(k: u64, slot: f32, now: u64) -> RectF {
+        place("t", k, (0.0, slot), RectF { y: slot, ..R }, FROM, now)
+    }
+
+    #[test]
+    fn a_list_just_opened_is_there_at_once() {
+        reset();
+        frame();
+        assert_eq!(row(1, 0.0, 1_000).x, 0.0);
+        assert!(!busy());
+    }
+
+    #[test]
+    fn a_new_row_comes_in_and_the_others_make_room() {
+        reset();
+        frame();
+        row(1, 0.0, 1_000);
+        frame();
+        assert_eq!(row(2, 0.0, 2_000).x, 100.0);
+        assert_eq!(row(1, 24.0, 2_000).y, 0.0);
+        assert!(busy());
+        frame();
+        assert_eq!(row(2, 0.0, 2_000 + SLIDE_MS).x, 0.0);
+        assert_eq!(row(1, 24.0, 2_000 + SLIDE_MS).y, 24.0);
+        assert!(!busy());
+    }
+
+    #[test]
+    fn a_row_that_goes_slides_out() {
+        reset();
+        frame();
+        row(1, 0.0, 1_000);
+        leave("t", 1, 2_000);
+        frame();
+        assert_eq!(row(1, 0.0, 2_000 + SLIDE_MS).x, 100.0);
+        left();
+    }
+
+    #[test]
+    fn another_view_comes_from_its_side() {
+        reset();
+        frame();
+        view("v", 1, R, FROM, 1_000);
+        frame();
+        assert_eq!(view("v", 2, R, FROM, 2_000).x, 100.0);
+        frame();
+        assert_eq!(view("v", 1, R, FROM, 5_000).x, -100.0);
+        // Away for a drawing: there at once.
+        frame();
+        frame();
+        assert_eq!(view("v", 7, R, FROM, 9_000).x, 0.0);
+    }
+}

@@ -11,6 +11,7 @@ use crate::config::{Rgba, data_dir};
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
 use crate::kept;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -222,7 +223,8 @@ impl NotesPanel {
         self.scroll = self.scroll.min(all - list.h).max(0.0);
         p.push_clip(list);
         for (i, n) in self.notes.iter().enumerate() {
-            let row = RectF { y: list.y + i as f32 * (ROW_H + ROW_GAP) - self.scroll, h: ROW_H, ..list };
+            let at = i as f32 * (ROW_H + ROW_GAP);
+            let row = motion::place("notes", n.id.0, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (-list.w, 0.0), tick_ms());
             if row.y + row.h <= list.y || row.y >= list.y + list.h {
                 continue;
             }
@@ -239,7 +241,7 @@ impl NotesPanel {
                 p.text(&n.title(), words, &TextStyle { size: 12.5, weight: if on { 600 } else { 400 }, color, ..TextStyle::default() });
             }
             let top = row.y.max(list.y);
-            let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
+            let seen = RectF { y: top, h: ((row.y + row.h).min(list.y + list.h) - top).max(0.0), ..row };
             hits.push(HitRegion { rect: seen, action: Action::Note(if on { NoteAction::Rename } else { NoteAction::Open(i) }), drag: false });
         }
         p.pop_clip();
@@ -254,7 +256,11 @@ impl NotesPanel {
         }
         let foot = RectF { x: r.x + PAD, y: r.y + r.h - FOOT_H - 6.0, w: r.w - 2.0 * PAD, h: FOOT_H };
         let area = RectF { x: r.x + PAD, y: r.y + PAD - 2.0, w: r.w - 2.0 * PAD, h: foot.y - r.y - PAD - 2.0 };
-        self.text.draw(p, area, tr("Write something down…"), TEXT);
+        // Another note comes in from the side.
+        let which = self.notes.get(self.open).map_or(0, |n| n.id.0 as i64);
+        p.push_clip(r);
+        self.text.draw(p, motion::view("note", which, area, (area.w, 0.0), tick_ms()), tr("Write something down…"), TEXT);
+        p.pop_clip();
         let Some(n) = self.notes.get(self.open).filter(|n| !n.is_blank()) else { return };
         let small = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
         let now = now_unix_ms();
@@ -361,6 +367,13 @@ impl Panel for NotesPanel {
             NoteAction::Delete => self.delete(),
         }
         true
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        match a {
+            Action::Note(NoteAction::Delete) if self.confirm.asks(&()) => self.notes.get(self.open).map(|n| ("notes", n.id.0)).into_iter().collect(),
+            _ => Vec::new(),
+        }
     }
 
     fn on_event(&mut self, _e: &AppEvent, _ctx: &mut Ctx) -> bool {

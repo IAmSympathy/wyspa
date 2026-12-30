@@ -19,6 +19,7 @@ use crate::config::NotifSort;
 use crate::events::AppEvent;
 use crate::i18n::tr;
 use crate::layout::RectF;
+use crate::ui::motion;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
 use crate::setup::identity::{self, Outcome};
@@ -315,8 +316,10 @@ impl Panel for NotifPanel {
         self.draw_head(p, RectF { h: HEAD_H, ..area }, self.store.items.len(), hits);
         let list = RectF { y: area.y + HEAD_H + 8.0, h: area.h - HEAD_H - 8.0, ..area };
         if groups.is_empty() {
+            motion::show("notifications");
             return self.draw_message(p, list, tr("You're all caught up"), tr("New notifications from your apps show up here"));
         }
+        motion::show("notifications");
         self.scroll = self.scroll.clamp(0.0, (list_height(&groups) - list.h).max(0.0));
         let now = now_unix_ms();
         let theme = p.theme.clone();
@@ -334,16 +337,11 @@ impl Panel for NotifPanel {
                 // One whose button was pressed slides away, and the rows
                 // under it move up.
                 let gone = controls::leaving(it.id, tick_ms()).map(|l| l.gone);
+                // (also the ones out of view, so that scrolling to one doesn't bring it in)
+                let r = motion::place("notifications", it.id.into(), (0.0, 0.0), r, (list.w, 0.0), tick_ms());
                 if r.y + r.h >= list.y && r.y <= list.y + list.h {
                     let from = hits.len();
-                    match gone {
-                        Some(g) if g > 0.0 => {
-                            p.push_fade(1.0 - g);
-                            self.draw_item(p, RectF { x: r.x + g * r.w * 0.3, ..r }, it, now, hits);
-                            p.pop_fade();
-                        }
-                        _ => self.draw_item(p, r, it, now, hits),
-                    }
+                    self.draw_item(p, RectF { x: r.x + gone.unwrap_or(0.0) * list.w, ..r }, it, now, hits);
                     if gone.is_some() {
                         hits.truncate(from);
                     }

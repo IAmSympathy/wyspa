@@ -10,6 +10,8 @@ use crate::config::{Rgba, data_dir};
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
 use crate::kept;
+use crate::clipboard::panel::tick_ms;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -188,6 +190,7 @@ impl TodoPanel {
     fn draw_list(&mut self, p: &mut Painter, list: RectF, now: i64, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         self.list = list;
+        motion::show("todo");
         if self.items.is_empty() {
             let st = TextStyle { size: 12.5, color: theme.subtext, align: Align::Center, ..TextStyle::default() };
             p.text(tr("Nothing to do"), RectF { h: ROW_H, ..list }, &st);
@@ -201,12 +204,14 @@ impl TodoPanel {
         self.scroll = self.scroll.min(all - list.h).max(0.0);
         p.push_clip(list);
         for (k, what) in rows.iter().enumerate() {
-            let row = RectF { y: list.y + k as f32 * (ROW_H + ROW_GAP) - self.scroll, h: ROW_H, ..list };
+            let at = k as f32 * (ROW_H + ROW_GAP);
+            let key = what.map_or(u64::MAX, |i| row_key(&self.items[i]));
+            let row = motion::place("todo", key, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (list.w, 0.0), tick_ms());
             if row.y + row.h <= list.y || row.y >= list.y + list.h {
                 continue;
             }
             let top = row.y.max(list.y);
-            let seen = RectF { y: top, h: (row.y + row.h).min(list.y + list.h) - top, ..row };
+            let seen = RectF { y: top, h: ((row.y + row.h).min(list.y + list.h) - top).max(0.0), ..row };
             match what {
                 Some(i) => self.draw_task(p, row, seen, *i, now, hits),
                 None => self.draw_done_line(p, row, seen, hits),
@@ -214,6 +219,11 @@ impl TodoPanel {
         }
         p.pop_clip();
     }
+}
+
+/// Its row, wherever it stands in the list.
+fn row_key(t: &Todo) -> u64 {
+    motion::key((&t.text, t.added_ms))
 }
 
 impl Panel for TodoPanel {
@@ -255,6 +265,19 @@ impl Panel for TodoPanel {
             TodoAction::ClearDone => self.clear_done(),
         }
         true
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        let Action::Todo(a) = a else { return Vec::new() };
+        if !self.confirm.asks(a) {
+            return Vec::new();
+        }
+        let gone: Vec<&Todo> = match a {
+            TodoAction::Remove(i) => self.items.get(*i).into_iter().collect(),
+            TodoAction::ClearDone => self.items.iter().filter(|t| t.done).collect(),
+            _ => Vec::new(),
+        };
+        gone.into_iter().map(|t| ("todo", row_key(t))).collect()
     }
 
     fn on_event(&mut self, _e: &AppEvent, _ctx: &mut Ctx) -> bool {
@@ -370,6 +393,27 @@ mod tests {
         let mut t = TodoPanel::new();
         t.items = (0..MOST).map(|i| Todo { text: i.to_string(), due: None, done: false, added_ms: 0 }).collect();
         assert!(!t.add("one too many", NOW));
+    }
+
+    #[test]
+    #[ignore = "pictures of a task on its way in"]
+    fn picture_todo_slides() {
+        let now = remind::now();
+        let mut t = TodoPanel::new();
+        t.items = vec![Todo { text: "Water the plants".into(), due: None, done: false, added_ms: 1 }, Todo { text: "Send the report".into(), due: None, done: false, added_ms: 2 }];
+        motion::reset();
+        let mut draw = |t: &mut TodoPanel, name: &str| {
+            motion::frame();
+            crate::ui::painter::shot::tab_as(name, PanelId::Todo, |p, area, hits| t.draw(p, area, hits));
+        };
+        draw(&mut t, "slide-0-before");
+        t.items.insert(0, Todo { text: "Call the dentist".into(), due: Some(now + 60), done: false, added_ms: 3 });
+        draw(&mut t, "slide-1-added");
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        draw(&mut t, "slide-2-coming");
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        draw(&mut t, "slide-3-there");
+        assert!(!motion::busy());
     }
 
     #[test]

@@ -17,6 +17,7 @@ use crate::clipboard::panel::{clear_confirmed, tick_ms};
 use crate::config::{Rgba, TempUnit, data_dir};
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId, StripIndicator};
 use crate::popups::PopupKind;
@@ -251,6 +252,11 @@ fn seen(row: RectF, list: RectF) -> Option<RectF> {
     (end > top).then_some(RectF { y: top, h: end - top, ..row })
 }
 
+/// Tells a city's row from the others, wherever it stands.
+fn city_key(c: &City) -> u64 {
+    motion::key((&c.name, &c.region, &c.zone))
+}
+
 impl ClockPanel {
     /// The alarms are waited for from the start, opened or not.
     pub fn new(tx: &EventSender) -> Self {
@@ -465,12 +471,18 @@ impl ClockPanel {
 
     /// The rows of a list that are on view, each with its place in the list;
     /// remembers the list for the wheel.
-    fn rows(&mut self, list: RectF, n: usize) -> Vec<(usize, RectF, RectF)> {
+    fn rows(&mut self, list: RectF, name: &'static str, keys: Vec<u64>) -> Vec<(usize, RectF, RectF)> {
+        let n = keys.len();
+        motion::show(name);
+        let now = tick_ms();
         let all = n as f32 * (ROW_H + ROW_GAP) - ROW_GAP;
         self.list = list;
         self.scroll = self.scroll.min(all - list.h).max(0.0);
         (0..n)
-            .map(|i| (i, RectF { y: list.y + i as f32 * (ROW_H + ROW_GAP) - self.scroll, h: ROW_H, ..list }))
+            .map(|i| {
+                let at = i as f32 * (ROW_H + ROW_GAP);
+                (i, motion::place(name, keys[i], (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (list.w, 0.0), now))
+            })
             .filter_map(|(i, row)| Some((i, row, seen(row, list)?)))
             .collect()
     }
@@ -490,7 +502,7 @@ impl ClockPanel {
             word_button(p, RectF { x: r.x + r.w - w, w, h: BUTTON_H, ..r }, word, false, ClockAction::New, hits);
         }
         let list = RectF { y: r.y + HEAD_H + 6.0, h: r.h - HEAD_H - 6.0, ..r };
-        let rows = self.rows(list, self.alarms.list.len());
+        let rows = self.rows(list, "alarms", self.alarms.list.iter().map(|a| a.id).collect());
         p.push_clip(list);
         for (i, row, seen) in rows {
             let a = &self.alarms.list[i];
@@ -640,7 +652,7 @@ impl ClockPanel {
             return;
         }
         if !self.found.is_empty() {
-            let rows = self.rows(list, self.found.len());
+            let rows = self.rows(list, "found", self.found.iter().map(city_key).collect());
             p.push_clip(list);
             for (i, row, seen) in rows {
                 let c = &self.found[i];
@@ -657,7 +669,7 @@ impl ClockPanel {
             p.pop_clip();
             return;
         }
-        let rows = self.rows(list, self.cities.len());
+        let rows = self.rows(list, "cities", self.cities.iter().map(city_key).collect());
         p.push_clip(list);
         for (i, row, seen) in rows {
             let c = &self.cities[i];
@@ -898,8 +910,14 @@ impl Panel for ClockPanel {
         self.draw_rail(p, RectF { w: RAIL_W, ..area }, hits);
         let r = RectF { x: area.x + RAIL_W + GAP, w: area.w - RAIL_W - GAP, ..area };
         self.list = RectF::default();
+        // Another page comes in from above or below, as its button is.
+        let page = PAGES.iter().position(|(page, ..)| *page == self.page).unwrap_or(0) as i64;
+        let which = if self.ringing.is_empty() { page * 2 + i64::from(self.page == Page::Alarms && self.draft.is_some()) } else { 100 };
+        p.push_clip(r);
+        let r = motion::view("clock", which, r, (0.0, r.h), tick_ms());
         if let Some(what) = self.ringing.last() {
             self.draw_ringing(p, r, what, hits);
+            p.pop_clip();
             return;
         }
         match self.page {
@@ -909,6 +927,7 @@ impl Panel for ClockPanel {
             Page::Stopwatch => self.draw_stopwatch(p, r, now_ms(), hits),
             Page::Timer => self.draw_timer(p, r, now_ms(), hits),
         }
+        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -946,6 +965,13 @@ impl Panel for ClockPanel {
             _ => {}
         }
         true
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        match a {
+            Action::Clock(a @ ClockAction::RemoveCity(i)) if self.asks(a) => self.cities.get(*i).map(|c| ("cities", city_key(c))).into_iter().collect(),
+            _ => Vec::new(),
+        }
     }
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {

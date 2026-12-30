@@ -15,6 +15,8 @@ use crate::config::{Rgba, data_dir};
 use crate::controls::system;
 use crate::events::AppEvent;
 use crate::i18n::tr;
+use crate::clipboard::panel::tick_ms;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
 use crate::net::url_encode;
@@ -91,6 +93,10 @@ pub struct SearchPanel {
     index: Option<Files>,
     /// Which recent one the first click on its × asks about; None: all.
     confirm: Confirm<Option<Target>>,
+}
+
+fn row_key(t: &Target) -> u64 {
+    motion::key(format!("{t:?}"))
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -303,11 +309,15 @@ impl SearchPanel {
         hits.push(HitRegion { rect: clear, action: Action::Search(SearchAction::ForgetAll), drag: false });
         let w = (list.w - COLUMN_GAP * (COLUMNS - 1) as f32) / COLUMNS as f32;
         let (_, row_h) = recent_fit(list.h - RECENT_HEAD);
+        p.push_clip(list);
         for i in 0..self.found.len().min(self.rows * COLUMNS) {
             let (column, row) = (i / self.rows, i % self.rows);
-            let r = RectF { x: list.x + column as f32 * (w + COLUMN_GAP), y: list.y + RECENT_HEAD + row as f32 * row_h, w, h: row_h };
+            let slot = (column as f32 * (w + COLUMN_GAP), row as f32 * row_h);
+            let r = RectF { x: list.x + slot.0, y: list.y + RECENT_HEAD + slot.1, w, h: row_h };
+            let r = motion::place("recent", row_key(&self.found[i].target), slot, r, (list.w, 0.0), tick_ms());
             self.draw_recent_row(p, r, i, hits);
         }
+        p.pop_clip();
     }
 
     fn draw_recent_row(&self, p: &mut Painter, r: RectF, i: usize, hits: &mut Vec<HitRegion>) {
@@ -403,6 +413,16 @@ impl Panel for SearchPanel {
         }
         for (k, i) in (self.top..self.found.len()).take(self.rows).enumerate() {
             self.draw_row(p, RectF { y: list.y + k as f32 * ROW_H, h: ROW_H, ..list }, i, hits);
+        }
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        let Action::Search(a) = a else { return Vec::new() };
+        let key = |f: &Found| ("recent", row_key(&f.target));
+        match a {
+            SearchAction::Forget(i) if self.shows_recent() => self.found.get(*i).filter(|f| self.confirm.asks(&Some(f.target.clone()))).map(key).into_iter().collect(),
+            SearchAction::ForgetAll if self.confirm.asks(&None) => self.found.iter().map(key).collect(),
+            _ => Vec::new(),
         }
     }
 

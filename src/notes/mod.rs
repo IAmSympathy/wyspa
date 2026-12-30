@@ -9,6 +9,30 @@ use crate::ui::dress::Kept;
 /// The most notes there are.
 pub const MOST: usize = 100;
 
+/// A number no other note has had.
+#[derive(Clone, Copy, Debug)]
+pub struct Id(pub u64);
+
+/// Two notes that say the same are equal, whichever they are.
+impl Eq for Id {}
+
+impl PartialEq for Id {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Default for Id {
+    fn default() -> Self {
+        next_id()
+    }
+}
+
+fn next_id() -> Id {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    Id(NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Note {
     /// The name it was given; empty: called by its first words.
@@ -20,6 +44,9 @@ pub struct Note {
     pub looks: Kept,
     /// When it was last written in (ms since 1970).
     pub at_ms: i64,
+    /// Tells it from the others while the app runs; not kept.
+    #[serde(skip, default = "next_id")]
+    pub id: Id,
 }
 
 impl Note {

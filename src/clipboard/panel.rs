@@ -17,6 +17,7 @@ use super::store::{ClipItem, ClipKind, ClipStore, MAX_IMAGE_BYTES, MAX_IMAGE_DIR
 use super::watch::{self, Captured, Payload};
 use crate::config::Rgba;
 use crate::events::AppEvent;
+use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -475,6 +476,7 @@ impl Panel for ClipPanel {
         self.draw_head(p, head, hits);
         let strip = RectF { y: area.y + HEAD_H + 10.0, h: area.h - HEAD_H - 12.0, ..area };
         let shown: Vec<ClipItem> = self.store.search(self.search.text(), self.tab).into_iter().cloned().collect();
+        motion::show("clipboard");
         if shown.is_empty() {
             self.draw_empty(p, strip);
             return;
@@ -483,11 +485,12 @@ impl Panel for ClipPanel {
         let now = now_unix_ms();
         p.push_clip(strip);
         for (i, it) in shown.iter().enumerate() {
-            let x = strip.x + i as f32 * (CARD_W + CARD_GAP) - self.scroll;
-            if x + CARD_W < strip.x || x > strip.x + strip.w {
+            let at = i as f32 * (CARD_W + CARD_GAP);
+            let card = motion::place("clipboard", it.id, (at, 0.0), RectF { x: strip.x + at - self.scroll, w: CARD_W, ..strip }, (0.0, strip.h), tick_ms());
+            if card.x + CARD_W < strip.x || card.x > strip.x + strip.w {
                 continue;
             }
-            self.draw_card(p, RectF { x, w: CARD_W, ..strip }, it, now, hits);
+            self.draw_card(p, card, it, now, hits);
         }
         p.pop_clip();
         // Cards cut off at the edges must not take clicks outside the strip.
@@ -557,6 +560,19 @@ impl Panel for ClipPanel {
             ClipAction::DragStart(id) => self.drag_out(*id),
         }
         true
+    }
+
+    fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {
+        let Action::Clip(a) = a else { return Vec::new() };
+        if !self.confirm.asks(a) {
+            return Vec::new();
+        }
+        let gone = self.store.items.iter().filter(|i| match a {
+            ClipAction::Delete(id) => i.id == *id,
+            ClipAction::ClearUnpinned => !i.pinned,
+            _ => false,
+        });
+        gone.map(|i| ("clipboard", i.id)).collect()
     }
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
