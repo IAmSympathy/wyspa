@@ -1,0 +1,27 @@
+# Temporary: tests open-at-the-edge on Windows. Not part of the pull request.
+name: Test open at the edge
+on:
+  push:
+    branches: ["ci/open-at-the-edge"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --no-fail-fast
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [new, old]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 3 }
+      - if: matrix.code == 'old'
+        run: git checkout HEAD~2 -- src
+      - run: cargo build --locked
+      - shell: pwsh
+        run: ./.github/edge.ps1 ${{ matrix.code }}
