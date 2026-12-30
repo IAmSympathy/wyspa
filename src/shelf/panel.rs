@@ -13,7 +13,6 @@ use crate::clipboard::dragout::{self, DragPayload};
 use crate::config::{Rgba, data_dir};
 use crate::events::{AppEvent, EventSender};
 use crate::i18n::{tr, trf};
-use crate::clipboard::panel::tick_ms;
 use crate::ui::motion;
 use crate::layout::RectF;
 use crate::panels::{Ctx, Panel, PanelId};
@@ -320,7 +319,7 @@ impl ShelfPanel {
         for (n, i) in self.items.iter().enumerate() {
             let (col, row) = ((n % across) as f32, (n / across) as f32);
             let slot = (col * (w + GAP), row * (TILE_H + GAP));
-            let t = motion::place("shelf", motion::key(&i.path), slot, RectF { x: r.x + slot.0, y: r.y + slot.1 - self.scroll, w, h: TILE_H }, (0.0, r.h), tick_ms());
+            let t = motion::place("shelf", motion::key(&i.path), slot, RectF { x: r.x + slot.0, y: r.y + slot.1 - self.scroll, w, h: TILE_H }, (0.0, r.h), motion::now());
             if t.y + t.h > r.y && t.y < r.y + r.h {
                 self.draw_tile(p, t, i, &mut mine);
             }
@@ -357,7 +356,7 @@ impl Panel for ShelfPanel {
         self.confirm.look();
         // The places to drop on, or nothing left, come in from below.
         let which = if self.dragged.is_some() { 2 } else { i64::from(!self.items.is_empty()) };
-        let area = motion::view("shelf-body", which, area, (0.0, area.h), tick_ms());
+        let area = motion::view("shelf-body", which, area, (0.0, area.h), motion::now());
         motion::show("shelf");
         if let Some(convert) = self.dragged {
             self.draw_zones(p, area, convert);

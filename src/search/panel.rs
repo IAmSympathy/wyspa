@@ -15,7 +15,6 @@ use crate::config::{Rgba, data_dir};
 use crate::controls::system;
 use crate::events::AppEvent;
 use crate::i18n::tr;
-use crate::clipboard::panel::tick_ms;
 use crate::ui::motion;
 use crate::layout::RectF;
 use crate::log;
@@ -314,7 +313,7 @@ impl SearchPanel {
             let (column, row) = (i / self.rows, i % self.rows);
             let slot = (column as f32 * (w + COLUMN_GAP), row as f32 * row_h);
             let r = RectF { x: list.x + slot.0, y: list.y + RECENT_HEAD + slot.1, w, h: row_h };
-            let r = motion::place("recent", row_key(&self.found[i].target), slot, r, (list.w, 0.0), tick_ms());
+            let r = motion::place("recent", row_key(&self.found[i].target), slot, r, (list.w, 0.0), motion::now());
             self.draw_recent_row(p, r, i, hits);
         }
         p.pop_clip();

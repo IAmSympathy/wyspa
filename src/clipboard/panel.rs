@@ -8,7 +8,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::System::Ole::DROPEFFECT_COPY;
-use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use super::dragout::{self, DragPayload};
 use super::imaging;
@@ -112,7 +111,7 @@ pub fn now_unix_ms() -> i64 {
 }
 
 pub fn tick_ms() -> u64 {
-    unsafe { GetTickCount64() }
+    motion::now()
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -486,7 +485,7 @@ impl Panel for ClipPanel {
         p.push_clip(strip);
         for (i, it) in shown.iter().enumerate() {
             let at = i as f32 * (CARD_W + CARD_GAP);
-            let card = motion::place("clipboard", it.id, (at, 0.0), RectF { x: strip.x + at - self.scroll, w: CARD_W, ..strip }, (0.0, strip.h), tick_ms());
+            let card = motion::place("clipboard", it.id, (at, 0.0), RectF { x: strip.x + at - self.scroll, w: CARD_W, ..strip }, (0.0, strip.h), motion::now());
             if card.x + CARD_W < strip.x || card.x > strip.x + strip.w {
                 continue;
             }

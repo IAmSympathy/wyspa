@@ -224,7 +224,7 @@ impl NotesPanel {
         p.push_clip(list);
         for (i, n) in self.notes.iter().enumerate() {
             let at = i as f32 * (ROW_H + ROW_GAP);
-            let row = motion::place("notes", n.id.0, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (-list.w, 0.0), tick_ms());
+            let row = motion::place("notes", n.id.0, (0.0, at), RectF { y: list.y + at - self.scroll, h: ROW_H, ..list }, (-list.w, 0.0), motion::now());
             if row.y + row.h <= list.y || row.y >= list.y + list.h {
                 continue;
             }
@@ -256,11 +256,7 @@ impl NotesPanel {
         }
         let foot = RectF { x: r.x + PAD, y: r.y + r.h - FOOT_H - 6.0, w: r.w - 2.0 * PAD, h: FOOT_H };
         let area = RectF { x: r.x + PAD, y: r.y + PAD - 2.0, w: r.w - 2.0 * PAD, h: foot.y - r.y - PAD - 2.0 };
-        // Another note comes in from the side.
-        let which = self.notes.get(self.open).map_or(0, |n| n.id.0 as i64);
-        p.push_clip(r);
-        self.text.draw(p, motion::view("note", which, area, (area.w, 0.0), tick_ms()), tr("Write something down…"), TEXT);
-        p.pop_clip();
+        self.text.draw(p, area, tr("Write something down…"), TEXT);
         let Some(n) = self.notes.get(self.open).filter(|n| !n.is_blank()) else { return };
         let small = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
         let now = now_unix_ms();

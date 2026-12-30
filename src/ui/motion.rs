@@ -5,11 +5,34 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
+use std::sync::OnceLock;
+use std::time::Instant;
+
+use windows::Win32::System::SystemInformation::GetTickCount64;
 
 use crate::layout::RectF;
 
 /// How long a slide takes (ms).
-pub const SLIDE_MS: u64 = 260;
+pub const SLIDE_MS: u64 = 340;
+/// How quickly it settles (1/s): a critically damped spring, as the row of
+/// tabs is, so it starts and ends softly.
+const RATE: f32 = 22.0;
+
+/// Milliseconds that move at every frame; `GetTickCount64` alone only does
+/// every 15.6 ms, which shows as stutter.
+pub fn now() -> u64 {
+    static FROM: OnceLock<(u64, Instant)> = OnceLock::new();
+    let (tick, at) = FROM.get_or_init(|| (unsafe { GetTickCount64() }, Instant::now()));
+    tick + at.elapsed().as_millis() as u64
+}
+
+/// `t` (0..=1) of the way through, how much of the way is behind: the same
+/// soft start and end for what is timed by itself.
+pub fn ease(t: f32) -> f32 {
+    let k = RATE * SLIDE_MS as f32 / 1000.0;
+    let done = |x: f32| 1.0 - (1.0 + x) * (-x).exp();
+    done(k * t.clamp(0.0, 1.0)) / done(k)
+}
 
 /// Tells one thing from another by what it is.
 pub fn key(of: impl Hash) -> u64 {
@@ -18,18 +41,30 @@ pub fn key(of: impl Hash) -> u64 {
     h.finish()
 }
 
-/// Something on its way to its place: how far from it it set out, and when.
+/// Something on its way to its place: how far from it it set out, how fast
+/// (per second), and when.
 #[derive(Clone, Copy, Default)]
 struct Way {
     off: (f32, f32),
+    speed: (f32, f32),
     at: u64,
 }
 
 impl Way {
-    fn now(&self, now: u64) -> (f32, f32) {
-        let left = 1.0 - (now.saturating_sub(self.at) as f32 / SLIDE_MS as f32).min(1.0);
-        let k = left * left * left;
-        (self.off.0 * k, self.off.1 * k)
+    /// How far from its place it is now, and how fast it moves.
+    fn now(&self, now: u64) -> ((f32, f32), (f32, f32)) {
+        let ms = now.saturating_sub(self.at);
+        if ms >= SLIDE_MS {
+            return Default::default();
+        }
+        let t = ms as f32 / 1000.0;
+        let left = (-RATE * t).exp();
+        let one = |x: f32, v: f32| {
+            let b = v + RATE * x;
+            ((x + b * t) * left, (v - RATE * b * t) * left)
+        };
+        let (x, y) = (one(self.off.0, self.speed.0), one(self.off.1, self.speed.1));
+        ((x.0, y.0), (x.1, y.1))
     }
 }
 
@@ -62,21 +97,22 @@ impl Motion {
         let (was, way) = match self.rows.get(&(list, key)) {
             Some(&(was, way)) if known => (was, way),
             // New on a list that was there: it comes in.
-            None if known => (slot, Way { off: from, at: now }),
+            None if known => (slot, Way { off: from, at: now, ..Way::default() }),
             _ => (slot, Way::default()),
         };
         let way = if was == slot {
             way
         } else {
-            let at = way.now(now);
-            Way { off: (was.0 + at.0 - slot.0, was.1 + at.1 - slot.1), at: now }
+            // From where it is and as fast as it goes, so nothing jerks.
+            let (at, speed) = way.now(now);
+            Way { off: (was.0 + at.0 - slot.0, was.1 + at.1 - slot.1), speed, at: now }
         };
         self.rows.insert((list, key), (slot, way));
-        let (mut x, mut y) = way.now(now);
+        let (mut x, mut y) = way.now(now).0;
         if let Some(&since) = self.leaving.get(&(list, key)) {
             let t = (now.saturating_sub(since) as f32 / SLIDE_MS as f32).min(1.0);
-            x += from.0 * t * t;
-            y += from.1 * t * t;
+            x += from.0 * ease(t);
+            y += from.1 * ease(t);
             self.busy = true;
         }
         self.busy |= x.abs() > 0.5 || y.abs() > 0.5;
@@ -90,12 +126,12 @@ impl Motion {
             // A later one comes from where `from` points, an earlier one from the other side.
             Some(&(was, _)) if known => {
                 let side = if which > was { 1.0 } else { -1.0 };
-                Way { off: (from.0 * side, from.1 * side), at: now }
+                Way { off: (from.0 * side, from.1 * side), at: now, ..Way::default() }
             }
             _ => Way::default(),
         };
         self.views.insert(name, (which, way));
-        let (x, y) = way.now(now);
+        let (x, y) = way.now(now).0;
         self.busy |= x.abs() > 0.5 || y.abs() > 0.5;
         RectF { x: r.x + x, y: r.y + y, ..r }
     }
@@ -200,6 +236,16 @@ mod tests {
         frame();
         assert_eq!(row(1, 0.0, 2_000 + SLIDE_MS).x, 100.0);
         left();
+    }
+
+    #[test]
+    fn a_slide_starts_softly_and_keeps_its_speed_when_redirected() {
+        let way = Way { off: (100.0, 0.0), speed: (0.0, 0.0), at: 0 };
+        assert!(way.now(16).0.0 > 90.0, "no jump at the start");
+        let (at, speed) = way.now(80);
+        let on = Way { off: at, speed, at: 80 };
+        assert!((on.now(96).0.0 - way.now(96).0.0).abs() < 0.01);
+        assert_eq!((ease(0.0), ease(1.0)), (0.0, 1.0));
     }
 
     #[test]

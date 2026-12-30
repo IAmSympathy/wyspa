@@ -910,14 +910,8 @@ impl Panel for ClockPanel {
         self.draw_rail(p, RectF { w: RAIL_W, ..area }, hits);
         let r = RectF { x: area.x + RAIL_W + GAP, w: area.w - RAIL_W - GAP, ..area };
         self.list = RectF::default();
-        // Another page comes in from above or below, as its button is.
-        let page = PAGES.iter().position(|(page, ..)| *page == self.page).unwrap_or(0) as i64;
-        let which = if self.ringing.is_empty() { page * 2 + i64::from(self.page == Page::Alarms && self.draft.is_some()) } else { 100 };
-        p.push_clip(r);
-        let r = motion::view("clock", which, r, (0.0, r.h), tick_ms());
         if let Some(what) = self.ringing.last() {
             self.draw_ringing(p, r, what, hits);
-            p.pop_clip();
             return;
         }
         match self.page {
@@ -927,7 +921,6 @@ impl Panel for ClockPanel {
             Page::Stopwatch => self.draw_stopwatch(p, r, now_ms(), hits),
             Page::Timer => self.draw_timer(p, r, now_ms(), hits),
         }
-        p.pop_clip();
     }
 
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool {
@@ -965,6 +958,11 @@ impl Panel for ClockPanel {
             _ => {}
         }
         true
+    }
+
+    fn page(&self) -> i64 {
+        let page = PAGES.iter().position(|(page, ..)| *page == self.page).unwrap_or(0) as i64;
+        page * 2 + i64::from(self.page == Page::Alarms && self.draft.is_some())
     }
 
     fn removes(&self, a: &Action) -> Vec<(&'static str, u64)> {

@@ -183,6 +183,11 @@ pub trait Panel {
     fn on_close(&mut self, ctx: &mut Ctx);
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>);
     fn on_action(&mut self, a: &Action, ctx: &mut Ctx) -> bool;
+    /// Which of its pages is on view: when a click or a key changes it, the
+    /// new one comes in as another tab's panel does.
+    fn page(&self) -> i64 {
+        0
+    }
     /// The rows `a` takes off their list: they slide away before it is done.
     fn removes(&self, _a: &Action) -> Vec<(&'static str, u64)> {
         Vec::new()

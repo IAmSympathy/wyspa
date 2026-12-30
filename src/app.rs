@@ -106,9 +106,6 @@ const TIMER_AREA: usize = 13;
 const TIMER_BACK: usize = 14;
 /// With `always_hide`: the island has closed, as far as one can see.
 const TIMER_GONE: usize = 15;
-/// Draws a notification on its way out, frame by frame.
-const TIMER_LEAVING: usize = 16;
-const FRAME_MS: u32 = 15;
 const AREA_AGAIN_MS: u32 = 400;
 /// Room between a bar along the top and the island below it (DIP): more
 /// than a dock grows under the pointer.
@@ -232,6 +229,8 @@ pub struct App {
     tab_slide: TabSlide,
     /// Runs while the row of tabs moves.
     frames: Option<FrameClock>,
+    /// Runs while something on the island slides.
+    sliding: Option<FrameClock>,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -659,6 +658,7 @@ impl App {
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
             frames: None,
+            sliding: None,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -970,7 +970,7 @@ impl App {
     }
 
     fn now_ms() -> u64 {
-        unsafe { GetTickCount64() }
+        motion::now()
     }
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
@@ -1038,11 +1038,6 @@ impl App {
             if matches!(self.popups.current(now), Some(PopupKind::Notification { id: shown, .. }) if *shown == id) {
                 self.popups.done(now);
                 popup_done = true;
-            }
-        }
-        if !controls::any_leaving() && self.going.is_none() {
-            unsafe {
-                let _ = KillTimer(Some(self.hwnd()), TIMER_LEAVING);
             }
         }
         if !popup_done || !self.size.is_popup() {
@@ -1449,6 +1444,9 @@ impl App {
         // Unseen: `apply_visibility` or whoever opens it draws it again. The other screens' islands may still show.
         if !self.shown {
             motion::reset();
+            if !controls::any_leaving() && self.going.is_none() {
+                self.sliding = None;
+            }
             self.hits.clear();
             self.lyrics = None;
             self.update_tick();
@@ -1489,10 +1487,10 @@ impl App {
                 _ => lyrics = draw_closed(p, full, size, panels, &theme, glow),
             }
         });
-        if controls::any_leaving() || motion::busy() || self.going.is_some() {
-            unsafe {
-                SetTimer(Some(self.hwnd()), TIMER_LEAVING, FRAME_MS, None);
-            }
+        if !(controls::any_leaving() || motion::busy() || self.going.is_some()) {
+            self.sliding = None;
+        } else if self.sliding.is_none() {
+            self.sliding = Some(FrameClock::start(self.hwnd()));
         }
         if let Err(e) = res {
             log::debug(&format!("redraw failed: {e}"));
@@ -1990,6 +1988,19 @@ impl App {
         self.panels[panel].on_action(&a, &mut ctx);
     }
 
+    /// The open panel turned to another of its pages: it comes in from the
+    /// side, as another tab's does. The island is to be redrawn right after.
+    fn turn_to_page(&mut self, before: i64) {
+        let after = self.panels[self.active].page();
+        if after == before || self.size != SizeClass::Expanded || !self.shown || self.frames.is_some() {
+            return;
+        }
+        let by = (PAGE_SLIDE * self.monitor.scale).round();
+        if let Err(e) = self.visual.turn_page(&self.dev, self.row_px(), if after > before { by } else { -by }) {
+            log::debug(&format!("page turn failed: {e}"));
+        }
+    }
+
     fn panel_action(&mut self, a: &Action) {
         if self.with_active(|p, ctx| p.on_action(a, ctx)) {
             self.redraw();
@@ -1999,6 +2010,7 @@ impl App {
     fn on_click(&mut self, x_px: i32, y_px: i32) {
         let s = self.monitor.scale;
         let Some(hit) = hit_test(&self.hits, x_px as f32 / s, y_px as f32 / s).cloned() else { return };
+        let before = (self.active, self.panels[self.active].page());
         let redraw = match &hit.action {
             Action::SelectTab(id) => {
                 self.select_tab(*id);
@@ -2032,6 +2044,9 @@ impl App {
             }
         };
         if redraw {
+            if before.0 == self.active {
+                self.turn_to_page(before.1);
+            }
             self.redraw();
         }
     }
@@ -2675,6 +2690,10 @@ impl App {
             }
             WM_APP_FRAME => {
                 self.on_frame();
+                if let Some(clock) = &self.sliding {
+                    clock.taken();
+                    self.on_leaving();
+                }
                 Some(LRESULT(0))
             }
             WM_APP_ANIM_DONE => {
@@ -2799,7 +2818,9 @@ impl App {
             WM_CHAR if self.size == SizeClass::Expanded => {
                 let c = joined(&mut self.half_char, wparam.0 as u16);
                 self.finish_going();
+                let before = self.panels[self.active].page();
                 if c.is_some_and(|c| self.with_active(|p, ctx| p.on_char(c, ctx))) {
+                    self.turn_to_page(before);
                     self.redraw();
                 } else if c == Some('\u{1b}') && self.keyboard.has_keyboard() {
                     self.collapse();
@@ -2880,7 +2901,9 @@ impl App {
                     return Some(LRESULT(0));
                 }
                 self.panels[self.active].on_hover(x, y);
+                let before = self.panels[self.active].page();
                 if self.panels[self.active].on_wheel(delta) {
+                    self.turn_to_page(before);
                     self.redraw();
                 }
                 Some(LRESULT(0))
@@ -2974,10 +2997,6 @@ impl App {
             }
             WM_TIMER if wparam.0 == TIMER_POLL => {
                 self.on_poll();
-                Some(LRESULT(0))
-            }
-            WM_TIMER if wparam.0 == TIMER_LEAVING => {
-                self.on_leaving();
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_POPUP => {
